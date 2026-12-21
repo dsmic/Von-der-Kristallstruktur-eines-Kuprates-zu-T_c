@@ -1,0 +1,5 @@
+&bands
+  prefix = 'hg1201'
+  outdir = './tmp'
+  filband = 'bands.dat'
+/

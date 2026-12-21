@@ -1,0 +1,6 @@
+&projwfc
+  prefix = 'hg1201'
+  outdir = './tmp'
+  lsym = .false.
+  filpdos = 'pdos'
+/

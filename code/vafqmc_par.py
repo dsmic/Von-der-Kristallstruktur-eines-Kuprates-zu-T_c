@@ -1,0 +1,568 @@
+"""VAFQMC driver for the 2D Hubbard model: training (SR) and evaluation, on one GPU (or several JAX devices, chains sharded).
+Application guide: notes/tutorial_vafqmc.md (workflow, examples, pitfalls); this header lists the structure and option groups.
+
+Ansatz (one of):
+  default            Gaussian-HS ansatz with dense parameters (vafqmc.py), mostly historical
+  --mf n             Sorella's few-parameter ansatz, canonical Slater state (vafqmc_mf.py); + --stripe P for stripe profiles
+  --nambu --mf n     BCS (Nambu) state (vafqmc_nambu.py); + --nproj Nq --n0 N0 number projection (use Nq 16 at U 8),
+                     --psample (sample |w_proj|, --kdelay, --cchunk), --mu_center g (propagator-mu gauge centring),
+                     --tsx/--tsy (twist theta = 2 pi ts, uniform gauge), --wind (pair winding), --stripe P
+Iteration: nsub x (Metropolis sweep over the Ising fields -> per-sample E_L, phase s, reweighting rw), accumulate
+  A = sum Re(E_L s) rw, B = sum Re(s) rw and gradients; E = A/B, g = (gA - E gB)/B; SR: S = <O O^T> - <O><O>^T,
+  delta = (S + eps tr(S)/P I)^-1 g (float64), clipped by --maxstep and --kl; fused gradient (vafqmc_fast.py) where possible.
+  Parameters are averaged over the last --navg iterations; --freeze / --set fix or set single entries (e.g. alpha0:4).
+Evaluation (--iters 0 --init run.pkl --neval M): energy (and <H> at N0 if projected) with jackknife error and <s>;
+  --pair: d-wave P_d(r), for Nambu also G(r) and the vertex part P_d - P_d[GG]; --corr: S(q), N(q) (canonical only);
+  --rho_a: stiffness d<J>/dA at fixed parameters (x and y, around the base twist), --rho_q m: transverse modes, --rho_q_only;
+  --pair_s, --h2: s-wave pairs, energy variance.
+Precision: --f32 propagation with full-precision matmuls, parameters/gradient/SR float64. Memory: --chunk (estimators).
+Output: <tag>.out (log), <tag>.json (results, history), <tag>.pkl (parameters, input for --init).
+"""
+import os, sys
+_nd = int(sys.argv[sys.argv.index("--ndev") + 1]) if "--ndev" in sys.argv else 16
+os.environ["XLA_FLAGS"] = os.environ.get("XLA_FLAGS", "") + f" --xla_force_host_platform_device_count={_nd}"
+os.environ.setdefault("JAX_PLATFORMS", "cpu")   # GPU: JAX_PLATFORMS=cuda, --ndev 1
+import argparse, json, time, pickle
+import optax
+import numpy as np
+import jax, jax.numpy as jnp
+from jax import lax
+from jax.sharding import Mesh, NamedSharding, PartitionSpec as P
+from jax.flatten_util import ravel_pytree
+jax.config.update("jax_enable_x64", True)
+from vafqmc import hopping, init_params, make_funcs, stats
+from vafqmc_ising import make_sweep
+
+
+def main():
+    ap = argparse.ArgumentParser(description="VAFQMC training/evaluation for the 2D Hubbard model (see module header and notes/tutorial_vafqmc.md)",
+                                 formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    ap.add_argument("Lx", type=int, help="lattice size in x"); ap.add_argument("Ly", type=int, help="lattice size in y")
+    ap.add_argument("Nup", type=int, help="spin-up electrons (Nambu: Nup + Ndn = start particle number of the builder)")
+    ap.add_argument("Ndn", type=int, help="spin-down electrons"); ap.add_argument("U", type=float, help="Hubbard U (t = 1)")
+    ap.add_argument("tag", help="output prefix: <tag>.out/.json/.pkl")
+
+    g = ap.add_argument_group("model and boundary conditions")
+    g.add_argument("--tp", type=float, default=0.0, help="t'/t"); g.add_argument("--tpp", type=float, default=0.0, help="t''/t")
+    g.add_argument("--apbcx", action="store_true", help="antiperiodic in x")
+    g.add_argument("--apbcy", action="store_true", help="antiperiodic in y (canonical and default ansatz; not with --nambu)")
+    g.add_argument("--A", type=float, default=0.0, help="canonical: Peierls twist per bond in --twist_dir, used in training and evaluation; "
+                   "eval then prints <J> = <dH/dA> and rho_slope = J/(4 N A). Nambu: twist in x, prefer --tsx")
+    g.add_argument("--twist_dir", default="x", help="direction of --A and of the measured current (x or y; canonical only)")
+
+    g = ap.add_argument_group("ansatz (canonical)")
+    g.add_argument("--mf", type=int, default=0, help="Sorella few-parameter ansatz with this many HS layers (vafqmc_mf.py); 0: dense default ansatz")
+    g.add_argument("--L", type=int, default=4, help="default ansatz: number of HS layers (with --mf set to n)")
+    g.add_argument("--tau", type=float, default=1.0, help="total imaginary time of the propagator (start value; time steps tau/n)")
+    g.add_argument("--af", type=float, default=0.0, help="start staggered field: default ansatz phi0; --mf propagator D_AF (alpha:3); with --stripe the amplitude of the H_MF spin profile sm")
+    g.add_argument("--af0", type=float, default=0.3, help="--mf: staggered field of phi_MF (start; D_AF0); if --phi_gap rejects every step, try 0")
+    g.add_argument("--af_off", action="store_true", help="--mf: no AF fields at all (spin-symmetric paramagnetic ansatz)")
+    g.add_argument("--phifree", action="store_true", help="--mf: phi_MF free (open shells)")
+    g.add_argument("--phibreak", type=float, default=1e-4, help="--mf: fixed random on-site field in H0 (lifts shell degeneracy)")
+    g.add_argument("--stripe", type=int, default=0, help="--mf (also --nambu): stripe mean field with spin period P (charge period P/2), site-dependent AF field and potential")
+    g.add_argument("--stripe_dir", default="x", help="--stripe: modulation direction x or y")
+    g.add_argument("--stripe_m0", type=float, default=0.5, help="--stripe: start amplitude of the phi_MF spin profile, sm0_c = m0 sin(2 pi c/P)")
+    g.add_argument("--stripe_v0", type=float, default=0.5, help="--stripe: start amplitude of the phi_MF charge potential, sv0_c = v0 cos(4 pi c/P)")
+    g.add_argument("--init", default=None, help="start (or evaluate) from this parameter file <tag>.pkl")
+    g.add_argument("--set", default="", help="set parameter entries after init, e.g. alpha0:4=0.1,alpha:5=0")
+    g.add_argument("--freeze", default="", help="keep single parameter entries fixed, e.g. alpha0:4,alpha:5 (key:index, or key for the whole leaf)")
+    g.add_argument("--freeze_phi", action="store_true", help="--mf: keep the phi_MF parameters (alpha0, sm0, sv0) fixed")
+
+    g = ap.add_argument_group("BCS (Nambu) state, number projection, twist")
+    g.add_argument("--nambu", action="store_true", help="BCS (Nambu) state, grand canonical; needs --mf n; minimises <H - mu N>")
+    g.add_argument("--mu", type=float, default=0.0, help="--nambu: physical chemical potential")
+    g.add_argument("--dd0", type=float, default=0.1, help="--nambu: start d-wave gap of the BCS state")
+    g.add_argument("--mu0", type=float, default=0.0, help="--nambu: start mean-field chemical potential of the BCS state")
+    g.add_argument("--n_target", type=float, default=0.0, help="--nambu: target <N>; the physical mu follows mu += mu_gain (n_target - <N>) after every iteration (fused path)")
+    g.add_argument("--mu_gain", type=float, default=0.01, help="--n_target: feedback gain")
+    g.add_argument("--nproj", type=int, default=0, help="--nambu: number projection onto --n0 with this many phase points Nq (projects onto N0 mod 2Nq; Nq 16 at U = 8); objective <H> at N0")
+    g.add_argument("--n0", type=int, default=0, help="--nproj: target particle number (even)")
+    g.add_argument("--psample", action="store_true", help="--nproj: sample with the projected |w_proj| (vafqmc_nambu.make_sweep_proj, ~Nq x cost per sweep) instead of reweighting from |w_unproj|")
+    g.add_argument("--kdelay", type=int, default=12, help="--psample: delayed updates (Green's function buffers of width 2K, flush every K sites; K ~ sqrt(N)); 0: plain Woodbury")
+    g.add_argument("--cchunk", type=int, default=32, help="--psample: chains per chunk in the projected sweep (memory)")
+    g.add_argument("--mu_center", type=float, default=0.0, help="--nproj: gauge centering: the propagator mu (alpha:4, frozen in SR) follows mu -= gain (Nbar_unproj - N0) after every iteration "
+                   "(and every 5 burn-in sweeps), so that U(x)|BCS> stays centered at N0 (exact gauge without propagator pairing; keeps <s> up and allows small Nq); "
+                   "0: off. Use it in evaluations too (typ. 0.1)")
+    g.add_argument("--tsx", type=float, default=0.0, help="--nambu: twist theta_x = 2 pi tsx (tsx in [-0.5, 0.5)), uniform gauge; pair winding round(2 tsx)")
+    g.add_argument("--tsy", type=float, default=0.0, help="--nambu: twist theta_y = 2 pi tsy")
+    g.add_argument("--wind", default="", help="--nambu twist: force the pair winding 'nx,ny' (default round(2 ts): lowest supercurrent branch)")
+
+    g = ap.add_argument_group("sampling and devices")
+    g.add_argument("--ndev", type=int, default=16, help="CPU: number of virtual XLA host devices (chains sharded); on GPU (JAX_PLATFORMS=cuda) use 1")
+    g.add_argument("--chains", type=int, default=4096, help="Markov chains in total (split over the devices)")
+    g.add_argument("--chunk", type=int, default=256, help="chains per vmap chunk in the estimators (memory)")
+    g.add_argument("--nsub", type=int, default=8, help="sweeps (sample batches) per iteration")
+    g.add_argument("--nsub_max", type=int, default=0, help=">nsub: adapt batches per iteration to the sign, nsub_it = nsub (s_1/s_prev)^2 up to nsub_max")
+    g.add_argument("--sweeps", type=int, default=1, help="sweeps between batches")
+    g.add_argument("--burn", type=int, default=100, help="burn-in sweeps at the start (before training or evaluation)")
+    g.add_argument("--seed", type=int, default=0, help="random seed (fields, init noise, --phibreak)")
+    g.add_argument("--f32", action="store_true", help="propagation/sweep/E_L in float32 (parameters, gradient, optimiser float64)")
+
+    g = ap.add_argument_group("optimisation")
+    g.add_argument("--iters", type=int, default=0, help="optimisation iterations; 0: evaluation only (with --init, --neval)")
+    g.add_argument("--lr", type=float, default=0.05, help="learning rate (SR step factor)")
+    g.add_argument("--decay", type=float, default=0.0, help="lr_it = lr / (1 + it/decay); 0: constant")
+    g.add_argument("--sr_eps", type=float, default=1e-2, help="SR regularisation: S + eps tr(S)/P I (or --diagshift)")
+    g.add_argument("--diagshift", action="store_true", help="regularise S + eps diag(S) (Sorella) instead of eps tr(S)/P I")
+    g.add_argument("--maxstep", type=float, default=0.5, help="clip the norm of the parameter step lr*delta to this")
+    g.add_argument("--kl", type=float, default=0.0, help="trust region in the SR metric: lr^2 d^T S d <= kl (0: off)")
+    g.add_argument("--kl_decay", action="store_true", help="shrink the KL trust region with the lr decay: kl_it = kl (lr_it/lr)^2")
+    g.add_argument("--navg", type=int, default=0, help="average the parameters over the last navg iterations (Sorella: ~50)")
+    g.add_argument("--adam", action="store_true", help="Adam (lr) instead of SR")
+    g.add_argument("--sign_target", type=float, default=0.0, help="penalty lam*relu(target - <s>)^2 (hafqmc); 0: off")
+    g.add_argument("--sign_lam", type=float, default=10.0, help="--sign_target: penalty weight lam")
+    g.add_argument("--every", type=int, default=5, help="log the energy and save <tag>.pkl every n iterations")
+    g.add_argument("--phi_guard", type=float, default=0.0, help="twist (--mf): reject a step if the adiabatic phi_MF selection overlap drops below this (e.g. 0.95) or stops being the lowest orbitals")
+    g.add_argument("--phi_gap", type=float, default=0.0, help="--mf: reject a step if the phi_MF level gap at the Fermi level drops below this (level crossing -> d phi/d theta ~ 1/gap blows up)")
+    g.add_argument("--phi_occ", action="store_true", help="reject steps that change the occupied phi subspace (overlap old/new < m - 0.5): catches steps jumping over a level crossing")
+
+    g = ap.add_argument_group("evaluation (with --iters 0 --init run.pkl)")
+    g.add_argument("--neval", type=int, default=0, help="number of sample batches (chains each) in the final evaluation; jackknife errors over chain blocks")
+    g.add_argument("--pair", action="store_true", help="d-wave pair correlations P_d(r), r = (0,2..Ly/2), (2..Lx/2,0), (2,2), co-moving with the pair winding at a twist; "
+                   "Nambu also G(r) and the vertex part P_d - P_d[GG] (plateau 4 Delta_d^2); canonical: A = 0 only")
+    g.add_argument("--pair_s", action="store_true", help="--nambu: on-site (s-wave) pair correlations <Delta^2> and P(r) (conventions arXiv:2610.06319)")
+    g.add_argument("--corr", action="store_true", help="charge/spin structure factors N(q), S(q) and n_i, Sz_i (canonical only)")
+    g.add_argument("--h2", action="store_true", help="energy variance <H^2> - <H>^2 (Wick, canonical only); per-sample data -> tag_h2.npz")
+    g.add_argument("--rho_a", action="store_true", help="--mf: stiffness d<J>/dA at fixed parameters in x and y (vafqmc_rho.py), around A = 0 or the Nambu base twist "
+                   "--tsx/--tsy (incl. the persistent-current term); local curvature = upper bound for D_s, not the superfluid weight")
+    g.add_argument("--rho_q", default="", help="with --rho_a: transverse modes m (comma list), A_dir(r_perp) = A cos(2 pi m r_perp/L_perp) -> rho_T(q); m=0 is the uniform rho_a")
+    g.add_argument("--rho_q_only", action="store_true", help="with --rho_a --rho_q: skip the uniform mode m=0 (transverse modes only)")
+    a = ap.parse_args()
+
+    devs = jax.devices(); nd = len(devs)
+    assert a.chains % (nd * a.chunk) == 0 or a.chains // nd <= a.chunk, "chains must split into devices x chunks"
+    mesh = Mesh(np.array(devs), ("d",)); shard = NamedSharding(mesh, P("d"))
+    tw = {"A": a.A} if a.twist_dir == "x" else {"Ay": a.A, "ddir": "y"}
+    TW = (2 * np.pi * a.tsx / a.Lx, 2 * np.pi * a.tsy / a.Ly); WIND = (int(np.round(2 * a.tsx)), int(np.round(2 * a.tsy)))
+    if a.wind: WIND = tuple(int(t) for t in a.wind.split(","))
+    assert not (a.nambu and a.apbcy), "--apbcy is not implemented for --nambu (the Nambu builder is periodic in y); use a y twist (--tsy) instead"
+    if a.tsx or a.tsy or a.wind:
+        assert a.nambu and not a.A and not a.apbcy and -0.5 <= a.tsx < 0.5 and -0.5 <= a.tsy < 0.5, "--tsx/--tsy: Nambu only, no --A/--apbcy"
+        tw = {"A": TW[0], "Ay": TW[1]}
+    h = hopping(a.Lx, a.Ly, a.tp, a.tpp, apbcx=a.apbcx, apbcy=a.apbcy, **tw)
+    dh = hopping(a.Lx, a.Ly, a.tp, a.tpp, apbcx=a.apbcx, deriv=True, apbcy=a.apbcy, **tw) if a.A else None
+    N = a.Lx * a.Ly
+    params = init_params(h, a.Nup, a.Ndn, a.U, a.L, a.tau, a.af, a.seed, Lx=a.Lx)
+    params["a"] = jnp.full((a.L, N), np.arccosh(np.exp(a.tau / a.L * a.U / 2)))
+    if a.init and not a.mf:
+        p0 = params
+        params = jax.tree_util.tree_map(jnp.array, pickle.load(open(a.init, "rb")))
+        if a.A and "Ti" not in params:
+            params.update(Ti=p0["Ti"], phi_up_i=jnp.zeros_like(params["phi_up"]), phi_dn_i=jnp.zeros_like(params["phi_dn"]))
+    dt = jnp.float32 if a.f32 else jnp.float64
+    cast = (lambda t: jax.tree_util.tree_map(lambda x: x.astype(jnp.float32), t)) if a.f32 else (lambda t: t)
+    h = h.astype(np.complex64 if np.iscomplexobj(h) else np.float32) if a.f32 else h
+    dh = None if dh is None else (dh.astype(np.complex64) if a.f32 else dh)
+    eloc_fn, logdens, _ = make_funcs(h, a.U, 0.0, dh)
+    if a.nambu:
+        import vafqmc_nambu as vn
+        _, _, _, logdens_n, eloc_fn = vn.make_funcs(h, a.U, a.mu, dh)
+        if a.nproj:
+            assert a.n0 % 2 == 0 and a.n0 > 0, "--n0 must be even (singlet BCS state has only even N)"
+            eloc_fn = vn.make_proj(h, a.U, a.n0, a.nproj)
+            print(f"number projection onto N0 = {a.n0} with Nq = {a.nproj} phase points " + ("(sampling with the PROJECTED weight |w_proj|)" if a.psample else "(sampling with the unprojected weight, reweighted)"), flush=True)
+    lw1 = (lambda p, x: logdens_n(p, x)) if a.nambu else (lambda p, x: logdens(p, x) + 0.5 * jnp.sum(x ** 2))   # log|O|
+    assert not a.psample or (a.nambu and a.nproj), "--psample needs --nambu --nproj"
+    if a.psample: lw1 = lambda p, x: eloc_fn(p, x)[2]   # sampling density = projected |w_proj| -> all reweighting factors are 1
+    Bld = lambda p: p
+    if a.nambu:
+        params, Bld = vn.nambu_builder(a.Lx, a.Ly, a.Nup + a.Ndn, a.U, a.mf, a.tau, a.tp, a.tpp, a.apbcx, (TW[0] if (a.tsx or a.tsy or a.wind) else a.A), mu0=a.mu0, d0=a.dd0,
+                                       af0=a.af0, phibreak=a.phibreak, seed=a.seed, Ay=TW[1], wind=WIND,
+                                       stripe=a.stripe, stripe_dir=a.stripe_dir, m0=a.stripe_m0, v0=a.stripe_v0, af=a.af)
+        if a.tsx or a.tsy or a.wind: print(f"twist theta = 2 pi ({a.tsx}, {a.tsy}), pair winding {WIND}", flush=True)
+        if a.init: params = jax.tree_util.tree_map(jnp.array, pickle.load(open(a.init, "rb")))
+        a.L = a.mf
+    elif a.mf:
+        from vafqmc_mf import make_builder
+        params, Bld = make_builder(a.Lx, a.Ly, a.Nup, a.Ndn, a.U, a.mf, a.tau, a.tp, a.tpp, a.apbcx, a.A, af0=a.af0, af=a.af, seed=a.seed, phifree=a.phifree, phibreak=a.phibreak,
+                                   apbcy=a.apbcy, stripe=a.stripe, stripe_dir=a.stripe_dir, m0=a.stripe_m0, v0=a.stripe_v0, twist_dir=a.twist_dir, af_off=a.af_off)
+        if a.init:
+            params = jax.tree_util.tree_map(jnp.array, pickle.load(open(a.init, "rb")))
+        a.L = a.mf
+    if a.set:   # e.g. alpha0:4=0.1
+        for item in a.set.split(","):
+            kk, val = item.split("="); key, _, idx = kk.partition(":")
+            v = np.array(params[key], dtype=float); v[int(idx)] = float(val) if idx else float(val); params[key] = jnp.asarray(v)
+        print("set:", a.set, flush=True)
+    flat0, unrav = ravel_pytree(params); npar = flat0.size
+    pdiag = getattr(Bld, "phi_diag", None) if a.mf else None
+    pgap = getattr(Bld, "phi_gap", None) if a.mf else None
+    if a.phi_gap > 0 and pgap is not None: print(f"phi_MF gap of the start parameters: {pgap(params):.4f} (guard {a.phi_gap})", flush=True)
+    pbad = lambda th: (lambda r: r is not None and any((w < a.phi_guard) or (not lo) for w, lo in r))(pdiag(th))
+    if a.mu_center:
+        assert a.nambu and a.nproj, "--mu_center needs --nambu --nproj"
+        if "alpha:4" not in a.freeze.split(","): a.freeze = ",".join([t for t in a.freeze.split(",") if t] + ["alpha:4"])
+    if a.freeze_phi or a.freeze:
+        mk = {k_: np.ones(np.shape(v_)) for k_, v_ in params.items()}
+        if a.freeze_phi:
+            for k_ in ("alpha0", "sm0", "sv0"):
+                if k_ in mk: mk[k_][...] = 0.0
+        for item in [t for t in a.freeze.split(",") if t]:
+            key, _, idx = item.partition(":")
+            if idx: mk[key][int(idx)] = 0.0
+            else: mk[key][...] = 0.0
+        fmask = ravel_pytree({k_: jnp.asarray(v_) for k_, v_ in mk.items()})[0]
+        print(f"frozen entries: {int(np.sum(np.asarray(fmask) == 0))} ({a.freeze or 'phi'})", flush=True)
+    pocc = getattr(Bld, "phi_occ", None) if a.mf else None
+    def occ_jump(th_old, th_new):
+        o1, o2 = pocc(th_old), pocc(th_new)
+        if o1 is None: return None
+        ov = [float(np.sum(np.abs(np.conj(u).T @ w) ** 2)) for u, w in zip(o1, o2)]
+        return ov if any(x < u.shape[1] - 0.5 for x, u in zip(ov, o1)) else None
+    nrej = 0
+    if a.phi_guard > 0 and pdiag is not None and pbad(params): print(f"WARNING: phi_guard already violated by the start parameters: {pdiag(params)}", flush=True)
+    sweep = (vn.make_sweep_proj(a.n0, a.nproj, a.cchunk, a.kdelay) if a.psample else vn.make_sweep()) if a.nambu else make_sweep()
+
+    def local_parts(params, xs, lws):
+        params = cast(Bld(params))
+        n = xs.shape[0]; ch = min(a.chunk, n)
+        f = jax.checkpoint(jax.vmap(eloc_fn, in_axes=(None, 0)), prevent_cse=False)
+        el, sg, lw = lax.map(lambda xc: f(params, xc), xs.reshape(n // ch, ch, *xs.shape[1:]))
+        el, sg, lw = el.reshape(-1), sg.reshape(-1), lw.reshape(-1)
+        el, sg, lw = el.astype(jnp.complex128 if jnp.iscomplexobj(el) else jnp.float64), sg.astype(jnp.complex128 if jnp.iscomplexobj(sg) else jnp.float64), lw.astype(jnp.float64)
+        rw = jnp.exp(lw - lax.stop_gradient(lw if a.psample else lws))   # --psample: sampled with |w_proj| -> rw = 1
+        A = lax.psum(jnp.sum(jnp.real(el * sg) * rw), "d"); B = lax.psum(jnp.sum(jnp.real(sg) * rw), "d")
+        C = lax.psum(jnp.sum(rw), "d")
+        return (A, B, C), (el, sg * rw)
+    parts = jax.shard_map(local_parts, mesh=mesh, in_specs=(P(), P("d"), P("d")),
+                          out_specs=((P(), P(), P()), (P("d"), P("d"))), check_vma=False)
+
+    @jax.jit
+    def batch_grad(params, xs):
+        lws = lwv(cast(Bld(params)), xs)
+        (A, B, C), aux = parts(params, xs, lws)
+        gA, gB, gC = jax.jacrev(lambda p: parts(p, xs, lws)[0])(params)
+        return A, B, C, ravel_pytree(gA)[0], ravel_pytree(gB)[0], ravel_pytree(gC)[0], aux
+
+    def local_O(flat, xs):
+        n = xs.shape[0]; ch = min(a.chunk, n)
+        g1 = lambda x: jax.grad(lambda ff: lw1(cast(Bld(unrav(ff))), x).astype(jnp.float64))(flat)
+        O = lax.map(lambda xc: jax.vmap(g1)(xc), xs.reshape(n // ch, ch, *xs.shape[1:])).reshape(n, -1)
+        return lax.psum(O.sum(0), "d"), lax.psum(O.T @ O, "d")
+    O_stats = jax.jit(jax.shard_map(local_O, mesh=mesh, in_specs=(P(), P("d")), out_specs=(P(), P()), check_vma=False))
+
+    def local_Op(flat, xs):   # --nproj: SR metric of the PROJECTED state: O = d log|w_proj|/dtheta, weights |w_proj|/|w_sampled|
+        n = xs.shape[0]; ch = min(a.chunk, n)
+        def g1(x):
+            lwp, O = jax.value_and_grad(lambda ff: eloc_fn(cast(Bld(unrav(ff))), x)[2].astype(jnp.float64))(flat)
+            return O, lwp - lw1(cast(Bld(unrav(flat))), x).astype(jnp.float64)
+        O, dl = lax.map(lambda xc: jax.vmap(g1)(xc), xs.reshape(n // ch, ch, *xs.shape[1:]))
+        O = O.reshape(n, -1); w = jnp.exp(dl.reshape(-1))
+        return lax.psum((w[:, None] * O).sum(0), "d"), lax.psum((w[:, None] * O).T @ O, "d"), lax.psum(w.sum(), "d")
+    O_stats_p = jax.jit(jax.shard_map(local_Op, mesh=mesh, in_specs=(P(), P("d")), out_specs=(P(), P(), P()), check_vma=False))
+    # fused gradient (perf review 17.12., GPU-checked: 3.2x per iteration on 16x8) + SR statistics (VAFQMC_FUSED=0 -> original batch_grad + O_stats)
+    # only for few parameters (Sorella ansatz, --mf without --phifree): J = d dense / d theta has npar columns
+    use_fused = (not a.adam) and (not a.nproj or a.nambu) and a.lr > 0 and npar <= 128 and os.environ.get("VAFQMC_FUSED", "1") == "1"
+    if use_fused:
+        from vafqmc_fast import make_fused
+        fprep, fused = make_fused(cast=cast, Bld=Bld, unrav=unrav, mesh=mesh, chunk=a.chunk, h=h, U=a.U, nambu=a.nambu, proj=((a.n0, a.nproj, a.psample) if a.nproj else None))
+    print(f"gradient path: {'fused (vafqmc_fast.py)' if use_fused else 'original batch_grad + O_stats'}", flush=True)
+    if a.nambu and a.lr > 0 and not use_fused:
+        print("WARNING: --nambu on the original gradient path (~3x slower per iteration).", flush=True)
+    assert not (a.n_target and not (a.nambu and use_fused)), "--n_target needs --nambu and the fused gradient path"
+    mu_cur = a.mu; mu_hist = []
+
+    @jax.jit
+    def sr_solve(Osum, OO, n, g, eps_rel):
+        m = Osum / n; S = OO / n - jnp.outer(m, m)
+        dS = jnp.diag(S)
+        reg = eps_rel * (dS + 1e-4 * jnp.mean(dS)) if a.diagshift else eps_rel * jnp.mean(dS) * jnp.ones_like(dS)
+        c = jnp.linalg.cholesky(S + jnp.diag(reg))
+        d = jax.scipy.linalg.cho_solve((c, True), g)
+        return d, d @ (S @ d)
+
+    def cvmap(f, x):   # vmap in chunks of a.chunk (lax.map over chunks): bounds the memory of the evaluation estimators
+        n_ = x.shape[0]; ch = min(a.chunk, n_)
+        out = jax.lax.map(lambda xc: jax.vmap(f)(xc), x.reshape(n_ // ch, ch, *x.shape[1:]))
+        return jax.tree_util.tree_map(lambda t: t.reshape(n_, *t.shape[2:]), out)
+
+    def lwv(p, x):   # sampling log density per sample, chunked; --psample: not needed (rw = 1), zeros
+        if a.psample: return jnp.zeros(x.shape[0], jnp.float64)
+        return cvmap(lambda xx: lw1(p, xx), x).astype(jnp.float64)
+    rwf = (lambda l, lw0: jnp.ones_like(l)) if a.psample else (lambda l, lw0: jnp.exp(l - lw0))
+
+    @jax.jit
+    def batch_eval(params, xs):
+        return parts(params, xs, lwv(cast(Bld(params)), xs))[1]
+
+    opt = optax.adam(a.lr); ost = opt.init(flat0)
+    key = jax.random.PRNGKey(a.seed); key, k = jax.random.split(key)
+    xs = jax.device_put(jnp.where(jax.random.bernoulli(k, 0.5, (a.chains, 2, a.L, N)), 1.0, -1.0).astype(dt), shard)
+    print(f"VAFQMC-par {a.Lx}x{a.Ly} {a.Nup}+{a.Ndn} U={a.U} tp={a.tp} tpp={a.tpp} apbcx={a.apbcx} apbcy={a.apbcy} stripe={a.stripe}{a.stripe_dir if a.stripe else ''} A={a.A}{a.twist_dir} L={a.L} tau={a.tau} "
+          f"params={npar} devices={nd} chains={a.chains} nsub={a.nsub} (samples/it {a.chains * a.nsub})", flush=True)
+    if a.mu_center:
+        nbf = jax.jit(lambda p, x: jnp.mean(cvmap(lambda xx: eloc_fn.nbar(p, xx), x).astype(jnp.float64)))
+        nbe = jax.jit(lambda p, x: jnp.max(cvmap(lambda xx: eloc_fn.nbar_edge(p, xx), x[:64]).astype(jnp.float64)))
+        def center(params):   # returns (params with shifted propagator mu, Nbar before the shift)
+            nb = float(nbf(cast(Bld(params)), xs))
+            al = np.array(params["alpha"], dtype=float); al[4] -= a.mu_center * (nb - a.n0)
+            return dict(params, alpha=jnp.asarray(al)), nb
+    t0 = time.time()
+    for b in range(a.burn):
+        key, k = jax.random.split(key); xs, acc = sweep(k, cast(Bld(params)), xs)
+        if a.mu_center and b % 5 == 4:
+            params, nb_ = center(params)
+            if b % 25 == 24:
+                ed_ = float(nbe(cast(Bld(params)), xs))
+                print(f"burn {b + 1}: Nbar_unproj {nb_:.2f} -> propagator mu {float(params['alpha'][4]):.4f}, aliasing edge weight {ed_:.1e}"
+                      + ("  WARNING: N distribution reaches |N - N0| = Nq, increase --nproj" if ed_ > 1e-2 else ""), flush=True)
+    print(f"burn-in {a.burn} sweeps, acc {float(acc):.2f}, {time.time()-t0:.1f}s", flush=True)
+    hist = []; s_first = s_prev = None
+    for it in range(1, a.iters + 1):
+        A = B = C = 0.0; gA = gB = gC = 0.0; Osum = 0.0; OO = 0.0; Wsum = 0.0; els, sgs = [], []
+        pc = cast(Bld(params))
+        nsub_it = a.nsub
+        if a.nsub_max > a.nsub and s_prev is not None:
+            nsub_it = int(min(a.nsub_max, max(a.nsub, round(a.nsub * (s_first / max(s_prev, 1e-3)) ** 2))))
+        if use_fused:
+            d0, Jd = fprep(ravel_pytree(params)[0], mu_cur); NSsum = 0.0   # E = expm(-T), phi, a and d/dtheta of them: once per iteration
+        for sb in range(nsub_it):
+            for _ in range(a.sweeps):
+                key, k = jax.random.split(key); xs, acc = sweep(k, pc, xs)
+            if use_fused:
+                A_, B_, C_, gA_, gB_, gC_, o1, o2, (el, sg), NS_ = fused(d0, Jd, xs); NSsum = NSsum + NS_
+                if a.nproj: Wsum = Wsum + NS_   # projected: NS_ slot carries sum of reweighting factors
+                Osum = Osum + o1; OO = OO + o2
+            else:
+                A_, B_, C_, gA_, gB_, gC_, (el, sg) = batch_grad(params, xs)
+            A += A_; B += B_; C += C_; gA = gA + gA_; gB = gB + gB_; gC = gC + gC_
+            els.append(np.asarray(el)); sgs.append(np.asarray(sg))
+            if a.lr > 0 and not a.adam and not use_fused:
+                if a.nproj:
+                    o1, o2, w_ = O_stats_p(ravel_pytree(params)[0], xs); Osum = Osum + o1; OO = OO + o2; Wsum = Wsum + w_
+                else:
+                    o1, o2 = O_stats(ravel_pytree(params)[0], xs); Osum = Osum + o1; OO = OO + o2
+        E = A / B; g = (gA - E * gB) / B
+        sbar = B / C
+        ninfo = ""
+        if a.nambu and use_fused and not a.nproj:   # <N> of this iteration (same samples), mu feedback towards n_target
+            Nbar = float(NSsum / B); mu_used = mu_cur
+            if a.n_target: mu_cur = mu_cur + a.mu_gain * (a.n_target - Nbar)
+            mu_hist.append((it, mu_used, Nbar, float(E))); ninfo = f"<N>={Nbar:.3f} mu={mu_used:.4f} <H>~{float(E) + mu_used * Nbar:.4f} "
+        s_prev = float(sbar); s_first = s_first if s_first is not None else s_prev
+        if a.sign_target > 0 and sbar < a.sign_target:   # d/dtheta lam (t - B/C)^2
+            g = g - 2 * a.sign_lam * (a.sign_target - sbar) * (gB * C - B * gC) / C ** 2
+        if a.adam:
+            upd, ost = opt.update(g, ost); step = -upd; kl = 0.0; nrm = float(jnp.linalg.norm(step))
+        else:
+            d, dSd = sr_solve(Osum, OO, (Wsum if a.nproj else a.chains * nsub_it), g, a.sr_eps)
+            lr_it = a.lr / (1 + it / a.decay) if a.decay > 0 else a.lr
+            step = lr_it * d; nrm = float(jnp.linalg.norm(step)); kl = lr_it ** 2 * float(dSd)
+        kl_lim = a.kl * (lr_it / a.lr) ** 2 if (a.kl_decay and not a.adam) else a.kl
+        if a.kl > 0 and kl > kl_lim: step = step * np.sqrt(kl_lim / kl)
+        if nrm > a.maxstep: step = step * (a.maxstep / nrm)
+        if a.freeze_phi or a.freeze: step = step * fmask
+        pnew = unrav(ravel_pytree(params)[0] - step)
+        if a.phi_guard > 0 and pdiag is not None and pbad(pnew):
+            nrej += 1; print(f"it {it}: step rejected by phi_guard {pdiag(pnew)} (rejections {nrej})", flush=True)
+        elif a.phi_gap > 0 and pgap is not None and pgap(pnew) < a.phi_gap:
+            nrej += 1; print(f"it {it}: step rejected by phi_gap: gap {pgap(pnew):.4f} (rejections {nrej})", flush=True)
+        elif a.phi_occ and pocc is not None and occ_jump(params, pnew) is not None:
+            nrej += 1; print(f"it {it}: step rejected by phi_occ: subspace overlap {occ_jump(params, pnew)} (rejections {nrej})", flush=True)
+        else:
+            params = pnew
+        if a.mu_center:
+            params, nb_ = center(params); ninfo = ninfo + f"Nbar_u={nb_:.2f} mu_prop={float(params['alpha'][4]):.4f} "
+        if a.navg and it > a.iters - a.navg:
+            pf = ravel_pytree(params)[0]; pavg = pf if it == a.iters - a.navg + 1 else pavg + pf
+        if it % a.every == 0 or it == 1:
+            Em, err, s = stats(np.concatenate(els), np.concatenate(sgs), nblk=16)
+            hist.append((it, Em, err, s, float(acc), nrm))
+            print(f"it {it}: E={Em:.5f} +- {err:.5f}  E/N={Em/N:.5f}  <s>={s:.3f}  acc={float(acc):.2f}  |step|={nrm:.3g} |g|={float(jnp.linalg.norm(g)):.3g} kl={kl:.2e} "
+                  f"{'nsub=' + str(nsub_it) + ' ' if a.nsub_max > a.nsub else ''}{ninfo}({time.time()-t0:.0f}s)", flush=True)
+            pickle.dump(jax.tree_util.tree_map(np.asarray, params), open(a.tag + ".pkl", "wb"))
+            if a.mf:
+                print("   theta:", {k_: np.round(np.asarray(v_), 4).tolist() for k_, v_ in params.items() if np.size(v_) < 20}, flush=True)
+    if a.navg and a.iters >= a.navg:
+        params = unrav(pavg / a.navg)
+        print(f"parameters averaged over the last {a.navg} iterations", flush=True)
+    if pgap is not None and pgap(params) is not None: print(f"phi_MF gap of the final parameters: {pgap(params):.4f}", flush=True)
+    if pdiag is not None and pdiag(params) is not None: print(f"phi_MF selection of the final parameters (min overlap, = lowest): {pdiag(params)}", flush=True)
+    pickle.dump(jax.tree_util.tree_map(np.asarray, params), open(a.tag + ".pkl", "wb"))
+    res = {"Lx": a.Lx, "Ly": a.Ly, "Nup": a.Nup, "Ndn": a.Ndn, "U": a.U, "tp": a.tp, "tpp": a.tpp, "apbcx": a.apbcx, "apbcy": a.apbcy, "stripe": a.stripe, "stripe_dir": a.stripe_dir, "A": a.A, "twist_dir": a.twist_dir, "af_off": a.af_off, "tsx": a.tsx, "tsy": a.tsy, "wind": list(WIND),
+           "L": a.L, "tau": a.tau, "iters": a.iters, "chains": a.chains, "nsub": a.nsub, "lr": a.lr, "hist": hist, "fields": "ising-par", "f32": a.f32, "qr": int(os.environ.get("VAFQMC_QR", "0")), "sign_target": a.sign_target, "mu_start": a.mu, "mu_final": mu_cur, "n_target": a.n_target, "mu_hist": mu_hist}
+    if a.neval:
+        els, sgs, jls, nls, ehs = [], [], [], [], []
+        if a.nambu and not a.nproj:
+            nlf = jax.jit(jax.shard_map(lambda p, x: jax.vmap(eloc_fn.nloc, in_axes=(None, 0))(p, x)[0], mesh=mesh,
+                                        in_specs=(P(), P("d")), out_specs=P("d"), check_vma=False))
+        if a.rho_a:
+            assert a.mf and not a.A and not a.phifree, "--rho_a: Sorella ansatz (--mf), base twist only via --tsx/--tsy (Nambu)"
+            assert a.nambu or not (a.tsx or a.tsy or a.wind)
+            from vafqmc_rho import hop_derivs, make_rho_local
+            ctype = jnp.complex64 if a.f32 else jnp.complex128
+            rho_f, rho_dp, rho_acc = {}, {}, {}
+            rho_modes = ([] if a.rho_q_only else [0]) + [int(t) for t in a.rho_q.split(",") if t.strip()]
+            for dd, mm in [(d_, m_) for d_ in ("x", "y") for m_ in rho_modes]:
+                _, dh0_, d2h0_ = hop_derivs(a.Lx, a.Ly, a.tp, a.tpp, a.apbcx, a.apbcy, dd, mm, *(TW if (a.tsx or a.tsy or a.wind) else (0.0, 0.0)))
+                if a.nambu:
+                    rl_ = vn.make_rho_local_n(dh0_.astype(ctype), d2h0_.astype(ctype), (a.n0, a.nproj) if a.nproj else None)
+                else:
+                    rl_ = make_rho_local(dh0_.astype(ctype), d2h0_.astype(ctype))
+                def _rl(p, dp, x, rl_=rl_):   # per sample (X = l' J_L + J_L', J_L, l'): base twist != 0 needs <J> and <l'> too
+                    n_ = x.shape[0]; ch = min(a.chunk, n_)
+                    X = jax.lax.map(lambda xc: jax.vmap(lambda xx: jnp.stack(rl_(p, dp, xx)).astype(jnp.complex128))(xc), x.reshape(n_ // ch, ch, *x.shape[1:]))
+                    return X.reshape(n_, 3)
+                rho_f[(dd, mm)] = jax.jit(jax.shard_map(_rl, mesh=mesh, in_specs=(P(), P(), P("d")), out_specs=P("d"), check_vma=False))
+                rho_dp[(dd, mm)] = jax.tree_util.tree_map(lambda t: t.astype(ctype), Bld.dA(params, dd, mm)); rho_acc[(dd, mm)] = []
+        if a.A:
+            jloc = jax.jit(jax.shard_map(lambda p, x: jax.vmap(eloc_fn.jloc, in_axes=(None, 0))(p, x)[0], mesh=mesh,
+                                         in_specs=(P(), P("d")), out_specs=P("d"), check_vma=False))
+        if a.pair_s:
+            assert a.nambu, "--pair_s needs --nambu"
+            Tmap = np.array([[((i % a.Lx + r % a.Lx) % a.Lx) + a.Lx * ((i // a.Lx + r // a.Lx) % a.Ly) for i in range(N)] for r in range(N)])   # site i + r
+            Tj = jnp.asarray(Tmap)
+            def _psw(p, x, lw0):
+                d, C, ph, l = cvmap(lambda xx: eloc_fn.pairs(p, xx), x)
+                w = ph.astype(jnp.complex128) * rwf(l.astype(jnp.float64), lw0)
+                Pr = jax.vmap(lambda Cm: jnp.mean(Cm[jnp.arange(N)[None, :], Tj], axis=1))(C)       # (b, N): P(r) = mean_i C[i, i+r]
+                return d.astype(jnp.complex128) * w, Pr.astype(jnp.complex128) * w[:, None], w
+            psf = jax.jit(jax.shard_map(_psw, mesh=mesh, in_specs=(P(), P("d"), P("d")), out_specs=(P("d"), P("d"), P("d")), check_vma=False))
+            lwps = jax.jit(lwv)
+            ps_d, ps_P, ps_w = [], 0.0, []
+        if a.corr:
+            rr = np.array([(i % a.Lx, i // a.Lx) for i in range(N)], float)
+            qq = np.array([(2 * np.pi * m / a.Lx, 2 * np.pi * k / a.Ly) for k in range(a.Ly) for m in range(a.Lx)])
+            Fq = jnp.asarray(np.exp(1j * qq @ rr.T)).astype(jnp.complex64 if a.f32 else jnp.complex128)
+            def _cw(p, x, lw0):   # A * sign * rw per sample, rw = w_eval / w_sampled (as in batch_eval)
+                c, sgn, l = cvmap(lambda xx: eloc_fn.corr(p, xx, Fq), x)
+                return c.astype(jnp.complex128) * (sgn.astype(jnp.complex128) * rwf(l.astype(jnp.float64), lw0))[:, None]
+            cf = jax.jit(jax.shard_map(_cw, mesh=mesh, in_specs=(P(), P("d"), P("d")), out_specs=P("d"), check_vma=False))
+            lwf = jax.jit(lwv)
+            cacc, sacc = 0.0, 0.0
+        if a.pair:
+            from vafqmc import pair_spec
+            pdisp = [(0, d) for d in range(2, a.Ly // 2 + 1)] + [(d, 0) for d in range(2, a.Lx // 2 + 1)] + ([(2, 2)] if a.Ly > 2 else [])
+            pspec = pair_spec(a.Lx, a.Ly, pdisp, a.apbcx, a.apbcy, WIND)
+            def _pw(p, x, lw0):
+                c, sgn, l = cvmap(lambda xx: eloc_fn.pair(p, xx, pspec), x)
+                return c.astype(jnp.complex128) * (sgn.astype(jnp.complex128) * rwf(l.astype(jnp.float64), lw0))[:, None]
+            pf = jax.jit(jax.shard_map(_pw, mesh=mesh, in_specs=(P(), P("d"), P("d")), out_specs=P("d"), check_vma=False))
+            lwp = jax.jit(lwv)
+            pacc, psacc = 0.0, 0.0
+            if a.nambu:   # normal G(r) (per chain sums of G sign rw) -> P_d^GG and the vertex part P_d - P_d^GG
+                Tj = jnp.asarray(np.array([[((i % a.Lx + r % a.Lx) % a.Lx) + a.Lx * ((i // a.Lx + r // a.Lx) % a.Ly) for i in range(N)] for r in range(N)]))
+                def _gw(p, x, lw0):
+                    g, sgn, l = cvmap(lambda xx: eloc_fn.gr(p, xx, Tj), x)
+                    return g.astype(jnp.complex128) * (sgn.astype(jnp.complex128) * rwf(l.astype(jnp.float64), lw0))[:, None]
+                gfn = jax.jit(jax.shard_map(_gw, mesh=mesh, in_specs=(P(), P("d"), P("d")), out_specs=P("d"), check_vma=False))
+                gacc = 0.0
+        if a.h2:
+            def _h2(p, x, lw0):
+                e, h2, sgn, l = cvmap(lambda xx: eloc_fn.h2(p, xx), x)
+                sw = sgn.astype(jnp.complex128) * rwf(l.astype(jnp.float64), lw0)
+                return e.astype(jnp.complex128), h2.astype(jnp.complex128), sw
+            h2f = jax.jit(jax.shard_map(_h2, mesh=mesh, in_specs=(P(), P("d"), P("d")), out_specs=(P("d"), P("d"), P("d")), check_vma=False))
+            lwh = jax.jit(lwv)
+            h2e, h2h, h2w = [], [], []
+        for _ in range(a.neval):
+            for _ in range(a.sweeps):
+                key, k = jax.random.split(key); xs, acc = sweep(k, cast(Bld(params)), xs)
+            el, sg = batch_eval(params, xs)
+            els.append(np.asarray(el)); sgs.append(np.asarray(sg))
+            if a.A: jls.append(np.asarray(jloc(cast(Bld(params)), xs)))
+            if a.rho_a:
+                for kk in rho_f: rho_acc[kk].append(np.asarray(rho_f[kk](cast(Bld(params)), rho_dp[kk], xs)))
+            if a.nambu and not a.nproj: nls.append(np.asarray(nlf(cast(Bld(params)), xs)))
+            if a.pair:
+                pc = cast(Bld(params))
+                lw0_ = lwp(pc, xs)
+                pacc = pacc + np.real(np.asarray(pf(pc, xs, lw0_))); psacc = psacc + np.real(np.asarray(sg))
+                if a.nambu: gacc = gacc + np.asarray(gfn(pc, xs, lw0_))
+            if a.h2:
+                pc = cast(Bld(params)); e_, h_, w_ = h2f(pc, xs, lwh(pc, xs))
+                h2e.append(np.asarray(e_)); h2h.append(np.asarray(h_)); h2w.append(np.asarray(w_))
+            if a.pair_s:
+                pc = cast(Bld(params)); d_, P_, w_ = psf(pc, xs, lwps(pc, xs))
+                ps_d.append(np.asarray(d_)); ps_w.append(np.asarray(w_)); ps_P = ps_P + np.real(np.asarray(P_)).sum(0)
+            if a.corr:   # per chain sums of Re(A sign) rw and Re(sign) rw (sg already contains rw; cf returns A*sign without rw)
+                pc = cast(Bld(params))
+                cacc = cacc + np.real(np.asarray(cf(pc, xs, lwf(pc, xs))))
+                sacc = sacc + np.real(np.asarray(sg))
+        el, sg = np.stack(els).T.reshape(-1), np.stack(sgs).T.reshape(-1)   # blocks over chain groups
+        E, err, s = stats(el, sg, nblk=32)
+        res.update(E=E, dE=err, sign=s, nsamp=len(el))
+        if a.nproj:
+            res.update(E_H=E, N=a.n0, projected=a.nproj)
+            print(f"number-projected: <H> at N = {a.n0} = {E:.5f} +- {err:.5f} (average reweighting sign {s:.3f})", flush=True)
+        elif a.nambu:
+            nl = np.stack(nls).T.reshape(-1); Nm, dN, _ = stats(nl, sg, nblk=32)
+            res.update(Omega=E, N=Nm, dN=dN, E_H=E + a.mu * Nm)
+            print(f"grand canonical: <H - mu N> = {E:.5f} +- {err:.5f}, <N> = {Nm:.4f} +- {dN:.4f}, <H> = {E + a.mu * Nm:.5f} (mu = {a.mu})", flush=True)
+        print(f"final: E={E:.5f} +- {err:.5f}  E/N={E/N:.6f}  <s>={s:.3f}  acc={float(acc):.2f} ({len(el)} samples)", flush=True)
+        if a.A:
+            J, dJ, _ = stats(np.stack(jls).T.reshape(-1), sg, nblk=32)
+            res.update(J=J, dJ=dJ, rho_slope=J / (4 * N * a.A), drho=dJ / (4 * N * a.A))
+            print(f"current <dH/dA> = {J:.5f} +- {dJ:.5f};  rho_slope = {J/(4*N*a.A):.4f} +- {dJ/(4*N*a.A):.4f}", flush=True)
+        if a.rho_a:
+            for (dd, mm) in rho_f:
+                XJL = np.transpose(np.stack(rho_acc[(dd, mm)]), (1, 0, 2)).reshape(-1, 3)        # (chains*rounds, 3), same order as sg
+                X = XJL[:, 0]; imx = float(np.max(np.abs(np.imag(X))) / (np.max(np.abs(X)) + 1e-30))
+                # d<J>/dA = Re<w (l' J + J')>/Re<w> - Re<w J> Re<w l'>/Re<w>^2 (second term vanishes at zero base twist)
+                nbk = 32; n_ = len(sg) // nbk * nbk
+                Sw = np.real(sg[:n_]).reshape(nbk, -1).sum(1); SX, SJ, SL = (np.real(XJL[:n_, k] * sg[:n_]).reshape(nbk, -1).sum(1) for k in range(3))
+                f_ = lambda w_, x_, j_, l_: x_ / w_ - (j_ / w_) * (l_ / w_)
+                Xm = f_(Sw.sum(), SX.sum(), SJ.sum(), SL.sum())
+                jkX = np.array([f_(Sw.sum() - Sw[k], SX.sum() - SX[k], SJ.sum() - SJ[k], SL.sum() - SL[k]) for k in range(nbk)])
+                dX = np.sqrt((nbk - 1) * np.mean((jkX - jkX.mean()) ** 2))
+                if a.tsx or a.tsy or a.wind:
+                    res[f"J_{dd}_m{mm}"] = float(SJ.sum() / Sw.sum())
+                nf = 4 * N * (1.0 if mm == 0 else 0.5)   # <cos^2> = 1/2 for the transverse modes
+                key = f"rho_a_{dd}" if mm == 0 else f"rho_T_{dd}_m{mm}"
+                res[key] = Xm / nf; res["d" + key] = dX / nf
+                lab = ("(d<J>/dA at fixed theta, base twist " + (f"2pi({a.tsx},{a.tsy})" if (a.tsx or a.tsy) else "0") + ")") if mm == 0 else f"(transverse, q = 2pi*{mm}/L_perp)"
+                print(f"{key} {lab} = {Xm/nf:.4f} +- {dX/nf:.4f}   (max |Im X|/|X| {imx:.1e})", flush=True)
+        if a.pair_s:
+            dd_ = np.stack(ps_d).T.reshape(-1); ww_ = np.stack(ps_w).T.reshape(-1)
+            num = np.real(dd_).reshape(32, -1).sum(1); den = np.real(ww_).reshape(32, -1).sum(1)
+            dm = num.sum() / den.sum(); jk = np.array([(num.sum() - num[k]) / (den.sum() - den[k]) for k in range(32)])
+            de = np.sqrt(31 * np.mean((jk - jk.mean()) ** 2)); Pm = ps_P / den.sum()
+            rmax = (a.Lx // 2) + a.Lx * (a.Ly // 2)
+            res.update(Dsq=dm, dDsq=de, P_r=Pm.tolist())
+            print(f"pair_s: <Delta^2> = {dm:.6f} +- {de:.6f};  P(Lx/2,Ly/2) = {Pm[rmax]:.6f};  P(0) = {Pm[0]:.6f}", flush=True)
+        if a.pair:   # jackknife over 32 chain blocks
+            nb = 32; cb = pacc.reshape(nb, -1, pacc.shape[1]).sum(1); sb = psacc.reshape(nb, -1).sum(1)
+            pm = cb.sum(0) / sb.sum(); jk = np.array([(cb.sum(0) - cb[k]) / (sb.sum() - sb[k]) for k in range(nb)])
+            pe = np.sqrt((nb - 1) * np.mean((jk - jk.mean(0)) ** 2, axis=0))
+            res["pair"] = {f"{rx},{ry}": [float(pm[k]), float(pe[k])] for k, (rx, ry) in enumerate(pdisp)}
+            print("P_d(r): " + "  ".join(f"({rx},{ry}) {pm[k]:.5f}({pe[k]*1e5:.0f})" for k, (rx, ry) in enumerate(pdisp)), flush=True)
+            if a.nambu:   # vertex part: jackknife over the same blocks (G(r) and P_d from the same samples)
+                gb = gacc.reshape(nb, -1, gacc.shape[1]).sum(1)
+                def pv_(cbs, gbs, sbs):
+                    Gr = 0.5 * (gbs + np.conj(gbs[[((-(r % a.Lx)) % a.Lx) + a.Lx * ((-(r // a.Lx)) % a.Ly) for r in range(N)]])) / sbs   # G(-r) = G(r)*
+                    return cbs / sbs - np.real(vn.pd_GG_from_Gr(Gr, pspec, a.Lx, a.Ly)), Gr
+                pv, Grm = pv_(cb.sum(0), gb.sum(0), sb.sum())
+                jkv = np.array([pv_(cb.sum(0) - cb[k], gb.sum(0) - gb[k], sb.sum() - sb[k])[0] for k in range(nb)])
+                pve = np.sqrt((nb - 1) * np.mean((jkv - jkv.mean(0)) ** 2, axis=0))
+                res["pair_vert"] = {f"{rx},{ry}": [float(pv[k]), float(pve[k])] for k, (rx, ry) in enumerate(pdisp)}
+                res["G_r"] = [np.real(Grm).tolist(), np.imag(Grm).tolist()]
+                print("P_d vertex (P_d - P_d[G G]): " + "  ".join(f"({rx},{ry}) {pv[k]:.5f}({pve[k]*1e5:.0f})" for k, (rx, ry) in enumerate(pdisp)), flush=True)
+        if a.h2:   # Var = sum Re(h2 sw)/sum Re(sw) - (sum Re(e sw)/sum Re(sw))^2, jackknife over 32 chain blocks
+            e_, h_, w_ = (np.stack(t).T for t in (h2e, h2h, h2w))          # (chains, rounds)
+            np.savez_compressed(a.tag + "_h2.npz", e=e_, h2=h_, w=w_)
+            nb = 32; ae, ah, aw = (np.real(t).reshape(nb, -1).sum(1) for t in (e_ * w_, h_ * w_, w_))
+            var = lambda ae, ah, aw: ah / aw - (ae / aw) ** 2
+            Vt = var(ae.sum(), ah.sum(), aw.sum())
+            jk = np.array([var(ae.sum() - ae[k], ah.sum() - ah[k], aw.sum() - aw[k]) for k in range(nb)])
+            dV = np.sqrt((nb - 1) * np.mean((jk - jk.mean()) ** 2))
+            Eh = ae.sum() / aw.sum(); Einf = a.U * a.Nup * a.Ndn / N
+            dof = a.Nup + a.Ndn   # varbench Hubbard: DOF = particle number, Einf = U Nup Ndn / N
+            res.update(var=Vt, dvar=dV, Einf=Einf, vscore=dof * Vt / (Eh - Einf) ** 2, dvscore=dof * dV / (Eh - Einf) ** 2)
+            print(f"energy variance <H^2>-<H>^2 = {Vt:.4f} +- {dV:.4f}  (per site {Vt/N:.5f});  V-score DOF Var/(E-Einf)^2 = {dof*Vt/(Eh-Einf)**2:.5f} +- {dof*dV/(Eh-Einf)**2:.5f}  (DOF {dof}, Einf {Einf:.3f})", flush=True)
+        if a.corr:   # jackknife over 32 chain blocks
+            nb = 32; cb = cacc.reshape(nb, -1, cacc.shape[1]).sum(1); sb = sacc.reshape(nb, -1).sum(1)
+            mean = cb.sum(0) / sb.sum()
+            jk = np.array([(cb.sum(0) - cb[k]) / (sb.sum() - sb[k]) for k in range(nb)])
+            err = np.sqrt((nb - 1) * np.mean((jk - jk.mean(0)) ** 2, axis=0))
+            Nq, Sq, ni, szi = (mean[k * N:(k + 1) * N] for k in range(4)); dNq, dSq, dni, dszi = (err[k * N:(k + 1) * N] for k in range(4))
+            res.update(Nq=Nq.tolist(), dNq=dNq.tolist(), Sq=Sq.tolist(), dSq=dSq.tolist(), n_i=ni.tolist(), dn_i=dni.tolist(), sz_i=szi.tolist(), dsz_i=dszi.tolist())
+            print(f"n_i: min {ni.min():.4f} max {ni.max():.4f} (err ~{dni.mean():.4f});  Sz_i: min {szi.min():.4f} max {szi.max():.4f}", flush=True)
+            for ky in range(a.Ly):
+                print(f"qy={ky}*2pi/{a.Ly}  S(q): " + " ".join(f"{Sq[m + a.Lx*ky]:.3f}({dSq[m + a.Lx*ky]*1000:.0f})" for m in range(a.Lx)), flush=True)
+            for ky in range(a.Ly):
+                print(f"qy={ky}*2pi/{a.Ly}  N(q): " + " ".join(f"{Nq[m + a.Lx*ky]:.3f}({dNq[m + a.Lx*ky]*1000:.0f})" for m in range(a.Lx)), flush=True)
+    json.dump(res, open(a.tag + ".json", "w"))
+
+
+if __name__ == "__main__":
+    main()

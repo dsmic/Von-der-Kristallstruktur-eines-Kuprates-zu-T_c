@@ -1,0 +1,36 @@
+# Only code, notes and the Hg1201 DFT inputs are versioned; data, plots, DFT outputs stay outside git.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/code/
+!/notes/
+__pycache__/
+*.pyc
+
+# Hg1201 DFT/Wannier/cRPA: only inputs, scripts and the hopping table (outputs, wavefunctions, pseudopotentials, RESPACK stay outside)
+!/hg1201/
+/hg1201/*
+!/hg1201/README.md
+!/hg1201/*.in
+!/hg1201/*.py
+!/hg1201/*.sh
+!/hg1201/hr_params.jsonl
+!/hg1201/scan_?/
+/hg1201/scan_?/*
+!/hg1201/scan_?/hg1201.win
+!/hg1201/w[123]/
+/hg1201/w[123]/*
+!/hg1201/w[123]/*.in
+!/hg1201/w[123]/hg1201.win
+!/hg1201/crpa/
+/hg1201/crpa/*
+!/hg1201/crpa/*.in
+!/hg1201/crpa/*.py
+!/hg1201/crpa/*.sh
+!/hg1201/crpa/*/
+/hg1201/crpa/respack/
+/hg1201/crpa/src/
+/hg1201/crpa/*/*
+!/hg1201/crpa/*/*.in
+!/hg1201/crpa/*/*.sh

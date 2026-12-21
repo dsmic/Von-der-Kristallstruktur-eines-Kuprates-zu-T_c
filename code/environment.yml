@@ -1,0 +1,25 @@
+# Python environment of the project ("NetKet", i9, 21.12.2026): NQS, VAFQMC, ED, analysis.
+# conda env create -f code/environment.yml
+# GPU: replace "jax==0.8.0" by "jax[cuda12]==0.8.0" (Pascal cards need cuda12, not cuda13; see code/vast/vast_setup.sh).
+# Checkpoints (.mpack) need the same flax/NetKet versions; box and vast used netket 3.20.3 and optax 0.2.6 (vast_setup.sh).
+# Julia: DQMC in code/jl (Project/Manifest.toml), DMRG with ITensors (global environment).
+# PDFs of the notes: pandoc + lualatex (Libertinus fonts).
+name: NetKet
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - numpy=2.3.4
+  - scipy=1.16.3
+  - numba=0.62.1
+  - matplotlib=3.10.6
+  - h5py=3.12.1
+  - mpmath=1.3.0
+  - pip
+  - pip:
+      - jax==0.8.0
+      - jaxlib==0.8.0
+      - flax==0.10.6
+      - optax==0.2.5
+      - netket==3.21.0
+      - msgpack==1.1.1

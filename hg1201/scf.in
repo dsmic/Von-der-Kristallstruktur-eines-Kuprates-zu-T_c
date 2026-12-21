@@ -1,0 +1,39 @@
+&control
+  calculation = 'scf'
+  prefix = 'hg1201'
+  outdir = './tmp'
+  pseudo_dir = './pseudo'
+  tprnfor = .true.
+  tstress = .true.
+/
+&system
+  ibrav = 6
+  celldm(1) = 7.33760   ! a = 3.8829 A (Chmaissem et al. 1993, 296 K)
+  celldm(3) = 2.44994   ! c/a = 9.5129/3.8829
+  nat = 8
+  ntyp = 4
+  ecutwfc = 90.0
+  occupations = 'smearing'
+  smearing = 'mv'
+  degauss = 0.01
+/
+&electrons
+  conv_thr = 1.0d-9
+  mixing_beta = 0.4
+/
+ATOMIC_SPECIES
+  Hg 200.59  Hg.upf
+  Ba 137.327 Ba.upf
+  Cu  63.546 Cu.upf
+  O   15.999 O.upf
+ATOMIC_POSITIONS crystal
+  Hg 0.0 0.0 0.0
+  Ba 0.5 0.5 0.2988
+  Ba 0.5 0.5 0.7012
+  Cu 0.0 0.0 0.5
+  O  0.5 0.0 0.5
+  O  0.0 0.5 0.5
+  O  0.0 0.0 0.2073
+  O  0.0 0.0 0.7927
+K_POINTS automatic
+  12 12 5 0 0 0

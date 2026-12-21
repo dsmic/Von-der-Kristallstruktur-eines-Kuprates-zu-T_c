@@ -1,0 +1,541 @@
+"""LOCAL variant (nqs_sbp_loc.py): --local R restricts attention and backflow coupling W to displacements |i-j| <= R
+(window parameters, independent of the lattice size; periodic images on small lattices are summed). --init from a full
+nqs_sbp state of the same lattice converts attn/W to the window; from a local state of any lattice the window weights
+load directly (transfer); f0 is loaded only if its shape matches, else from --f0from or the seed.
+
+VMC with a symmetric backflow-pairing (SBP) transformer ansatz, after Rende, Viteritti, Georges, arXiv:2608.12465
+(re-implemented from the paper text; details not given there are our choices, marked 'ours').
+
+psi(n) = det[ f(n)[occupied up rows, occupied down cols] ]
+f_ij(n) = f0(i-j) + exp(-lam |i-j|) sum_a W_{i-j,a} y^up_{i a}(n) y^dn_{j a}(n)
+  y: transformer over 2N tokens (one per site and spin), translation-equivariant ("factored" attention: weights depend
+     only on (i-j, s, s'), no absolute positions). W complex (ours, needed for the flux twist), f0 static complex
+     translation-invariant pairing (ours; replaces the paper's d-wave seed Delta_d, starts from a free-fermion pair function).
+Hamiltonian: t = 1 (nn), t' (nnn, --tp), U; twist A per unit length along --dir on every bond (phase A * bond component),
+plus fixed offsets --phx/--phy (total twist, multiples of pi; pair momentum Q = 2*offset/L is added to psi).
+Optimizer: VMC_SR (MinSR / NTK form since P > M), optional momentum (SPRING-like).
+
+Usage: python nqs_sbp.py Lx Ly Nup Ndn U A tag [--tp 0] [--d 32 --layers 4 --heads 4] [--iters ..] [--init x.mpack]
+"""
+import argparse
+import json
+import time
+
+import flax.linen as nn
+import flax.serialization
+import jax
+import jax.numpy as jnp
+import netket as nk
+import netket.experimental as nkx
+import numpy as np
+import optax
+from netket.operator.fermion import create as cdag, destroy as c, number as nop
+
+import nk_patch  # noqa: F401  (chunked evaluation fix for NetKet 3.20.3 + JAX 0.8.0)
+
+p = argparse.ArgumentParser()
+for k in ("Lx", "Ly", "Nup", "Ndn"):
+    p.add_argument(k, type=int)
+p.add_argument("U", type=float); p.add_argument("A", type=float); p.add_argument("tag")
+p.add_argument("--tp", type=float, default=0.0); p.add_argument("--tpp", type=float, default=0.0, help="t'' (2,0)/(0,2) hopping"); p.add_argument("--dir", default="x")
+p.add_argument("--d", type=int, default=32); p.add_argument("--layers", type=int, default=4)
+p.add_argument("--heads", type=int, default=4)
+p.add_argument("--iters", type=int, default=1000); p.add_argument("--ns", type=int, default=4096)
+p.add_argument("--lr", type=float, default=0.02); p.add_argument("--shift", type=float, default=1e-3)
+p.add_argument("--momentum", type=float, default=0.0)
+p.add_argument("--decay", type=int, default=0, help="last N iterations: lr decays geometrically to lr*decayfac")
+p.add_argument("--decayfac", type=float, default=0.1)
+p.add_argument("--phaseresp", action="store_true", help="variational phase linear response of the twist energy from psi0 samples (needs --init), then exit")
+p.add_argument("--prchunk", type=int, default=64); p.add_argument("--lrfeat", default="", help="linresp: also pure-phase features 2/3"); p.add_argument("--lrproj", type=int, default=0, help="projected linresp with up to this many directions"); p.add_argument("--lrdir", default=None); p.add_argument("--lrdirA", type=float, default=0.1); p.add_argument("--lrbase", default=None, help="lrdir: direction relative to this state instead of init"); p.add_argument("--linresp", action="store_true"); p.add_argument("--prdump", action="store_true")
+p.add_argument("--prfeat", default="2", choices=["0", "2", "3"]); p.add_argument("--prR3", type=int, default=2)
+p.add_argument("--neval", type=int, default=65536); p.add_argument("--chunk", type=int, default=1024)
+p.add_argument("--pairpart", type=int, default=1024, help="pair expectation values in parts of this many samples (GPU memory)")
+p.add_argument("--evalpart", type=int, default=16384, help="final evaluation in parts of this many samples (GPU memory)")
+p.add_argument("--init", default=None)
+p.add_argument("--chains", type=int, default=2048); p.add_argument("--discard", type=int, default=1)
+p.add_argument("--sweep", type=int, default=0); p.add_argument("--profile", action="store_true"); p.add_argument("--every", type=int, default=50); p.add_argument("--resume", action="store_true", help="continue from tag.ckpt (written every --every its)")
+p.add_argument("--chunkbwd", type=int, default=0)
+p.add_argument("--onthefly", action="store_true", help="minSR NTK on the fly (NetKet default when unset!); off: dense chunked jacobian. On the fly the jacobian of ALL samples is formed per chunk -> OOM for ns 4096 on 4x16")
+p.add_argument("--cy", action="store_true", help="complex backflow output y = y_re + i y_im (ours)")
+p.add_argument("--phx", type=float, default=0.0, help="fixed total twist offset along x (pi = antiperiodic)")
+p.add_argument("--phy", type=float, default=0.0, help="fixed total twist offset along y")
+p.add_argument("--dw", type=float, default=0.0, help="d-wave BCS seed for f0 with gap Delta_0 (0: Fermi-function seed)")
+p.add_argument("--noQ", action="store_true", help="debug: no pair momentum factor")
+p.add_argument("--nobf", action="store_true", help="debug: switch off the backflow term (f = f0)")
+p.add_argument("--hopr", type=int, default=1, help="sampler hop range: 1 nn, 2 +diagonal, 3 +second neighbours along axes")
+p.add_argument("--pair", type=int, default=0, help="d-wave pair-pair correlations with this many samples (0: off)")
+p.add_argument("--pairr", default="", help="only these displacements, e.g. '0,4;0,8' (default: standard set)")
+p.add_argument("--pairG", type=int, default=1, help="also measure one-body G(r) for P_d-bar (1) or not (0)")
+p.add_argument("--pairchunk", type=int, default=128)
+p.add_argument("--paircheck", action="store_true", help="compare the sparse pair estimator with NetKet on the last part")
+p.add_argument("--mod", default="", choices=["", "T", "L"], help="static modulated vector potential at q=(0,2pi/Ly): "
+               "T: A_x(y)=Am cos(qy) (transverse, superfluid weight without Drude part); L: pure gauge along y (must give dE=0)")
+p.add_argument("--Am", type=float, default=0.0, help="amplitude of --mod")
+p.add_argument("--local", type=float, default=0.0, help="window radius R for attn and W (0: full lattice, = nqs_sbp.py)")
+p.add_argument("--attnbg", action="store_true", help="local: one uniform attention weight per (head, s, s') on all displacements outside the window (background)")
+p.add_argument("--wbg", action="store_true", help="local: one uniform backflow vector W_bg outside the window (times exp(-lam r))")
+p.add_argument("--f0only", action="store_true", help="train only f0; all other parameters frozen (model_state), e.g. after transfer_loc.py")
+p.add_argument("--f0from", default=None, help="take f0 from this mpack (same lattice), e.g. for transfer tests")
+p.add_argument("--current", action="store_true", help="measure <dH/dA> (current) along --dir in the final evaluation")
+p.add_argument("--spinproj", action="store_true", help="spin-flip projection psi(x) - (-1)^(Nup Ndn) psi(Fx) (Nup = Ndn): removes odd-S components (triplet)")
+p.add_argument("--symdump", type=int, default=0, help="dump this many samples with log psi(x) and log psi(g x) for g = C4, Mx, Md, spin flip (needs --init), then exit; analysis: code/nqs_sym_ana.py")
+p.add_argument("--eloc", action="store_true", help="diagnostics: local-energy tails, density map, double occupancy")
+a = p.parse_args()
+Lx, Ly, Ns = a.Lx, a.Ly, a.Lx * a.Ly
+# uniform gauge: phase per bond = offset/L (+ A along dir). Free dispersion eps(k - a0) on the PBC k grid.
+AX0, AY0 = a.phx / Lx, a.phy / Ly
+AX, AY = AX0 + (a.A if a.dir == "x" else 0.0), AY0 + (a.A if a.dir == "y" else 0.0)
+# pair momentum Q = 2 a0: the Fermi sea is symmetric about a0, so up k pairs with down Q - k (needs offset in pi*Z)
+for ph in (a.phx, a.phy):
+    assert abs(ph / np.pi - round(ph / np.pi)) < 1e-9, "offsets must be multiples of pi (pair momentum on the k grid)"
+QX, QY = (0.0, 0.0) if a.noQ else (2 * AX0, 2 * AY0)
+
+g = nk.graph.Grid([Lx, Ly], pbc=True)
+hi = nk.hilbert.SpinOrbitalFermions(Ns, s=1 / 2, n_fermions_per_spin=(a.Nup, a.Ndn))
+
+
+def site(x, y):
+    return (x % Lx) + Lx * (y % Ly)
+
+
+def modphase(y, dx, dy):
+    """extra Peierls phase of the bond (x,y)->(x+dx,y+dy) from --mod (q = 2pi/Ly along y)"""
+    q = 2 * np.pi / Ly
+    if a.mod == "T":   # A_x(y) = Am cos(q y), averaged over the two rows a diagonal bond touches
+        return dx * a.Am * 0.5 * (np.cos(q * y) + np.cos(q * (y + dy)))
+    if a.mod == "L":   # gradient of chi(y) = Am sin(q y) / (2 sin(q/2)): bond amplitude Am cos(q (y+1/2)) for dy=1
+        chi = lambda yy: a.Am * np.sin(q * yy) / (2 * np.sin(q / 2))
+        return chi(y + dy) - chi(y)
+    return 0.0
+
+
+def hop(bonds, A):
+    """sum over sites and given bond vectors (dx, dy, t) of -t e^{i A b} c+_{r+b} c_r + h.c., b = bond component on dir"""
+    K = 0.0
+    for x in range(Lx):
+        for y in range(Ly):
+            i = site(x, y)
+            for dx, dy, t in bonds:
+                j = site(x + dx, y + dy); ph = np.exp(1j * (A[0] * dx + A[1] * dy + modphase(y, dx, dy)))
+                for sz in (1, -1):
+                    K += -t * ph * cdag(hi, j, sz) @ c(hi, i, sz) - t * np.conj(ph) * cdag(hi, i, sz) @ c(hi, j, sz)
+    return K
+
+
+Kx, Ky = hop([(1, 0, 1.0)], (AX, AY)), hop([(0, 1, 1.0)], (AX, AY))
+H = Kx + Ky + sum(a.U * nop(hi, i, 1) @ nop(hi, i, -1) for i in range(Ns))
+if a.tp != 0:
+    H = H + hop([(1, 1, a.tp), (1, -1, a.tp)], (AX, AY))
+if a.tpp != 0:
+    H = H + hop([(2, 0, a.tpp), (0, 2, a.tpp)], (AX, AY))
+H = nkx.operator.ParticleNumberAndSpinConservingFermioperator2nd.from_fermionoperator2nd(H.collect())
+
+
+def hopJ(bonds, A, d):
+    """dH_hop/dA along d (current operator): derivative of -t e^{i(A b)} c+_{r+b} c_r + h.c. w.r.t. the A component on d"""
+    K = 0.0
+    for x in range(Lx):
+        for y in range(Ly):
+            i = site(x, y)
+            for dx, dy, t in bonds:
+                b = dx if d == "x" else dy
+                if b == 0:
+                    continue
+                j = site(x + dx, y + dy); ph = np.exp(1j * (A[0] * dx + A[1] * dy + modphase(y, dx, dy)))
+                for sz in (1, -1):
+                    K += -t * 1j * b * ph * cdag(hi, j, sz) @ c(hi, i, sz) + t * 1j * b * np.conj(ph) * cdag(hi, i, sz) @ c(hi, j, sz)
+    return K
+
+xy = np.array([[x, y] for y in range(Ly) for x in range(Lx)])
+dv = (xy[:, None, :] - xy[None, :, :]) % np.array([Lx, Ly])
+DID = dv[..., 0] + Lx * dv[..., 1]                                     # translation class of i - j
+dmin = np.minimum(dv, np.array([Lx, Ly]) - dv)
+DIST = np.sqrt((dmin ** 2).sum(-1)).astype(np.float32)                 # torus distance |i - j|
+if a.local > 0:   # window offsets (ox, oy), |o| <= R, in a fixed lattice-independent order
+    R_ = a.local; ri = int(np.floor(R_))
+    OFFS = [(ox, oy) for oy in range(-ri, ri + 1) for ox in range(-ri, ri + 1) if ox * ox + oy * oy <= R_ * R_ + 1e-9]
+    WCLS = np.array([(ox % Lx) + Lx * (oy % Ly) for ox, oy in OFFS])   # displacement class of each window offset
+    NW = len(OFFS); MULT = np.bincount(WCLS, minlength=Lx * Ly); FAR = (MULT == 0).astype(np.float32)
+else:
+    NW = Lx * Ly
+
+
+def expand(p_):   # (..., NW) window weights -> (..., Ns) per displacement class (sum over periodic images)
+    if a.local <= 0:
+        return p_
+    return jnp.zeros(p_.shape[:-1] + (Lx * Ly,), p_.dtype).at[..., WCLS].add(p_)
+
+
+QR = (QX * xy[:, 0] + QY * xy[:, 1]).astype(np.float32)               # Q . r_j per site
+
+
+def f0_init(key, shape):   # free-fermion-like pair function f0(r) = sum_k g(eps_k) e^{ikr}
+    kx = 2 * np.pi * np.arange(Lx) / Lx; ky = 2 * np.pi * np.arange(Ly) / Ly
+    K = np.array([[u, v] for v in ky for u in kx])
+    cx, cy = np.cos(K[:, 0] - AX0), np.cos(K[:, 1] - AY0)
+    eps = -2 * (cx + cy) - 4 * a.tp * cx * cy - 2 * a.tpp * (2 * cx ** 2 - 1 + 2 * cy ** 2 - 1)
+    mu = np.sort(eps)[a.Nup - 1]; gk = 1 / (1 + np.exp((eps - mu) / 0.5))
+    if a.dw > 0:   # projected d-wave BCS: phi_k = Delta_k / (xi_k + E_k), small s part avoids 0/0 on the nodes
+        mu = 0.5 * (np.sort(eps)[a.Nup - 1] + np.sort(eps)[a.Nup]); xi = eps - mu
+        dk = a.dw * (cx - cy) + 0.02
+        gd = dk / (xi + np.sqrt(xi ** 2 + dk ** 2))
+        gk = gd * np.abs(gk).max() / np.abs(gd).max()
+    f = (np.exp(1j * xy @ K.T) * gk).sum(1) / Ns                        # f0 at displacement r = xy
+    return (jnp.stack([jnp.asarray(f.real), jnp.asarray(f.imag)]).astype(jnp.float32) \
+        + (0.0 if a.nobf else 1e-3) * jax.random.normal(key, shape, jnp.float32)).astype(jnp.float64)
+
+
+class Layer(nn.Module):
+    d: int
+    heads: int
+
+    @nn.compact
+    def __call__(self, x):                       # x: (B, 2N, d)
+        dh = self.d // self.heads
+        h = nn.LayerNorm(param_dtype=jnp.float64, dtype=jnp.float32)(x)
+        v = nn.Dense(self.d, use_bias=False, param_dtype=jnp.float64, dtype=jnp.float32)(h).reshape(*h.shape[:-1], self.heads, dh)
+        aw = expand(self.param("attn", nn.initializers.normal(1.0 / Ns), (self.heads, 2, 2, NW), jnp.float64).astype(jnp.float32))
+        if a.local > 0 and a.attnbg:
+            aw = aw + self.param("attn_bg", nn.initializers.zeros, (self.heads, 2, 2), jnp.float64).astype(jnp.float32)[..., None] * FAR
+        Afull = aw[:, :, :, DID]                                      # (H, s, s', N, N)
+        Afull = Afull.transpose(0, 1, 3, 2, 4).reshape(self.heads, 2 * Ns, 2 * Ns)
+        o = jnp.einsum("hst,bthc->bshc", Afull, v).reshape(*h.shape)
+        x = x + nn.Dense(self.d, param_dtype=jnp.float64, dtype=jnp.float32)(o)
+        h = nn.LayerNorm(param_dtype=jnp.float64, dtype=jnp.float32)(x)
+        h = nn.Dense(2 * self.d, param_dtype=jnp.float64, dtype=jnp.float32)(h)
+        return x + nn.Dense(self.d, param_dtype=jnp.float64, dtype=jnp.float32)(nn.gelu(h))
+
+
+class SBP(nn.Module):
+    d: int
+    layers: int
+    heads: int
+
+    @nn.compact
+    def __call__(self, n):
+        shp = n.shape[:-1]
+        n = n.reshape(-1, 2 * Ns)
+        if a.spinproj:   # evaluate at x and at the spin-flipped x in one batch
+            B = n.shape[0]
+            n = jnp.concatenate([n, jnp.concatenate([n[:, Ns:], n[:, :Ns]], axis=1)])
+        tok = jnp.concatenate([jnp.zeros(Ns, jnp.int32), jnp.ones(Ns, jnp.int32)])   # spin block of each token
+        emb = self.param("emb", nn.initializers.normal(1.0), (2, 2, self.d), jnp.float64).astype(jnp.float32)           # [spin block, occupation]
+        x = emb[tok[None, :], n.astype(jnp.int32)]                                    # (B, 2N, d)
+        for _ in range(self.layers):
+            x = Layer(self.d, self.heads)(x)
+        y = nn.LayerNorm(param_dtype=jnp.float64, dtype=jnp.float32)(x)
+        if a.cy:   # imaginary part of the backflow features, starts at zero
+            y = y + 1j * nn.Dense(self.d, param_dtype=jnp.float64, dtype=jnp.float32, name="y_im",
+                                  kernel_init=nn.initializers.zeros)(y)
+        yu, yd = y[:, :Ns], y[:, Ns:]
+        W = jnp.moveaxis(expand(jnp.moveaxis(self.param("W", nn.initializers.normal(1e-2 / np.sqrt(self.d)), (2, NW, self.d), jnp.float64).astype(jnp.float32), 1, -1)), -1, 1)
+        if a.local > 0 and a.wbg:
+            W = W + self.param("W_bg", nn.initializers.zeros, (2, 1, self.d), jnp.float64).astype(jnp.float32) * FAR[None, :, None]
+        Wc = (W[0] + 1j * W[1])[DID]                                    # (N, N, d) by displacement i-j
+        lam = self.param("lam", nn.initializers.constant(0.5), (), jnp.float64).astype(jnp.float32)
+        F0 = self.param("f0", f0_init, (2, Ns)).astype(jnp.float32)
+        f0 = (F0[0] + 1j * F0[1])[DID]
+        f = f0[None] + jnp.exp(-jnp.abs(lam) * DIST)[None] * jnp.einsum("ija,bia,bja->bij", Wc, yu, yd)
+        if a.nobf:
+            f = jnp.broadcast_to(f0[None], f.shape)
+
+        def one(fb, nb):
+            iu = jnp.nonzero(nb[:Ns], size=a.Nup)[0]; idn = jnp.nonzero(nb[Ns:], size=a.Ndn)[0]
+            s, ld = jnp.linalg.slogdet(fb[iu][:, idn])
+            return ld + jnp.log(s)
+        out = jax.vmap(one)(f.astype(jnp.complex64), n)
+        if QX != 0 or QY != 0:   # pair momentum: f_ij -> e^{i Q r_j} f_ij  =>  psi *= exp(i Q . sum of down positions)
+            out = out + 1j * (n[:, Ns:].astype(jnp.float32) @ jnp.asarray(QR))
+        if a.spinproj:   # psi_P(x) = psi(x) - s psi(Fx), s = (-1)^(Nup Ndn): projector (1 - F)/2 onto even S (contains the singlet)
+            o1, o2 = out[:B], out[B:]
+            m = jnp.maximum(o1.real, o2.real)
+            sF = (-1.0) ** (a.Nup * a.Ndn)
+            out = m + jnp.log(jnp.exp(o1 - m) - sF * jnp.exp(o2 - m))
+        return out.reshape(shp)
+
+
+model = SBP(a.d, a.layers, a.heads)
+if a.hopr > 1:   # longer hops let the chain pass doublon barriers (spin exchange at large U)
+    vecs = [(1, 0), (0, 1), (1, 1), (1, -1), (2, 0), (0, 2)][: {2: 4, 3: 6}[a.hopr]]
+    ed = {tuple(sorted((site(x, y), site(x + dx, y + dy)))) for x in range(Lx) for y in range(Ly) for dx, dy in vecs}
+    g = nk.graph.Graph(edges=sorted(e for e in ed if e[0] != e[1]))
+sa = nk.sampler.MetropolisFermionHop(hi, graph=g, n_chains=a.chains, spin_symmetric=True,
+                                   sweep_size=a.sweep or Ns)
+vs = nk.vqs.MCState(sa, model, n_samples=a.ns, n_discard_per_chain=a.discard, seed=1, sampler_seed=2, chunk_size=a.chunk)
+if a.init:
+    old = flax.serialization.msgpack_restore(open(a.init, "rb").read())
+    new = flax.serialization.to_state_dict(vs.variables)
+
+    if a.local > 0:   # full-lattice attn/W of the same lattice -> window weights (divided by the image multiplicity)
+        def conv(t):
+            for k, v in list(t.items()):
+                if isinstance(v, dict):
+                    conv(v)
+                elif k == "attn" and np.shape(v)[-1] == Ns and Ns != NW:
+                    if a.attnbg and FAR.any():
+                        t["attn_bg"] = np.asarray(v)[..., FAR > 0].mean(-1)
+                    t[k] = np.asarray(v)[..., WCLS] / MULT[WCLS]
+                elif k == "W" and np.ndim(v) == 3 and np.shape(v)[1] == Ns and Ns != NW:
+                    if a.wbg and FAR.any():
+                        t["W_bg"] = np.asarray(v)[:, FAR > 0, :].mean(1, keepdims=True)
+                    t[k] = np.asarray(v)[:, WCLS, :] / MULT[WCLS][None, :, None]
+        conv(old)
+    if a.f0from:
+        old["params"]["f0"] = flax.serialization.msgpack_restore(open(a.f0from, "rb").read())["params"]["f0"]
+
+    def merge(n_, o_):   # copy matching entries of equal shape; new or mismatching ones (e.g. y_im, f0 of another lattice) keep their init
+        out_ = {}
+        for k, v in n_.items():
+            if isinstance(v, dict):
+                out_[k] = merge(v, o_[k]) if k in o_ else v
+            elif k in o_ and np.shape(o_[k]) == np.shape(v):
+                out_[k] = o_[k]
+            else:
+                out_[k] = v; print("init: keeping seed for", k, np.shape(v), flush=True)
+        return out_
+    vs.variables = flax.serialization.from_state_dict(vs.variables, merge(new, old))
+if a.f0only:   # wrapper: f0 is the only trainable parameter, the rest sits in the non-trained collection "frozen"
+    FULL = jax.tree_util.tree_map(jnp.asarray, flax.serialization.to_state_dict(vs.parameters))
+
+    class F0Only(nn.Module):
+        @nn.compact
+        def __call__(self, n):
+            f0 = self.param("f0", lambda k: FULL["f0"])
+            rest = self.variable("frozen", "p", lambda: {k: v for k, v in FULL.items() if k != "f0"})
+            return model.apply({"params": {**rest.value, "f0": f0}}, n)
+    vs = nk.vqs.MCState(sa, F0Only(), n_samples=a.ns, n_discard_per_chain=a.discard, seed=1, sampler_seed=2, chunk_size=a.chunk)
+
+
+def full_vars():   # variables in the standard format of this script (also for --f0only)
+    if not a.f0only:
+        return vs.variables
+    v = flax.serialization.to_state_dict(vs.variables)
+    return {"params": {**v["frozen"]["p"], "f0": v["params"]["f0"]}}
+
+
+vs.sample(n_discard_per_chain=64)   # burn-in once; chains persist between iterations
+print("parameters:", vs.n_parameters, flush=True)
+if a.lrdir:   # E2 along (theta(lrdir) - theta(init)) / lrdirA
+    import linresp
+    oldd = flax.serialization.msgpack_restore(open(a.lrdir, "rb").read())["params"]
+    base = vs.parameters if not a.lrbase else flax.serialization.from_state_dict(
+        vs.parameters, flax.serialization.msgpack_restore(open(a.lrbase, "rb").read())["params"])
+    cdir = jax.tree_util.tree_map(lambda u, v: (jnp.asarray(u) - v) / a.lrdirA, flax.serialization.from_state_dict(vs.parameters, oldd), base)
+    linresp.evaldir(vs, H, a, Lx, Ly, cdir)
+    raise SystemExit
+if a.linresp:
+    import linresp, phase_resp
+    if a.lrfeat:
+        linresp.LRFEAT = True; phase_resp.FEAT, phase_resp.R3 = a.lrfeat, a.prR3
+    (linresp.run_proj if a.lrproj else linresp.run)(vs, H, a, Lx, Ly)
+    raise SystemExit
+if a.symdump:   # samples x ~ |psi|^2 with log psi at x and at the permuted occupations g x (fermion signs: nqs_sym_ana.py)
+    xs = []
+    while sum(len(c) for c in xs) < a.symdump:
+        vs.sample()
+        xs.append(np.asarray(vs.samples).reshape(-1, 2 * Ns))
+    X = np.concatenate(xs)[: a.symdump]
+    taus = {"C4": [site(-(i // Lx), i % Lx) for i in range(Ns)], "Mx": [site(-(i % Lx), i // Lx) for i in range(Ns)]}
+    if Lx == Ly:
+        taus["Md"] = [site(i // Lx, i % Lx) for i in range(Ns)]
+    else:
+        taus.pop("C4")
+    out = {"x": X, "Lx": Lx, "Ly": Ly}
+    def lpsi(Y):
+        return np.concatenate([np.asarray(vs.log_value(jnp.asarray(Y[i:i + 1024]))) for i in range(0, len(Y), 1024)])
+    out["lp"] = lpsi(X)
+    for name, tau in taus.items():
+        Y = np.zeros_like(X)
+        for spin in range(2):
+            Y[:, spin * Ns + np.array(tau)] = X[:, spin * Ns + np.arange(Ns)]
+        out["lp_" + name] = lpsi(Y)
+    if a.Nup == a.Ndn:
+        out["lp_F"] = lpsi(np.concatenate([X[:, Ns:], X[:, :Ns]], axis=1))
+    np.savez(a.tag + "_sym.npz", **out)
+    print("symdump:", a.tag + "_sym.npz", len(X), flush=True)
+    raise SystemExit
+if a.phaseresp:
+    import phase_resp
+    phase_resp.FEAT, phase_resp.R3 = a.prfeat, a.prR3
+    phase_resp.run(vs, H, a, Lx, Ly)
+    raise SystemExit
+
+if a.decay:   # constant lr, then lr * decayfac**((step - (iters - decay)) / decay) over the last `decay` steps
+    lr_sched = optax.join_schedules([optax.constant_schedule(a.lr),
+                                     optax.exponential_decay(a.lr, a.decay, a.decayfac, end_value=a.lr * a.decayfac)],
+                                    [max(a.iters - a.decay, 0)])
+else:
+    lr_sched = a.lr
+gs = nk.driver.VMC_SR(H, nk.optimizer.Sgd(learning_rate=lr_sched), diag_shift=a.shift, variational_state=vs,
+                      use_ntk=not a.f0only, mode="complex", momentum=a.momentum if a.momentum > 0 else None,
+                      chunk_size_bwd=a.chunkbwd or None, on_the_fly=bool(a.onthefly))
+log = nk.logging.RuntimeLog()
+if a.profile:   # time the pieces of one iteration, then exit
+    def tm(lab, f, k=3):
+        f(); t = time.time()
+        for _ in range(k):
+            r = f()
+        jax.block_until_ready(jax.tree_util.tree_leaves(r)) if r is not None else None
+        print(f"{lab}: {(time.time() - t) / k:.2f}s", flush=True)
+    tm("sample", lambda: vs.sample())
+    tm("logpsi 1 batch", lambda: vs.log_value(vs.samples.reshape(-1, 2 * Ns)))
+    tm("expect H", lambda: vs.expect(H).mean)
+    tm("full step", lambda: gs.run(n_iter=1, out=None, show_progress=False))
+    raise SystemExit
+t0 = time.time()
+import os, pickle
+ck = a.tag + ".ckpt"; start = 0; hist0 = []
+if a.resume and os.path.exists(ck):   # parameters, optimizer state (lr-schedule count), SPRING momentum, history
+    c = pickle.load(open(ck, "rb"))
+    vs.variables = jax.tree_util.tree_map(jnp.asarray, c["variables"])
+    gs._optimizer_state = jax.tree_util.tree_map(jnp.asarray, c["opt"])
+    if c["old"] is not None:
+        gs._old_updates = jax.tree_util.tree_map(jnp.asarray, c["old"])
+    gs._step_count = start = c["step"]; hist0 = c["hist"]
+    vs.sample(n_discard_per_chain=64)
+    print(f"resumed from {ck} at it {start}", flush=True)
+for blk in range(start, a.iters, a.every):   # progress every a.every steps
+    gs.run(n_iter=min(a.every, a.iters - blk), out=log, show_progress=False)
+    e = np.asarray(log.data["Energy"]["Mean"].real)
+    print(f"it {blk + a.every}: E={e[-a.every:].mean():.5f} min={np.nanmin(e[-a.every:]):.5f} "
+          f"nan={int(np.isnan(e).sum())} ({time.time() - t0:.0f}s)", flush=True)
+    g = lambda t: jax.tree_util.tree_map(np.asarray, jax.device_get(t))
+    pickle.dump(dict(variables=g(vs.variables), opt=g(gs._optimizer_state), step=gs.step_count,
+                     old=None if getattr(gs, "_old_updates", None) is None else g(gs._old_updates),
+                     hist=hist0 + e.tolist()), open(ck + ".tmp", "wb"))
+    os.replace(ck + ".tmp", ck)
+hist = hist0 + (np.asarray(log.data["Energy"]["Mean"].real).tolist() if "Energy" in log.data else [])
+
+if a.iters:   # save the trained state before the (memory-hungry) final evaluation
+    open(a.tag + ".mpack", "wb").write(flax.serialization.to_bytes(full_vars()))
+# final evaluation in independent parts (the full-size evaluation ran out of GPU memory with t', t'')
+KxC, KyC = (nkx.operator.ParticleNumberAndSpinConservingFermioperator2nd.from_fermionoperator2nd(K_.collect()) for K_ in (Kx, Ky))   # fast form (was generic FermionOperator2nd)
+npart = max(1, a.neval // a.evalpart); vs.n_samples = min(a.neval, a.evalpart); parts = []
+for _ in range(npart):
+    vs.reset(); parts.append((vs.expect(H), vs.expect(KxC), vs.expect(KyC)))
+    if a.current:   # <dH/dA> on the same samples (Hellmann-Feynman slope; adiabatic E = E0 + 2 N rho A^2 -> J = 4 N rho A)
+        if _ == 0:
+            bl = [(1, 0, 1.0), (0, 1, 1.0)] + ([(1, 1, a.tp), (1, -1, a.tp)] if a.tp else []) + ([(2, 0, a.tpp), (0, 2, a.tpp)] if a.tpp else [])
+            JC = nkx.operator.ParticleNumberAndSpinConservingFermioperator2nd.from_fermionoperator2nd(hopJ(bl, (AX, AY), a.dir).collect())
+            jparts = []
+        jparts.append(vs.expect(JC))
+if a.current:
+    J = np.mean([complex(x.mean) for x in jparts]); dJ = np.sqrt(np.sum([float(x.error_of_mean) ** 2 for x in jparts])) / len(jparts)
+    print(f"current <dH/dA_{a.dir}> = {J.real:.5f} {J.imag:+.5f}j +- {dJ:.5f};  rho_slope = J/(4 N A) = "
+          + (f"{J.real / (4 * Ns * a.A):.4f} +- {dJ / (4 * Ns * a.A):.4f}" if a.A else "n/a (A=0)"), flush=True)
+
+
+class _S:   # combined statistics of independent parts
+    def __init__(self, st):
+        self.mean = np.mean([complex(x.mean) for x in st])
+        self.error_of_mean = np.sqrt(np.sum([float(x.error_of_mean) ** 2 for x in st])) / len(st)
+        self.variance = np.mean([float(x.variance) for x in st]); self.R_hat = max(float(x.R_hat) for x in st)
+
+
+E, ekx, eky = (_S([p_[k] for p_ in parts]) for k in range(3))
+res = dict(model="sbp", d=a.d, layers=a.layers, heads=a.heads, P=int(vs.n_parameters), dir=a.dir, tp=a.tp, tpp=a.tpp, phx=a.phx, phy=a.phy, dw=a.dw,
+           Lx=Lx, Ly=Ly, Nup=a.Nup, Ndn=a.Ndn, U=a.U, A=a.A, iters=a.iters, ns=a.ns,
+           E=float(E.mean.real), dE=float(E.error_of_mean), varE=float(E.variance),
+           kin_x=-float(ekx.mean.real) / Ns, kin_y=-float(eky.mean.real) / Ns,
+           R_hat=float(E.R_hat), mod=a.mod, Am=a.Am, time=time.time() - t0, hist=hist[::5], neval_parts=npart)
+print(json.dumps({k: v for k, v in res.items() if k != "hist"}))
+if a.eloc:   # (on the last evaluation part only) heavy tails of E_loc make varE (and the error bar) unreliable; density shows stripes
+    el = np.asarray(vs.local_estimators(H)).real.ravel()
+    q = np.quantile(el, [1e-4, 1e-3, 0.01, 0.5, 0.99, 0.999, 1 - 1e-4])
+    print("Eloc quantiles 1e-4..1-1e-4:", np.round(q, 3).tolist())
+    for cc in (5, 10, 20):
+        m = np.abs(el - np.median(el)) < cc * np.std(el[np.abs(el - np.median(el)) < np.quantile(np.abs(el - np.median(el)), 0.99)])
+        print(f"clip {cc}sig: drop {int((~m).sum())}  mean={el[m].mean():.5f} var={el[m].var():.4f}")
+    print("acceptance:", float(vs.sampler_state.acceptance))
+    nb = 16; mom = el.reshape(nb, -1).mean(1); print(f"block means: {mom.mean():.5f} +- {mom.std() / np.sqrt(nb - 1):.5f}")
+    sm = np.asarray(vs.samples).reshape(-1, 2 * Ns); nu, nd = sm[:, :Ns], sm[:, Ns:]
+    print("double occ per site:", float((nu * nd).mean()))
+    dens = np.zeros((Ly, Lx)); dens[xy[:, 1], xy[:, 0]] = (nu + nd).mean(0)
+    print("density (rows y, cols x):"); print(np.round(dens, 3))
+    sz = np.zeros((Ly, Lx)); sz[xy[:, 1], xy[:, 0]] = 0.5 * (nu - nd).mean(0); print("Sz:", np.round(sz, 3).ravel().tolist())
+    ng = np.zeros((len(sm), Ly, Lx)); ng[:, xy[:, 1], xy[:, 0]] = nu + nd; nbar = ng.mean()
+    print("charge corr along y <n(y)n(y+d)>-n^2:", [round(float((ng * np.roll(ng, -d, 1)).mean() - nbar ** 2), 4) for d in range(Ly)])
+    sg = np.zeros((len(sm), Ly, Lx)); sg[:, xy[:, 1], xy[:, 0]] = 0.5 * (nu - nd)
+    print("stag spin corr along y 4<Sz Sz>(-1)^d:", [round(float(4 * (sg * np.roll(sg, -d, 1)).mean() * (-1) ** d), 4) for d in range(Ly)])
+    # charge structure factor N(q) = <|sum_i dn_i e^{i q r_i}|^2> / Ns for q along y (q_x = 0) and along x (q_y = 0), errors from nb
+    # chain blocks. On the torus the density itself is uniform (translation invariance): stripes show up only here (peak at 2pi/lambda).
+    dn = (nu + nd).astype(float); dn -= dn.mean()
+    for ax_, L_, col in (("y", Ly, 1), ("x", Lx, 0)):
+        ks = np.arange(1, L_ // 2 + 1); ph = np.exp(2j * np.pi * np.outer(ks, xy[:, col]) / L_)
+        Sq = np.abs(dn @ ph.T) ** 2 / Ns; bm = Sq[: len(Sq) // nb * nb].reshape(nb, -1, len(ks)).mean(1)
+        print(f"N(q) along {ax_}, q = 2pi k/{L_}, k = 1..{L_ // 2}: "
+              + "  ".join(f"{m_:.4f}({e_:.4f})" for m_, e_ in zip(bm.mean(0), bm.std(0) / np.sqrt(nb - 1))), flush=True)
+    # full 2D structure factors on the q grid (2pi kx/Lx, 2pi ky/Ly): charge N(q) and spin S(q) = 4/Ns <|sum Sz e^{iqr}|^2>
+    # (4 Sz^2 normalisation: S(q) = 1 per site for uncorrelated moments). Stripes: N peak at q != 0, S peak shifted from (pi,pi).
+    qx, qy = np.meshgrid(np.arange(Lx), np.arange(Ly), indexing="ij"); qx, qy = qx.ravel(), qy.ravel()
+    ph2 = np.exp(2j * np.pi * (np.outer(qx, xy[:, 0]) / Lx + np.outer(qy, xy[:, 1]) / Ly))
+    for lab_, f_ in (("N", dn), ("S", (nu - nd).astype(float))):
+        Q = np.abs(f_ @ ph2.T) ** 2 / Ns; bq = Q[: len(Q) // nb * nb].reshape(nb, -1, len(qx)).mean(1)
+        m_, e_ = bq.mean(0), bq.std(0) / np.sqrt(nb - 1)
+        print(f"{lab_}(q) 2D, rows kx = 0..{Lx - 1}, cols ky = 0..{Ly - 1} (q = 2pi k/L):"); print(np.round(m_.reshape(Lx, Ly), 3))
+        top = np.argsort(-m_)[:6]
+        print(f"{lab_}(q) top: " + "  ".join(f"({qx[i]},{qy[i]}) {m_[i]:.3f}({e_[i]:.3f})" for i in top), flush=True)
+if a.pair:   # P_d(r) = (1/Lx) sum_{i in row 0} <D+_i D_{i+r}>, D+_i = 1/2 sum_delta s_delta b+_{i,i+delta}, singlet b+ on a bond
+    # uniform gauge: b+_{ij} carries the Wilson factor e^{i(AX(x_i+x_j) + AY(y_i+y_j))} (unwrapped coordinates),
+    # so that P_d is gauge covariant (real for a real state in the boundary gauge); without it APBC values are mixed.
+    def bdag(i, j, w=1.0):
+        return (cdag(hi, i, 1) @ cdag(hi, j, -1) - cdag(hi, i, -1) @ cdag(hi, j, 1)) * (w / np.sqrt(2))
+
+    def bop(i, j, w=1.0):
+        return (c(hi, j, -1) @ c(hi, i, 1) - c(hi, j, 1) @ c(hi, i, -1)) * (np.conj(w) / np.sqrt(2))
+    nbr = [(1, 0, 1), (-1, 0, 1), (0, 1, -1), (0, -1, -1)]
+
+    def Dd(x, y, dag):
+        i = site(x, y)
+        return sum(0.5 * s_ * (bdag if dag else bop)(i, site(x + dx, y + dy),
+                   np.exp(1j * (AX0 * (2 * x + dx) + AY0 * (2 * y + dy)))) for dx, dy, s_ in nbr)
+    vs.n_samples = min(a.pair, a.pairpart); vs.chunk_size = a.pairchunk; pres = {}   # reference sites: row y=0 (ansatz ~translation invariant)
+    # v11 sparse estimator: NetKet pads these operators to ~1e4 connections per sample (4x16) of which ~15 are nonzero, and
+    # vs.expect evaluates the network on all of them (~1 h per displacement). Here: one common sample set (parts of pairpart,
+    # one sample per chain each -> rows = chains), connections built in small blocks, log psi evaluated only where mel != 0.
+    SS, LS = [], []
+    for _ in range(max(1, a.pair // a.pairpart)):
+        vs.reset(); s_ = np.asarray(vs.samples).reshape(-1, 2 * Ns); SS.append(s_); LS.append(np.asarray(vs.log_value(jnp.asarray(s_))))
+    SS, LS = np.stack(SS, 1), np.stack(LS, 1)   # (rows, parts, 2Ns), (rows, parts)
+    flat, lflat = SS.reshape(-1, 2 * Ns), LS.reshape(-1)
+
+    def sparse_expect(op, sub=32, B=4096, check=False):   # connections in blocks of sub samples on the operator's device
+        xs, ws, idx = [], [], []
+        for k in range(0, len(flat), sub):
+            xp, mel = op.get_conn_padded(jnp.asarray(flat[k:k + sub])); xp, mel = np.asarray(xp), np.asarray(mel)
+            si, ci = np.nonzero(np.abs(mel) > 1e-14); xs.append(xp[si, ci]); ws.append(mel[si, ci]); idx.append(si + k)
+        xs, ws, idx = np.concatenate(xs), np.concatenate(ws), np.concatenate(idx); lv = np.zeros(len(xs), complex)
+        for k in range(0, len(xs), B):   # fixed block size -> one compilation
+            blk = xs[k:k + B]; n_ = len(blk)
+            if n_ < B:
+                blk = np.concatenate([blk, np.repeat(blk[:1], B - n_, 0)])
+            lv[k:k + n_] = np.asarray(vs.log_value(jnp.asarray(blk)))[:n_]
+        loc = np.zeros(len(flat), complex); np.add.at(loc, idx, ws * np.exp(lv - lflat[idx]))
+        if check:   # exact comparison with NetKet's local estimator on the last part (= current vs.samples)
+            ref = np.asarray(vs.local_estimators(op)).reshape(-1); mine = loc.reshape(SS.shape[:2])[:, -1]
+            print(f"paircheck: max |loc_sparse - loc_netket| = {np.abs(mine - ref).max():.2e}  (scale {np.abs(ref).max():.2e}),"
+                  f" nonzero conns per sample {len(xs) / len(flat):.1f}", flush=True)
+        return nk.stats.statistics(jnp.asarray(loc.reshape(SS.shape[:2])))
+    sets = [("y", [(0, d) for d in range(2, Ly // 2 + 1)]), ("x", [(d, 0) for d in range(2, Lx // 2 + 1)]),
+            ("xy", [(2, 2)] if Ly > 2 else [])]
+    if a.pairr:
+        sets = [("sel", [tuple(int(v) for v in t.split(",")) for t in a.pairr.split(";") if t])]
+    for lab, rr in sets:
+        for rx, ry in rr:
+            op = sum(Dd(x, 0, True) @ Dd(x + rx, ry, False) for x in range(Lx)) * (1.0 / Lx)
+            op = nkx.operator.ParticleNumberAndSpinConservingFermioperator2nd.from_fermionoperator2nd(op.collect())
+            ex = sparse_expect(op, check=a.paircheck and not pres); pres[f"{rx},{ry}"] = [complex(ex.mean).real, complex(ex.mean).imag, float(ex.error_of_mean)]
+            print(f"P_d({rx},{ry}) = {complex(ex.mean):.5f} +- {float(ex.error_of_mean):.5f}", flush=True)
+    # one-body G(r) = <c+_0 c_r> (uniform gauge, spin averaged, row-0 references) -> uncorrelated P_d-bar for the vertex part
+    gr = np.zeros((Lx, Ly), complex)
+    for rx in (range(Lx) if a.pairG else []):
+        for ry in range(Ly):
+            op = sum(cdag(hi, site(x, 0), sz) @ c(hi, site(x + rx, ry), sz) for x in range(Lx) for sz in (1, -1)) * (0.5 / Lx)
+            op = nkx.operator.ParticleNumberAndSpinConservingFermioperator2nd.from_fermionoperator2nd(op.collect())
+            gr[rx, ry] = complex(sparse_expect(op).mean)
+    if a.pairG:
+        res["G"] = [gr.real.tolist(), gr.imag.tolist()]
+    print("G(r) real:", np.round(gr.real, 4).tolist(), flush=True)
+    res["pair"] = pres
+json.dump(res, open(a.tag + ".json", "w"))
+open(a.tag + ".mpack", "wb").write(flax.serialization.to_bytes(full_vars()))

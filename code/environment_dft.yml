@@ -1,0 +1,8 @@
+# DFT / Wannier environment ("dft", i9) for hg1201/: Quantum ESPRESSO + Wannier90. cRPA: RESPACK, built from source (hg1201/crpa, not versioned).
+# conda env create -f code/environment_dft.yml
+name: dft
+channels:
+  - conda-forge
+dependencies:
+  - qe=7.6
+  - wannier90=4.0.3
