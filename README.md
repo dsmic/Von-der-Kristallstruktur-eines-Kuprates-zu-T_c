@@ -24,6 +24,9 @@ See `notes/ergebnisse_xu_punkt.md`.
 
 ## How this was made
 
+Everything runs on consumer hardware: a desktop PC (Intel i9, 24 threads), a GTX 1070 Ti, and consumer GPUs
+(RTX 3060 to 5090, TITAN Xp) rented by the hour for the larger runs.
+
 Most of the code, the calculations and the notes were produced by Claude (Anthropic), working as an AI coding agent
 under the direction of the author. The author chose the questions, checked the results and made the decisions; these
 are logged in `notes/entscheidungen.md`. Treat this as research code. Exact tests exist where possible
