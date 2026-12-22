@@ -7,7 +7,7 @@ Namen der Läufe und Datenorte: `laeufe_namen.md`.
 
 | Datei | Zweck |
 |---|---|
-| `nqs_sbp.py` | **Hauptprogramm.** SBP-Transformer (Paarteil + Backflow, nach arXiv:2608.12465), MinSR/SPRING. Twist `A`/`--dir`, Ränder `--phx/--phy`, $t'$,$t''$ (`--tp/--tpp`), komplexer Backflow `--cy`, d-Wellen-Saat `--dw`, abklingende lr `--decay`, Checkpoint `--resume`, `--spinproj` (Spinflip-Projektion), `--symdump`, Messungen `--current` (Strom), `--pair` ($P_d$), `--eloc` (Dichte, $N(q)$, $S(q)$) |
+| `nqs_sbp.py` | **Hauptprogramm.** SBP-Transformer (Paarteil + Backflow, nach arXiv:2608.12465), MinSR (`--momentum`: SPRING-artig, nie benutzt). Twist `A`/`--dir`, Ränder `--phx/--phy`, $t'$,$t''$ (`--tp/--tpp`), komplexer Backflow `--cy`, d-Wellen-Saat `--dw`, abklingende lr `--decay`, Checkpoint `--resume`, `--spinproj` (Spinflip-Projektion), `--symdump`, Messungen `--current` (Strom), `--pair` ($P_d$), `--eloc` (Dichte, $N(q)$, $S(q)$) |
 | `nqs_sbp_qp.py` | wie `nqs_sbp.py`, zusätzlich Quasiteilchen ($N_\uparrow=N_\downarrow+1$, `--qK`), `--qp64` (Determinante in complex128), `--rollback` (NaN-Schutz) |
 | `nqs_sym_ana.py` | Symmetrie-Eigenwerte (C4, Mx, Md, Spinflip) und ED-Überlapp eines NQS-Zustands aus `nqs_sbp.py --symdump` |
 | `shell_agp_44.py` | 4×4 7+7: Schalenmodell (2↑2↓ in 6-facher Schale, 1. Ordnung U), Symmetriezerlegung, beste Fidelity eines reinen Paarprodukts (AGP) je Symmetriesektor |
@@ -72,7 +72,7 @@ und die Modulköpfe; Läufe: `laeufe_vafqmc.md`. Produktionsstand bis 21.12.: Gi
 ## DQMC (attraktiv, i9)
 
 `code/jl` (SmoQyDQMC-Projekt), Startskripte `stage*_runs.sh`/`stage*_queue.sh`, Auswertung `smoqy_read.py` (Konventionen, Stabilität)
-und `stage*_ana.py`, `compare_stage1.py`.
+und `stage*_ana.py`, `compare_stage1.py`. Anwendung und kleines Beispiel (`tut_dqmc_runs.sh`): `tutorial_dqmc.md`.
 
 ## DMRG (Zylinder, i9)
 

@@ -8,9 +8,19 @@ f_ij(n) = f0(i-j) + exp(-lam |i-j|) sum_a W_{i-j,a} y^up_{i a}(n) y^dn_{j a}(n)
      translation-invariant pairing (ours; replaces the paper's d-wave seed Delta_d, starts from a free-fermion pair function).
 Hamiltonian: t = 1 (nn), t' (nnn, --tp), U; twist A per unit length along --dir on every bond (phase A * bond component),
 plus fixed offsets --phx/--phy (total twist, multiples of pi; pair momentum Q = 2*offset/L is added to psi).
-Optimizer: VMC_SR (MinSR / NTK form since P > M), optional momentum (SPRING-like).
+With --slater the pair determinant is replaced by two spin determinants of backflow plane waves (counter-check without pairing).
+Optimizer: VMC_SR (MinSR / NTK form since P > M), optional momentum (SPRING-like, not used in production).
+Precision: parameters, jacobian and SR in float64, forward pass in float32 (float32 parameters give NaN in MinSR).
 
+Guide: notes/tutorial_nqs.md (method, 4x4 example, observables, pitfalls); limits of the ansatz: notes/ansatz_grenzen.md.
 Usage: python nqs_sbp.py Lx Ly Nup Ndn U A tag [--tp 0] [--d 32 --layers 4 --heads 4] [--iters ..] [--init x.mpack]
+  train:     nqs_sbp.py 4 4 5 5 8 0 gs --cy --iters 600 --decay 200
+  twist:     nqs_sbp.py 4 4 5 5 8 0.1 tw --cy --init gs.mpack --iters 300 --decay 150 --current     (rho = J/(4 N A), Drude weight)
+  evaluate:  nqs_sbp.py 4 4 5 5 8 0 ev --cy --init gs.mpack --iters 0 --neval 262144 --pair 8192 --eloc
+  (network options --d/--layers/--heads/--cy/--slater must match the --init file)
+Output: stdout (log, measurements), <tag>.json (energy, variance, kinetic energies, pair correlations, history; the current only in the log),
+  <tag>.mpack (parameters), <tag>.ckpt (checkpoint for --resume).
+Variants: nqs_sbp_qp.py (N_up = N_dn + 1, NaN protection), nqs_sbp_loc.py / nqs_sbp_joint.py (size-independent parameters, experiments).
 """
 import argparse
 import json
@@ -28,53 +38,78 @@ from netket.operator.fermion import create as cdag, destroy as c, number as nop
 
 import nk_patch  # noqa: F401  (chunked evaluation fix for NetKet 3.20.3 + JAX 0.8.0)
 
-p = argparse.ArgumentParser()
-for k in ("Lx", "Ly", "Nup", "Ndn"):
-    p.add_argument(k, type=int)
-p.add_argument("U", type=float); p.add_argument("A", type=float); p.add_argument("tag")
-p.add_argument("--tp", type=float, default=0.0); p.add_argument("--tpp", type=float, default=0.0, help="t'' (2,0)/(0,2) hopping"); p.add_argument("--dir", default="x")
-p.add_argument("--d", type=int, default=32); p.add_argument("--layers", type=int, default=4)
-p.add_argument("--heads", type=int, default=4)
-p.add_argument("--iters", type=int, default=1000); p.add_argument("--ns", type=int, default=4096)
-p.add_argument("--lr", type=float, default=0.02); p.add_argument("--shift", type=float, default=1e-3)
-p.add_argument("--momentum", type=float, default=0.0)
-p.add_argument("--decay", type=int, default=0, help="last N iterations: lr decays geometrically to lr*decayfac")
-p.add_argument("--decayfac", type=float, default=0.1)
-p.add_argument("--phaseresp", action="store_true", help="variational phase linear response of the twist energy from psi0 samples (needs --init), then exit")
-p.add_argument("--prchunk", type=int, default=64); p.add_argument("--lrfeat", default="", help="linresp: also pure-phase features 2/3"); p.add_argument("--lrproj", type=int, default=0, help="projected linresp with up to this many directions"); p.add_argument("--lrdir", default=None); p.add_argument("--lrdirA", type=float, default=0.1); p.add_argument("--lrbase", default=None, help="lrdir: direction relative to this state instead of init"); p.add_argument("--linresp", action="store_true"); p.add_argument("--prdump", action="store_true")
-p.add_argument("--prfeat", default="2", choices=["0", "2", "3"]); p.add_argument("--prR3", type=int, default=2)
-p.add_argument("--neval", type=int, default=65536); p.add_argument("--chunk", type=int, default=1024)
-p.add_argument("--pairpart", type=int, default=1024, help="pair expectation values in parts of this many samples (GPU memory)")
-p.add_argument("--evalpart", type=int, default=16384, help="final evaluation in parts of this many samples (GPU memory)")
-p.add_argument("--init", default=None)
-p.add_argument("--chains", type=int, default=2048); p.add_argument("--discard", type=int, default=1)
-p.add_argument("--sweep", type=int, default=0); p.add_argument("--profile", action="store_true"); p.add_argument("--every", type=int, default=50); p.add_argument("--resume", action="store_true", help="continue from tag.ckpt (written every --every its)")
-p.add_argument("--chunkbwd", type=int, default=0)
-p.add_argument("--onthefly", action="store_true", help="minSR NTK on the fly (NetKet default when unset!); off: dense chunked jacobian. On the fly the jacobian of ALL samples is formed per chunk -> OOM for ns 4096 on 4x16")
-p.add_argument("--cy", action="store_true", help="complex backflow output y = y_re + i y_im (ours)")
-p.add_argument("--phx", type=float, default=0.0, help="fixed total twist offset along x (pi = antiperiodic)")
-p.add_argument("--phy", type=float, default=0.0, help="fixed total twist offset along y")
-p.add_argument("--dw", type=float, default=0.0, help="d-wave BCS seed for f0 with gap Delta_0 (0: Fermi-function seed)")
-p.add_argument("--noQ", action="store_true", help="debug: no pair momentum factor")
-p.add_argument("--nobf", action="store_true", help="debug: switch off the backflow term (f = f0)")
-p.add_argument("--slater", action="store_true", help="counter-check without pairing: psi = det[Phi_up] det[Phi_dn] * J, same transformer; "
-               "Phi_im = e^{i k_m r_i} (1 + sum_a y_ia B_ma) with the N lowest free k (twist grid), log J = sum over tokens of a linear readout")
-p.add_argument("--slk", default="", help="--slater open shell: grid indices 'n,m;...' of the partially filled top shell to occupy (both spins)")
-p.add_argument("--hopr", type=int, default=1, help="sampler hop range: 1 nn, 2 +diagonal, 3 +second neighbours along axes")
-p.add_argument("--pair", type=int, default=0, help="d-wave pair-pair correlations with this many samples (0: off)")
-p.add_argument("--pairr", default="", help="only these displacements, e.g. '0,4;0,8' (default: standard set)")
-p.add_argument("--pairG", type=int, default=1, help="also measure one-body G(r) for P_d-bar (1) or not (0)")
-p.add_argument("--pairchunk", type=int, default=128)
-p.add_argument("--paircheck", action="store_true", help="compare the sparse pair estimator with NetKet on the last part")
-p.add_argument("--mod", default="", choices=["", "T", "L"], help="static modulated vector potential at q=(0,2pi/Ly): "
-               "T: A_x(y)=Am cos(qy) (transverse, superfluid weight without Drude part); L: pure gauge along y (must give dE=0)")
-p.add_argument("--Am", type=float, default=0.0, help="amplitude of --mod")
-p.add_argument("--current", action="store_true", help="measure <dH/dA> (current) along --dir in the final evaluation")
-p.add_argument("--V", default="", help="extended Hubbard: 'V1,V2,V3,V4' (units of t) for sum_<ij> V n_i n_j on shells (1,0) / (1,1) / (2,0) / (2,1), n = n_up + n_dn (ab initio V_n, e.g. Schmid 2023)")
-p.add_argument("--mdproj", type=int, default=0, help="+1/-1: projection onto the even/odd sector of the diagonal mirror Md (x<->y), psi(x) + s sigma(x) psi(Md x); needs Lx = Ly and phx = phy (then Md is a symmetry of H in the uniform gauge)")
-p.add_argument("--spinproj", action="store_true", help="spin-flip projection psi(x) - (-1)^(Nup Ndn) psi(Fx) (Nup = Ndn): removes odd-S components (triplet)")
-p.add_argument("--symdump", type=int, default=0, help="dump this many samples with log psi(x) and log psi(g x) for g = C4, Mx, Md, spin flip (needs --init), then exit; analysis: code/nqs_sym_ana.py")
-p.add_argument("--eloc", action="store_true", help="diagnostics: local-energy tails, density map, double occupancy")
+p = argparse.ArgumentParser(description="Neural quantum state (SBP transformer) for the 2D Hubbard model: training and measurements. Guide: notes/tutorial_nqs.md",
+                            formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+p.add_argument("Lx", type=int, help="lattice size in x"); p.add_argument("Ly", type=int, help="lattice size in y")
+p.add_argument("Nup", type=int, help="spin-up electrons"); p.add_argument("Ndn", type=int, help="spin-down electrons (closed shell recommended: code/shell_check.py)")
+p.add_argument("U", type=float, help="Hubbard U (t = 1; negative: attractive)"); p.add_argument("A", type=float, help="twist: Peierls phase per unit length along --dir (0: none); use --cy for A != 0")
+p.add_argument("tag", help="output prefix: <tag>.json / .mpack / .ckpt")
+
+g_ = p.add_argument_group("model and boundary conditions")
+g_.add_argument("--tp", type=float, default=0.0, help="t'/t, diagonal hopping"); g_.add_argument("--tpp", type=float, default=0.0, help="t''/t, (2,0)/(0,2) hopping")
+g_.add_argument("--dir", default="x", help="direction of the twist A and of the measured current, x or y")
+g_.add_argument("--phx", type=float, default=0.0, help="fixed total twist offset along x in radians, only multiples of pi (3.141592653589793 = antiperiodic)")
+g_.add_argument("--phy", type=float, default=0.0, help="fixed total twist offset along y, as --phx")
+g_.add_argument("--V", default="", help="extended Hubbard: 'V1,V2,V3,V4' (units of t) for sum_<ij> V n_i n_j on shells (1,0) / (1,1) / (2,0) / (2,1), n = n_up + n_dn (ab initio V_n, e.g. Schmid 2023)")
+g_.add_argument("--mod", default="", choices=["", "T", "L"], help="static modulated vector potential at q=(0,2pi/Ly): T: A_x(y)=Am cos(qy) (transverse); L: pure gauge along y (must give dE=0). "
+                "T is not usable with this translation-invariant ansatz (gives only the diamagnetic bound); transverse response: vafqmc_par.py --rho_q")
+g_.add_argument("--Am", type=float, default=0.0, help="amplitude of --mod")
+
+g_ = p.add_argument_group("ansatz")
+g_.add_argument("--d", type=int, default=32, help="transformer width (features per token)"); g_.add_argument("--layers", type=int, default=4, help="transformer layers")
+g_.add_argument("--heads", type=int, default=4, help="attention heads (must divide --d)")
+g_.add_argument("--cy", action="store_true", help="complex backflow output y = y_re + i y_im (ours); required for a twist, otherwise the state stays frozen")
+g_.add_argument("--dw", type=float, default=0.0, help="start f0 from a d-wave BCS pair function with gap Delta_0 (0: Fermi-function seed); without effect if --init supplies f0")
+g_.add_argument("--slater", action="store_true", help="counter-check without pairing: psi = det[Phi_up] det[Phi_dn] * J, same transformer; "
+                "Phi_im = e^{i k_m r_i} (1 + sum_a y_ia B_ma) with the N lowest free k (twist grid), log J = sum over tokens of a linear readout")
+g_.add_argument("--slk", default="", help="--slater open shell: grid indices 'n,m;...' of the partially filled top shell to occupy (both spins)")
+g_.add_argument("--spinproj", action="store_true", help="spin-flip projection psi(x) - (-1)^(Nup Ndn) psi(Fx) (Nup = Ndn): removes odd-S components (triplet); doubles the cost")
+g_.add_argument("--mdproj", type=int, default=0, help="+1/-1: projection onto the even/odd sector of the diagonal mirror Md (x<->y), psi(x) + s sigma(x) psi(Md x); needs Lx = Ly and phx = phy (then Md is a symmetry of H in the uniform gauge); 0: off")
+g_.add_argument("--init", default=None, help="start (or evaluate, with --iters 0) from this parameter file <tag>.mpack; entries missing there keep their fresh start value")
+g_.add_argument("--noQ", action="store_true", help="debug: no pair momentum factor"); g_.add_argument("--nobf", action="store_true", help="debug: switch off the backflow term (f = f0)")
+
+g_ = p.add_argument_group("training (MinSR)")
+g_.add_argument("--iters", type=int, default=1000, help="training steps; 0: evaluation only"); g_.add_argument("--lr", type=float, default=0.02, help="learning rate")
+g_.add_argument("--decay", type=int, default=0, help="last N iterations: lr decays geometrically to lr*decayfac; 0: constant (recommended: ~1/3 of --iters)")
+g_.add_argument("--decayfac", type=float, default=0.1, help="--decay: final lr / lr")
+g_.add_argument("--shift", type=float, default=1e-3, help="diagonal shift of the MinSR matrix (raise it if the training gives NaN)")
+g_.add_argument("--momentum", type=float, default=0.0, help="SPRING-like momentum of the MinSR step; 0: plain MinSR (all production runs)")
+g_.add_argument("--every", type=int, default=50, help="print the mean energy and write <tag>.ckpt every n iterations")
+g_.add_argument("--resume", action="store_true", help="continue from <tag>.ckpt if it exists (same command line otherwise)")
+
+g_ = p.add_argument_group("sampling")
+g_.add_argument("--ns", type=int, default=4096, help="samples per training step (cost of MinSR ~ ns^2)"); g_.add_argument("--chains", type=int, default=2048, help="Markov chains")
+g_.add_argument("--discard", type=int, default=1, help="sweeps discarded per chain before each new sample set"); g_.add_argument("--sweep", type=int, default=0, help="Metropolis steps per sweep; 0: number of sites")
+g_.add_argument("--hopr", type=int, default=1, help="sampler hop range: 1 nn, 2 +diagonal, 3 +second neighbours along axes")
+
+g_ = p.add_argument_group("memory and speed")
+g_.add_argument("--chunk", type=int, default=1024, help="configurations per network evaluation (reduce on GPU out-of-memory)")
+g_.add_argument("--chunkbwd", type=int, default=0, help="samples per chunk of the jacobian (backward pass); 0: no separate limit")
+g_.add_argument("--evalpart", type=int, default=16384, help="final evaluation in parts of this many samples (GPU memory)")
+g_.add_argument("--onthefly", action="store_true", help="minSR NTK on the fly (NetKet default when unset!); off: dense chunked jacobian. On the fly the jacobian of ALL samples is formed per chunk -> OOM for ns 4096 on 4x16")
+g_.add_argument("--profile", action="store_true", help="time the pieces of one iteration, then exit")
+
+g_ = p.add_argument_group("final evaluation and measurements")
+g_.add_argument("--neval", type=int, default=65536, help="fresh samples of the final evaluation (only this energy counts, never the training minimum)")
+g_.add_argument("--current", action="store_true", help="measure <dH/dA> (current) along --dir; rho = J/(4 N A) = Drude weight (standard estimator, better than energy differences)")
+g_.add_argument("--pair", type=int, default=0, help="d-wave pair-pair correlations P_d(r) with this many samples (0: off)")
+g_.add_argument("--pairr", default="", help="only these displacements, e.g. '0,4;0,8' (default: standard set)")
+g_.add_argument("--pairG", type=int, default=1, help="also measure one-body G(r) for P_d-bar (1) or not (0)")
+g_.add_argument("--pairpart", type=int, default=1024, help="pair expectation values in parts of this many samples (GPU memory)")
+g_.add_argument("--pairchunk", type=int, default=128, help="--pair: configurations per network evaluation")
+g_.add_argument("--paircheck", action="store_true", help="compare the sparse pair estimator with NetKet on the last part")
+g_.add_argument("--eloc", action="store_true", help="diagnostics and structure factors: local-energy tails, density map, double occupancy, N(q), S(q)")
+g_.add_argument("--symdump", type=int, default=0, help="dump this many samples with log psi(x) and log psi(g x) for g = C4, Mx, Md, spin flip (needs --init), then exit; analysis: code/nqs_sym_ana.py")
+
+g_ = p.add_argument_group("abandoned: linear response around a state (linresp.py, phase_resp.py; captures only part of the relaxation, use --current)")
+g_.add_argument("--phaseresp", action="store_true", help="variational phase linear response of the twist energy from psi0 samples (needs --init), then exit")
+g_.add_argument("--prfeat", default="2", choices=["0", "2", "3"], help="--phaseresp: phase features; 0: none (frozen state), 2: doublon-holon and hole-spin-bond, 3: + further pairs and three-body")
+g_.add_argument("--prR3", type=int, default=2, help="--phaseresp / --lrfeat 3: range of the three-body features")
+g_.add_argument("--prchunk", type=int, default=64, help="--phaseresp/--linresp: samples per chunk"); g_.add_argument("--prdump", action="store_true", help="--phaseresp: write the features to <tag>_prdump.npz")
+g_.add_argument("--linresp", action="store_true", help="linear response in the parameter space of the network (needs --init), then exit")
+g_.add_argument("--lrfeat", default="", help="linresp: also pure-phase features 2/3"); g_.add_argument("--lrproj", type=int, default=0, help="projected linresp with up to this many directions")
+g_.add_argument("--lrdir", default=None, help="twist energy along the direction from --init to this state (.mpack), then exit")
+g_.add_argument("--lrdirA", type=float, default=0.1, help="--lrdir: twist at which that state was trained"); g_.add_argument("--lrbase", default=None, help="lrdir: direction relative to this state instead of init")
 a = p.parse_args()
 Lx, Ly, Ns = a.Lx, a.Ly, a.Lx * a.Ly
 # uniform gauge: phase per bond = offset/L (+ A along dir). Free dispersion eps(k - a0) on the PBC k grid.

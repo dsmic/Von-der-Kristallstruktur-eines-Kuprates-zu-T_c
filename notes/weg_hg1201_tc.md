@@ -1,249 +1,213 @@
-# Von Hg1201 zu T_c: unser Weg
+# Von der Kristallstruktur eines Kuprates zu $T_c$
 
-Stand 9.12.2026. Dieser Text erzählt den Weg in der Reihenfolge der Kette, mit den Entscheidungen, Sackgassen und dem, was offen bleibt.
-VAFQMC (Paarung, Streifen, Twists) erklärt `tutorial_vafqmc.md`. Details zur Steifigkeitsmessung stehen in `tutorial_steifigkeit_hg1201.md`, Rohdaten und Protokoll in `projekt_hg1201.md`.
+Gesamttext des Projekts, Stand 22.12.2026. Er führt einmal durch die ganze Kette und verweist für jedes Glied auf ein eigenes Tutorial. Was schiefging, steht in Abschnitt 8.
+Die frühere Fassung (Weg bis 21.12., nur NQS, $T_c\approx175$ K) steht in der git-Historie, Commit `6d115ed`.
 
 ---
 
-## 1. Ziel und Kette
+## Kurzfassung
 
-Wir wollen $T_c$ von HgBa$_2$CuO$_{4+\delta}$ (Hg1201, optimal dotiert $T_c\approx97$ K) aus einer Kette abschätzen, deren Glieder einzeln
-prüfbar sind:
+Wir wollen verstehen, was die Übergangstemperatur eines Kuprats bestimmt, am Beispiel von HgBa$_2$CuO$_{4+\delta}$ (Hg1201, höchstes $T_c$ 97 K). Der Weg führt von der
+Kristallstruktur über ein Hubbard-Modell zur Steifigkeit des Supraleiters und von dort zu $T_c$. **Es ist eine Abschätzungskette, keine kontrollierte Rechnung.**
 
-$$T_c \;=\; c\cdot\rho_s(0)\cdot t .$$
+1. **Homogen gerechnet ist das Modell zu steif.** Mit den Parametern von Hg1201 ist die Steifigkeit 0.12 $t$, gemessen sind 0.036–0.046 $t$. Einen Hinweis auf
+   Paarung finden wir dort nicht; der Zustand verhält sich wie ein Metall.
+2. **In der Nachbarschaft liegen zwei gepaarte Zustände, die das Experiment einrahmen.** Am Punkt $U=8$, $t'=-0.2$, Dotierung 1/8 sind ein homogener und ein gestreifter Zustand
+   energetisch fast gleichauf. Ihre Steifigkeiten, 0.061 und 0.021, liegen über und unter dem gemessenen Wert 0.036.
+3. **Der stärkste Hebel ist die Ordnung des Grundzustands,** nicht die Feinheiten der Bandstruktur. Streifen senken die Steifigkeit um den Faktor drei.
+4. **Für $T_c$ heißt das** grob 70 K (Streifen) bis 130 K (homogen) gegen gemessene 74 K bei dieser Dotierung.
 
-| Glied | Bedeutung | Woher |
-|---|---|---|
-| $t,\,t',\,t'',\,U$ | Einband-Hubbard-Modell der CuO$_2$-Ebene | DFT + Wannier (eigen), $U$ aus cGW (Literatur) |
-| $\rho_s(0)$ | Phasensteifigkeit des Grundzustands, in Einheiten von $t$ | NQS (neuronaler Quantenzustand) |
-| $c$ | $T_{KT}/\rho_s(0)$, wie schnell $\rho_s(T)$ mit $T$ fällt | DQMC (s-Welle), effektives Modell (d-Welle) |
+![Übergangstemperatur gegen Steifigkeit](fig/kette_ergebnis.png){width=82%}
 
-Von Anfang an war klar: Das ist eine **Abschätzungskette, keine kontrollierte Rechnung**. Ziel war ein $T_c$ mit ehrlichem Fehlerband
-(erwartet Faktor ~2).
+*Schwarze Linie: $T_c$ aus unserem effektiven d-Wellen-Modell mit der gemessenen Lücke von 39 meV. Kreise: unsere Zustände. Rauten: Hg1201, gemessen. Gepunktet: was bei s-Wellen-Paarung gälte.*
 
-## 2. Das Modell (Phase B)
+---
 
-- **DFT:** Quantum ESPRESSO (PBE), Struktur nach Chmaissem et al. 1993, Wannier90 für das Cu-$d_{x^2-y^2}$-Band.
-- **Ergebnis:** $t=0{,}461$ eV (5350 K), $t'/t=-0{,}19$, $t''/t=+0{,}18$. $t$ stimmt mit cGW (Hirayama et al. 2018) überein,
-  $t'$ liegt zwischen deren GWA (−0,16) und cGW (−0,26).
-- **Nebenbefund:** Beim Vergleichsmaterial La$_2$CuO$_4$ ist das effektive $t'$ klein (−0,06), weil $d_{z^2}$ dort näher liegt und stärker koppelt
-  (Sakakibara-Mechanismus, mit einem Zweibandmodell nachgeprüft). Der Materialvergleich ist danach zurückgestellt.
-- **$U/t=8$:** eine Wahl, gestützt auf MACE (Hirayama/Ohgoe, $U\approx3{,}85$ eV $\approx8{,}4\,t$). **Eigenes cRPA** (RESPACK, 8×8×4 k, 150 Bänder):
-  Die Nachbarwechselwirkungen sind konvergiert, $V_1\ldots V_4=1{,}34/0{,}85/0{,}66/0{,}57\,t$. $U$ konvergiert in der Abschneideenergie
-  der Polarisation nicht (3→6 Ry: 8,8→6,6 $t$); extrapoliert $U\approx4{,}2$–5,2 $t$. Einfaches Einband-cRPA schirmt bekanntlich zu stark ab
-  (das korrigiert MACE); ab initio ist $U$ damit nur auf 4–9 $t$ eingegrenzt und das schwächste Glied des Modells.
-- **Füllung:** $n\approx0{,}86$ (Lochdotierung ~0,15, nahe optimal), auf den Clustern so gewählt, dass die freie Fermischale geschlossen ist.
+## 1. Die Idee und die Kette
 
-## 3. Der Faktor c für s-Welle: Eichung am attraktiven Modell (Phase A)
+![Die Kette](fig/kette_schema.png)
 
-Im attraktiven Hubbard-Modell ($U<0$) hat DQMC kein Vorzeichenproblem. Dort ist alles exakt messbar:
-$\rho_s(T)$, der KT-Schnittpunkt mit $2T/\pi$ und $\rho_s(0)$.
+$$T_c=c\cdot\rho_s(0)\cdot t$$
 
-- $U=-4$, $n=1/2$: $T_{KT}=0{,}121(6)$, $\rho_s(0)=0{,}135(5)$, also $c=0{,}90\pm0{,}05$.
-- $U=-4$, $n=7/8$: $c=0{,}90\pm0{,}04$.
-- Das klassische XY-Modell hat 0,893. Bei voll gegappter Paarung ist $c$ also robust.
+Die **Steifigkeit** $\rho_s$ sagt, wie stark sich ein Supraleiter dagegen wehrt, dass die Phase seiner Cooper-Paare von Ort zu Ort verdreht wird. In zwei Dimensionen bricht die
+Supraleitung zusammen, wenn thermische Schwankungen diese Phase durcheinanderbringen. Deshalb hängen $T_c$ und $\rho_s$ direkt zusammen. In den Kupraten ist $\rho_s$ klein, und
+das Verhältnis $T_c/\rho_s$ ist über viele Materialien ähnlich.
 
-Gleichzeitig war das attraktive Modell der **Prüfstand für den NQS** (Phase C): Steifigkeit auf 8×8 bei $n=1/2$ 0,137(6) gegen DQMC 0,135(2),
-bei $n=7/8$ 0,163(5) gegen 0,157(4). Energie 8×8 $n=7/8$: $1{,}5\cdot10^{-3}$ pro Platz über AFQMC (varbench).
+**Der Vorteil dieses Wegs:** Die Steifigkeit ist die Zwischengröße, die man auch *messen* kann, nämlich über die Eindringtiefe von Magnetfeldern. Die Kette lässt sich also in der Mitte prüfen
+und nicht erst am Ende.
 
-## 4. Der Ansatz im repulsiven Modell und seine Prüfung
-
-**Ansatz.** Ein Paarteil $f(i-j)$ (Determinante aus Singulett-Paaren) mit Transformer-Backflow („SBP“, $d=32$, 4 Schichten, 4 Köpfe,
-36 000–43 000 Parameter). Für Twists ist komplexer Backflow nötig (`--cy`). Optimiert mit MinSR, 4096 Samples pro Schritt, zum Schluss
-abklingende Lernrate.
-
-**Prüfungen gegen exakte oder beste bekannte Ergebnisse ($U=8$):**
-
-| Test | NQS | Referenz |
-|---|---|---|
-| 4×4, 5+5 (geschlossene Schale), Energie | −17,498 | ED −17,510 |
-| 4×4, 5+5, Steifigkeit | 0,142 | ED 0,133 |
-| 4×4, 8+8 (Mott-Isolator), Steifigkeit | −0,017(4) | ED −0,019 (Schranke 0,117) |
-| 8×4, $t'=0$, Energie | −24,415(4) | varbench-HFDS −24,426(2) |
-| 16×4, $t'=0$, Energie | −48,519 | HFDS mit Streifenvorgabe −48,192 (variationell, also NQS besser) |
-
-**Fallstrick 4×4 mit 7+7:** Der Grundzustand ist über $K=(0,0),(\pi,0),(0,\pi)$ entartet, die freie Schale ist offen. Dort liegt der Ansatz
-0,3–0,4 daneben, auch mit Twist und auch für ungerade Teilchenzahl. 4×4-Tests nur mit 5+5.
-
-## 5. Die Steifigkeit ρ_s(0) für Hg (Phase D)
-
-**Messung.** Ein homogenes Vektorpotential $A$ (Peierls-Phase pro Bindung) ist ein Fluss durch den Torus. Für einen Supraleiter gilt
-$E(A)-E(0)=2N\rho A^2$. Dieses $\rho$ ist genau die Steifigkeit $J$, die man experimentell aus $\lambda_{ab}$ erhält; KT-Kriterium $\rho_s(T_c)=2T_c/\pi$.
-
-**Was dabei schiefging und was wir daraus gelernt haben:**
-
-1. *Ohne komplexen Backflow* friert der Twist-Zustand ein (Hg 12×6: $\rho$ an der diamagnetischen Schranke). Mit `--cy` behoben.
-2. *Die Schranke selbst* war zunächst falsch berechnet (nur nn-Bindungen; mit $t'$, $t''$ ist sie 0,206 statt 0,150). Korrigiert am 5.12.
-3. *Energiedifferenzen getrennt trainierter Zustände* tragen Versätze von einigen 0,01. Auf 16×8 gab das $\rho_x=0{,}077$ statt 0,101.
-   **Lösung: der Strom.** Nach Hellmann–Feynman ist $dE/dA=\langle\partial H/\partial A\rangle$, also $\rho=\langle J\rangle/(4NA)$ an einem
-   einzigen Zustand gemessen. Bei $U=0$ exakt geprüft.
-4. *Die Tangentialmethode* (lineare Antwort im Parameterraum) erfasst nur ~5 % der Relaxation. Die Twist-Zustände sind nichtlinear
-   verbunden; die Methode ist verworfen.
-5. *Byers–Yang* (halbe Flussperiode als Paarungsnachweis): mit dem Paaransatz falsch positiv (4×4, $U=8$: $\delta=0{,}32$ gegen ED 0,003).
-   Verworfen.
-
-**Ergebnisse (Hg, $U=8$):**
-
-| Gitter | $\rho_x$ | $\rho_y$ | Methode |
+| gemessen an Hg1201 | Steifigkeit $J/t$ | $T_c$ | $T_c/J$ |
 |---|---|---|---|
-| 12×6, 31+31 | 0,151(4) | – | $\Delta E$, vorwärts |
-| 16×8, 54+54 | **0,101(1)** | **0,133(2)** | Strom, A-Scan 0,025–0,075 (konstant) |
+| nahe Dotierung 1/8 ($\lambda=176$ nm, NMR) | 0.036 | 74 K | 0.38 |
+| optimal ($\lambda\approx155$ nm, interpoliert) | 0.046 (0.041–0.051) | 97 K | 0.39 |
 
-![E gegen A auf 16×8: Energien (Punkte), Steigung aus dem Strom (Striche), Parabeln mit $\rho$ aus dem Strom.](../plots/EvsA_168.png){width=75%}
+---
 
-**Schaleneffekte und unendliches System.** Wie viele Zustände an der Fermikante besetzt sind, hängt von Gitter und Rand ab. Wir teilen
-deshalb durch die Steifigkeit freier Fermionen auf demselben Gitter: $f=\rho_{\rm NQS}/\rho_0$ misst die Wirkung der Korrelationen.
-$f$ liegt bei 0,41 (16×8 x), 0,45 (16×8 y), 0,49 (12×6). Mit $f\approx0{,}43$ und $\rho_0^\infty=0{,}257$:
+## 2. Von der Struktur zum Modell
 
-$$\rho_s(0)\approx0{,}11\quad(\text{Spanne }0{,}105\text{–}0{,}125).$$
+→ [tutorial_struktur.md](tutorial_struktur.md)
 
-Zum Vergleich ergibt das Modell ohne $t'$, $t''$ im unendlichen System etwa 0,08: Der Faktor ~1,4 stammt überwiegend aus der freien Bandstruktur.
+Aus der gemessenen Struktur berechnet DFT die Bänder. Nur ein Band schneidet die Fermi-Energie deutlich, und eine Wannier-Funktion übersetzt es in Hüpfterme:
 
-## 6. Der Faktor c für die d-Welle
+| | $t$ | $t'/t$ | $t''/t$ | $U/t$ |
+|---|---|---|---|---|
+| Hg1201 (unsere Rechnung) | 0.461 eV = 5350 K | −0.19 | +0.18 | 8, eine **Wahl** (ab initio 4–9.5) |
+| Xu-Punkt (Abschnitt 4) | | −0.2 | 0 | 8 |
 
-Mit $c=0{,}9$ käme $T_c\approx530$ K heraus. Für die d-Welle ist $c$ kleiner, weil Knotenquasiteilchen $\rho_s(T)$ schon weit unter $T_c$ linear
-abbauen. Direkt im Hubbard-Modell können wir das nicht rechnen: Auf erreichbaren Clustern ist der Niveauabstand an der Fermikante
-(0,12–0,24 $t$) größer als die Lücke ($\Delta_0\approx0{,}09\,t$).
+- **Solide:** die Hüpfterme. Drei Zahlen geben das Band auf 0.16 eV genau wieder, und die Rechnung ist in 17 Minuten wiederholbar.
+- **Schwach:** $U$. Unser eigenes cRPA konvergiert nicht.
+- **Folge:** Ein $t$ mehr in $U$ senkt die Steifigkeit um etwa 11 %, das fehlende $t''$ um etwa 16 %.
 
-**Effektives Modell (8.–9.12.).** Wir trennen die Skalen:
+---
 
-- Quasiteilchen aus einem BdG-Hamiltonian mit $t_{\rm eff}=f\,t$ (so dass $\rho(0)=0{,}254\,t_{\rm eff}$ dem NQS-Wert entspricht),
-  d-Welle mit $\Delta_0=39$ meV aus ARPES (Vishik et al. 2014), also $\Delta_0=0{,}20\,t_{\rm eff}$.
-- Darüber die Phase des Ordnungsparameters als klassisches Feld, gewichtet mit der freien Energie der Quasiteilchen.
+## 3. Hg-Parameter: zu steif und ohne Paarung
 
-Zwei unabhängige Rechnungen:
+→ [tutorial_steifigkeit.md](tutorial_steifigkeit.md), [tutorial_vafqmc.md](tutorial_vafqmc.md), [tutorial_nqs.md](tutorial_nqs.md), [tutorial_schaleneffekt.md](tutorial_schaleneffekt.md)
 
-| Rechnung | $T_{KT}/t_{\rm eff}$ | $c_d$ |
+Zwei sehr verschiedene Methoden geben für den homogenen Zustand bei Dotierung um 0.16 dieselbe Größenordnung:
+
+| Gitter | NQS | VAFQMC |
 |---|---|---|
-| KT-Renormierung mit quasiteilchen-reduziertem $\rho_b(T)$ (`code/kt_rg_qp.py`) | 0,0765 | 0,30 |
-| Monte Carlo mit Blockphasen (Blockgröße ≈ $\xi_0$), fermionischer Helizitätsmodul, L = 32 und 48 (`code/dwave_block_mc.py`) | 0,0753 (beide L) | **0,30** |
+| 12×6 (APBC-x) | 0.121(3) | 0.111(1) |
+| 16×8, x-Richtung | 0.101(2) | 0.110(1) |
+| 16×16 | – | 0.120 |
 
-Die erste Version mit Phasen auf jedem Gitterplatz war unbrauchbar: Ein einzelner Phasensprung kostet nur Kondensationsenergie, die Phase
-ist sofort ungeordnet. Sie lebt erst auf der Skala der Kohärenzlänge $\xi_0\approx4a$; daher die Blöcke.
+Das ist 2.6-mal so viel wie gemessen. Und es kommt schlimmer: **Diese Steifigkeit ist nicht die eines Supraleiters.**
 
-Empfindlichkeit: $\Delta_0=0{,}12/0{,}32\,t_{\rm eff}$ gibt $c_d=0{,}23/0{,}39$. Experimentelle Abschätzungen aus $\lambda(T)$ (μSR, YBCO-Werte aus
-dem Gedächtnis) liegen bei 0,27–0,45.
+- Ein Twist misst zunächst das *Drude-Gewicht*. Auch ein perfektes Metall hat eines.
+- Mit und ohne Paarung im Ansatz kommt derselbe Wert heraus.
+- Lässt man VAFQMC auf 12×6 Paarung zu, kostet sie Energie statt welche zu gewinnen.
 
-## 6a. $\rho$ gegen das Experiment (direkter Vergleich)
+Auch das gemessene Drude-Gewicht im normalen Zustand (Optik, 300 K) ist mit 0.064 $t$ schon halb so groß wie unseres. Der homogene Zustand des Modells ist also zu gut leitend, noch bevor Supraleitung
+ins Spiel kommt.
 
-Die Eindringtiefe $\lambda_{ab}$ misst bei $T\to0$ genau die Größe, die wir rechnen: $J=\hbar^2 d/(4\mu_0e^2\lambda_{ab}^2)$ pro Lage
-($d=c=9{,}5$ Å), in derselben Konvention wie $\rho$ aus $E(A)$ (Abschnitt 5). Das ist der einzige Punkt der Kette, an dem eine
-Zwischengröße direkt gemessen ist.
+---
 
-| Größe (in $t=0{,}461$ eV) | Wert | Quelle |
-|---|---|---|
-| $\rho$, unser Modell ($U=8$, ohne $V_n$), auf den thermodynamischen Limes skaliert | 0,11 (0,105–0,125) | NQS, Abschnitt 5 |
-| $\rho$ auf 12×6: Hg ($U=8$) / Schmid ohne $V_n$ / Schmid mit $V_n$ | 0,124 / 0,111 / 0,132 | NQS, gleicher Cluster |
-| $\rho$ auf 12×6, eigenes cRPA-Modell mit $V_n$: $U=8{,}8$ / 7,8 / 5,0 | 0,126 / 0,139 / 0,193 | NQS, gleicher Cluster |
-| **$J$ aus $\lambda_{ab}\approx155$ nm** | **0,046 (0,041–0,051)** | μSR, NMR, auf optimal interpoliert |
-| suprafluides Gewicht (Optik, 10 K) | 0,040 | van Heumen et al. 2007 |
-| Drude-Gewicht des Normalzustands (Optik, 300 K) | 0,064 | van Heumen et al. 2007 |
+## 4. Suche nach Supraleitung: der Xu-Punkt
 
-Lesart:
-- Unser $\rho$ ist 2,4× größer als $J$ und schon 1,7× größer als das Drude-Gewicht des Normalzustands. Der Fehler sitzt also nicht
-  erst in der Kondensation (im Material kondensieren ~60 %), sondern schon in der Kohärenz des Einbandmodells bzw. des Ansatz-Zweigs.
-- Der Faktor $c$ ist dagegen konsistent: gemessenes $T_c/J\approx0{,}39$ liegt im Band $c_d\in[0{,}3;\,0{,}5]$. Der Faktor ~1,8 in $T_c$
-  (Abschnitt 7) kommt damit praktisch ganz aus $\rho$.
-- Vorbehalte: $J$ hängt an der Wahl von $d$ und an der Interpolation von $\lambda$ auf optimale Dotierung; unser $\rho$ ist $D$, nicht $D_s$
-  (wirkt nach oben, also in Richtung des Befunds); ein sauberes Modell ohne Unordnung und Phononen muss $J$ nicht treffen (Homes' Gesetz).
+→ [ergebnisse_xu_punkt.md](ergebnisse_xu_punkt.md)
 
-## 7. Ergebnis
+Um die Steifigkeit eines *Supraleiters* zu messen, braucht man erst einen. Ein naheliegender Kandidat aus der Literatur (Roth et al., $U=4$, 12×12) erwies sich als Schaleneffekt: Bei offener Schale paart fast jede
+Kleinigkeit, bei geschlossener bleibt nichts übrig.
 
-| | $\rho_s(0)$ | $c$ | $T_c$ |
+Fündig wurden wir an dem Punkt, für den Xu et al. (Science 2024) Supraleitung zusammen mit Streifen berichten: $U=8$, $t'=-0.2$, $t''=0$, Dotierung 1/8. Er unterscheidet sich von Hg1201 bei gleicher
+Dotierung nur durch das fehlende $t''$. Auf 12×12 gibt es dort **zwei fast gleich tiefe gepaarte Zustände**:
+
+| Zustand | $E/N$ | Paarplateau | $\rho$ lokal | $\rho$ transversal |
+|---|---|---|---|---|
+| homogen, ungepaart | −0.7359 | 0.00005 | 0.067 | −0.003(1) |
+| **homogen, gepaart** | **−0.7425** | 0.0031 | **0.061** | **+0.015(2)** |
+| Streifen, ungepaart | −0.7406 | ~0.0006 | 0.017 | siehe Text |
+| **Streifen, gepaart** | **−0.7419** | 0.0013 | **0.021** | siehe Text |
+
+(homogen: Mittel über 10 Twists, lokal ungepaart über 4; Streifen: ein Twist; $\rho$: Mittel aus x und y)
+
+**Wie sicher ist die Supraleitung?**
+
+- *Homogen, gepaart:* deutliche Indizien. Paarung senkt die Energie an allen 10 Twists, und nur der gepaarte Zustand verdrängt ein transversales Feld, wie es ein Supraleiter tut.
+- Von der lokalen Steifigkeit sind transversal nur 24 % sichtbar. Das spricht nicht gegen volle Superfluidität: Bei unserer Zellgröße zeigt auch ein vollständig superfluider Mean-Field-Zustand nur 22 %. Im
+  attraktiven Modell, das sicher supraleitet, sieht man dieselbe Dämpfung.
+- *Streifen, gepaart:* schwächere Indizien. Das Paarplateau trifft den Wert von Xu et al., die transversale Antwort ändert sich durch die Paarung kaum.
+
+Auf dem kleineren 16×8 gewinnt ein halb gefüllter Streifen ohne nennenswerte Paarung. Welche Streifen überhaupt passen, hängt vom Gitter ab. Das ist eine echte Schwäche endlicher Zellen.
+
+---
+
+## 5. Von der Steifigkeit zu $T_c$
+
+→ [tutorial_dqmc.md](tutorial_dqmc.md), [tutorial_dwelle.md](tutorial_dwelle.md)
+
+- **s-Welle:** exakt mit DQMC am attraktiven Modell bestimmt, $c=0.90(5)$, bei zwei Dichten gleich und gleich dem klassischen XY-Modell.
+- **d-Welle:** $c_d$ ist kleiner, weil es in vier Richtungen keine Lücke gibt und schon weit unter $T_c$ ungepaarte Elektronen entstehen. Es ist auch keine Konstante: Je kleiner die Steifigkeit gegenüber der Lücke, desto näher kommt
+  $c_d$ dem s-Wellen-Wert. Wir bestimmen es aus einem effektiven Modell mit der gemessenen Lücke.
+
+Mit der *gemessenen* Steifigkeit gibt das effektive Modell 100 K statt 74 K und 115 K statt 97 K. Dieses Glied überschätzt $T_c$ also um 15–35 %.
+
+---
+
+## 6. Ergebnis
+
+| Zustand | $\rho/t$ | $c_d$ | $T_c$ |
 |---|---|---|---|
-| s-Welle (voll gegappt) | 0,11 | 0,90 | 530 K |
-| d-Welle, effektives Modell | 0,11 | 0,30 | **175 K** |
-| Spanne ($\rho$ 0,105–0,125, $c_d$ 0,26–0,39) | | | 145–260 K |
-| Experiment | $J\approx0{,}046$ (0,041–0,051) aus $\lambda_{ab}\approx155$ nm | $T_c/J\approx0{,}39$ | 97 K |
+| Hg-Parameter, homogen | 0.12 | 0.28 | ~180 K, *falls* er supraleiten würde |
+| Xu-Punkt, homogen gepaart | 0.061 | 0.41 | ~130 K (110–146 K) |
+| Xu-Punkt, Streifen mit Paarung | 0.021 | 0.61 | ~70 K (54–80 K) |
+| **Hg1201 gemessen, nahe 1/8** | **0.036** | | **74 K** |
+| **Hg1201 gemessen, optimal** | **0.046** | | **97 K** |
 
-Die Kette landet einen **Faktor ~1,8 über dem Experiment**. Das ist innerhalb des eingangs erwarteten Fehlerbands.
+(In Klammern: der Bereich, wenn man Lücke und Wirbelenergie im effektiven Modell plausibel verändert.)
 
-**Nachtrag 14.12. (Gutachten, `review_struktur_tc.md`).** (a) Für $c_d$ geben wir besser ein Band an: $c_d\in[0{,}3;\,0{,}5]$ (unteres Ende unsere Kette,
-oberes das effektive Modell mit gemessenem $J$; empirisch $T_c/J\approx0{,}39$). (b) Alle großen bekannten Fehlerposten (Ansatz-Zweig homogen statt
-gestreift, $D$ statt $D_s$) wirken nur nach unten; 175 K ist daher eine obere Abschätzung, „$T_c$ des homogenen d-Wellen-Zweigs“. (c) Negativkontrolle:
-Dieselbe Kette gibt für $t'=t''=0$ ($\rho^\infty\approx0{,}08$, Abschnitt 5), wo nach Konsens keine Supraleitung vorliegt, 130–210 K; die Kette
-unterscheidet in dieser Form nicht zwischen Supraleiter und Metall. (d) Querprobe Optik (van Heumen et al. 2007, Hg1201): suprafluides Gewicht
-$\approx0{,}040\,t$ (passt zu $J$), Drude-Gewicht des Normalzustands bei 300 K $\approx0{,}064\,t$ – schon das normale Drude-Gewicht ist ~1,7× kleiner
-als unser $\rho\approx0{,}11$, davon kondensieren ~60 %. (e) Zweite empirische Eichung über die Paaramplitude (Schmid et al. 2023,
-$T_c\approx0{,}16\,|t|\,F_{SC}$, $F_{SC}=4\Delta_b$): 127 K mit dem 12×12-Plateau ($\Delta_b=0{,}037$), ~75 K mit dem Größenabschlag des Original-SBP.
+Der belastbarste Vergleich braucht $c$ gar nicht: Die berechneten Steifigkeiten 0.061 und 0.021 rahmen die gemessene 0.036 ein, jeweils mit einem Faktor von etwa 1.7.
 
-**Wo der Faktor steckt (Gegenprobe mit gemessenem $J$, 9.12.).** Setzt man in das effektive Modell statt unseres $\rho$ die gemessene
-Steifigkeit $J\approx0{,}046\,t$ ein (bei gleichem $\Delta_0=39$ meV aus ARPES, also $\Delta_0/t_{\rm eff}=0{,}42$–0,52), gibt die
-KT-Rechnung $c_d=0{,}44$–0,49 und
+**Was das bedeutet und was nicht:**
 
-$$T_c\approx105\text{–}120\text{ K},\qquad 2\Delta_0/T_c\approx7{,}7\text{–}8{,}7\qquad(\text{gemessen }97\text{ K},\ 9{,}3).$$
+- Es ist **keine Vorhersage** von $T_c$ für Hg1201. Die gepaarten Zustände haben wir an einem Nachbarpunkt des Modells gefunden, nicht bei den Hg-Parametern selbst.
+- Es zeigt, **welche Mechanismen** die Steifigkeit in den richtigen Bereich bringen können.
 
-Das effektive Modell mit den beiden gemessenen Eingaben trifft das Experiment also auf 10–25 %, und $c_d\approx0{,}45$ liegt nahe am
-experimentellen $T_c/J\approx0{,}39$. **Der Faktor 1,8 kommt damit praktisch ganz aus $\rho$**: Unser $\rho$ ist 2,4× zu groß.
-Das kleinere $c_d=0{,}30$ in unserer Kette ist eine Folge davon, denn bei zu großem $\rho$ ist $\Delta_0/t_{\rm eff}$ zu klein und die Quasiteilchen
-bauen $\rho_s(T)$ relativ stärker ab. Das gleicht den Fehler in $\rho$ teilweise aus.
+---
 
-## 7a. Annahmen und Grenzen
+## 7. Die Mechanismen
 
-**Welcher Zustand?** Wir wollen den supraleitenden Zustand verstehen und wählen deshalb einen Ansatz, der Paarung bevorzugt und keine
-Ladungsstreifen ausbildet. Im reinen Hubbard-Modell bei 1/8 ist dieser Zustand nach den besten Rechnungen nicht der Grundzustand: Die Methode
-mit der niedrigsten Energie (VAFQMC; Shang & Yang 2026) findet gefüllte Streifen ohne aufgelöste Supraleitung. Der Abstand beider Zustände
-ist aber klein, bei gleicher Methode etwa $0{,}005\,t$ pro Platz (varbench: VMC-Streifen gegen VMC-BCS, FN-Streifen gegen FN-BCS), und
-Zusatzterme wie $t'<0$ verschieben das Gleichgewicht nachweislich in Richtung Paarung (Xu et al. 2024; Shang & Yang 2026). Wir nehmen an,
-dass das reale Material auf der supraleitenden Seite liegt, wie es das Experiment zeigt. Dann ist $\rho$ die Steifigkeit dieses Zustands.
-Das Modell selbst beweist die Supraleitung nicht.
-
-**Wie gut ist unser Zustand?** Direkter Vergleich auf 16×16 (periodisch, $t'=0$, $U=8$, $n=7/8$; varbench):
-
-| Methode | $E$ pro Platz | V-Score |
+| Mechanismus | Wirkung auf $\rho$ | Beleg |
 |---|---|---|
-| VAFQMC (Streifen) | −0,7587 | 0,001 |
-| Fixed-Node, Streifen / BCS | −0,7544 / −0,7499 | – |
-| **NQS, unser Ansatz** | **−0,7503** | **0,011** |
-| VMC, Streifen / BCS | −0,7489 / −0,7439 | 0,010 / 0,018 |
+| **Streifen** | 0.067 → 0.017 (Faktor 4 ohne, Faktor 3 mit Paarung) | Xu-Punkt, 12×12 |
+| Antiferromagnetische Ordnung | 0.120 → 0.079 (−35 %) | Hg-Parameter, 8×6 |
+| Stärkeres $U$ | etwa −11 % pro $t$ | Hg-Parameter, 12×6 |
+| Paarung | ändert $\rho$ kaum (−10 %), macht es aber superfluid | Xu-Punkt, 12×12 |
 
-Unser Zustand ist besser als beide VMC-Zustände und gleichauf mit Fixed-Node-BCS, liegt aber $0{,}008\,t$ pro Platz über VAFQMC. Er zeigt
-inkommensurable Spinkorrelationen mit der Streifenperiode 16 wie VAFQMC, aber keine Ladungsmodulation, und ein Plateau der d-Paarkorrelation
-($P_d\approx0{,}008$ bis zum größten Abstand), das VAFQMC nicht findet. Die $0{,}008\,t$ enthalten den ganzen Variationsfehler, nicht nur die
-Wahl der Phase; den Abstand Streifen gegen Paarung bei gleichem Ansatz können wir selbst nicht messen. $\rho_x$ des 16×16 (Strom bei $A=0{,}05$): 0,090(2) nach 150 und 0,088(2) nach 300 Iterationen, also $\rho/D_\text{frei}=0{,}44$ ($D_\text{frei}=0{,}201$). Der Strom ist stabil, die Energiedifferenz nicht: nach 300 Iterationen liegt $E(A)$ sogar unter $E(0)$, der untwistete Zustand ist schlechter konvergiert. Zum Vergleich 16×8 bei $t'=0$: 0,41, 12×6: ≈ 0,5, Experiment 0,2–0,3.
+Ein naheliegendes Bild ist, dass reales Hg1201 zwischen unseren beiden Zuständen liegt: mit schwächeren, schwankenden oder nur stellenweise geordneten Streifen. Das ist eine Vermutung, gerechnet haben
+wir es nicht.
 
-**Weitere Annahmen:** $\rho$ aus der Twist-Krümmung ist das Drude-Gewicht $D$ (gleich $\rho_s$ nur im Supraleiter) und variationell nicht
-abgesichert (Abschnitt 8.1); $U$ ist ab initio nur eingegrenzt (Abschnitt 2); Einbandmodell ohne Unordnung, Zwischenlagen und Phononen;
-$c_d$ aus einem effektiven Quasiteilchenmodell (Abschnitt 6).
+---
 
-## 8. Was offen ist, nach Gewicht
+## 8. Umwege, und was wir daraus gelernt haben
 
-1. **$\rho_s$ gegen das Drude-Gewicht.** Die Twist-Krümmung misst auf einem endlichen Torus das Drude-Gewicht $D$. Nur für einen Supraleiter
-   gilt $D=\rho_s$. Unser $\rho$ liegt etwa 2,4× über dem experimentellen $J$ (Spanne 2,1–3,0). Die Paarkorrelation zeigt ein Plateau, aber auch dort, wo die
-   Literatur keine Supraleitung findet ($t'=0$). Ein Nachweis der Supraleitung im Modell fehlt; $\rho$ ist damit streng genommen eine
-   obere Schranke.
-   **Variationeller Vorbehalt (15.12.):** Für die Energie gilt das Variationsprinzip, für die Krümmung $E''(A)$ nicht. Ein Ansatz, der zu
-   uniform bzw. zu kohärent ist, kann $D$ systematisch überschätzen, auch bei guter Energie (Becca/Tocchio sinngemäß: das Drude-Gewicht
-   sei variationell nicht zugänglich, weil es angeregte Zustände braucht; SciPost-Einreichung 1905.02658). Unser Befund passt dazu:
-   $\rho/D_{\rm frei}\approx0{,}5$ bei jedem $t'$ (12×6), experimentell 0,2–0,3 (Spektralgewicht unter 0,8 eV, Comanac et al. 2008;
-   Drude und suprafluides Gewicht von Hg1201). Gegenargument: Auf 4×4 trifft die Twist-Krümmung des Ansatzes das exakte $\rho$ (ED) auf 4–5 %.
-   Kleine Cluster prüfen aber den Wettbewerb homogen gepaart gegen gestreift kaum; das prüfen 16×8 (Streifen-kommensurabel, $t'=0$
-   gegen $t'=-0{,}2$) und ggf. 16×16 (direkter Energievergleich mit varbench).
-2. **Quasiteilchen-Renormierung in $c_d$.** Das effektive Modell nimmt die Quasiteilchen mit nackter Ladung, den Stromfaktor $\alpha=1$. In
-   Kupraten ist $\alpha^2$ deutlich kleiner als 1 (Lee–Wen, aus dem Gedächtnis); ebenso fehlen Pseudogap und inkohärente Anteile.
-   Mit gemessenem $J$ liegt das Modell schon bei $\alpha=1$ 10–25 % über $T_c$; ein kleineres $\alpha$ würde $c_d$ und $T_c$ weiter
-   heben. Für den Faktor 1,8 ist $\alpha$ also nicht die Erklärung; Richtung 3 bleibt als Test des Quasiteilchenbilds interessant.
-   **Richtung 3** misst das direkt: Quasiteilchenzustände $N\pm1$ bei festem Impuls $k$ im NQS, daraus $\Delta_k$ und der Quasiteilchenstrom
-   $\alpha v_F$. Stand: Ansatz bei $U=0$ auf 12×6 validiert (Fehler $<2\cdot10^{-4}$). Der Test bei $U=8$ gegen ED auf 4×4 (5+5 → 5+4, 6+5) läuft.
-3. **Endliche Größe von $\rho$:** etwa ±10 % (Streuung von $f$).
-4. **Modellparameter (korrigiert 14.12. nach Gutachten).** $U/t=8$ ist eine Wahl, kein gerundetes cGW: $U=4{,}37$ eV (Hirayama 2018, cGW-SIC) ergibt
-   mit unserem $t=0{,}461$ eV $U/t\approx9{,}5$; die früher genannten 8,6 sind $4{,}37/0{,}509$ und mischen zwei Rechnungen. Die neueren ab initio
-   Modelle (MACE, Hirayama 2019 / Ohgoe 2020: $U/t=7{,}56$; Morée 2022 / Schmid 2023: 7,35) liegen *unter* 8, enthalten aber große
-   Nachbarwechselwirkungen $V_1/t\approx1{,}6$–1,8, die unserem Modell fehlen. Je nach Verfahren $t=0{,}461$–0,544 eV (±8 % in $T_c$) und
-   $t''/t=0{,}08$–0,18. Die Empfindlichkeit von $\rho$ auf $t''$ und $U/t$ wird gerade auf 12×6 gemessen; $V_n$ folgt. Einbandmodell ohne Unordnung,
-   Zwischenlagen und Phononen. Die Kopplung zwischen den Lagen ($\gamma\approx27$–32) hebt $T_c$ über $T_{KT}$ um einige Prozent, höchstens ~10 %.
+| Was geschah | Lehre |
+|---|---|
+| Drude-Gewicht lange für die superfluide Steifigkeit gehalten | immer mit einem ungepaarten Zustand vergleichen |
+| Paarplateau im NQS als Hinweis auf Supraleitung gelesen | der Ansatz bevorzugt Paarung; ein Plateau allein beweist nichts |
+| „Supraleitung“ am Roth-Punkt | offene Schale; nur geschlossene Schalen vergleichen |
+| Steifigkeit aus Energiedifferenzen: 0.077 statt 0.101 | Strom an einem einzigen Zustand messen |
+| erster cRPA-Wert für $U$ passte zur Literatur | war nicht konvergiert; Übereinstimmung ist kein Ersatz für einen Konvergenztest |
+| $T_c$ für d-Welle mit dem s-Wellen-Faktor 0.9 gerechnet | $c$ hängt von der Paarung ab; besser direkt die Steifigkeit vergleichen |
+| Zustand ohne komplexen Backflow im Twist „eingefroren“ | der Ansatz muss die Antwort darstellen können |
+| Flussperiode $h/2e$ als Nachweis (NQS) bei $U=8$ falsch positiv | jeden Nachweis erst an einem bekannten Fall prüfen |
+| Teilchenzahl-Projektion rastete auf falscher Zahl ein | genug Stützstellen ($N_q=16$) und Zentrierung |
 
-## 9. Was die Rechnung trotzdem hergibt
+---
 
-- Die Steifigkeit des Modells ist mit NQS auf 16×8 zugänglich und über die Strommessung robust gegen Trainingsschwankungen.
-- Die Zerlegung $\rho=f\cdot\rho_0$ trennt die triviale Bandstruktur ($\rho_0$) von der Korrelation ($f\approx0{,}43$).
-- Der Faktor $c$ ist für s-Welle exakt bekannt (0,9), für d-Welle über ein effektives Modell mit gemessenem $\Delta_0$ zugänglich (0,3).
-  Knotenfreie Paarung würde $T_c$ bei gleicher Steifigkeit verdreifachen.
-- Für einen Materialvergleich (z. B. andere $t'$) kürzt sich $c_d$ weitgehend heraus, solange die Lücke ähnlich ist.
+## 9. Was trägt, und was nicht
 
-## Anhang: Was wir gegen was geprüft haben
+| Glied | Vertrauen | Grund |
+|---|---|---|
+| Hüpfterme | hoch | stabil, reproduzierbar, im Bereich der Literatur |
+| $U$ | niedrig | eine Wahl; ab initio nur auf 4–9 $t$ eingegrenzt |
+| Steifigkeit eines *gegebenen* Zustands | gut | zwei Methoden stimmen auf etwa 10 % überein; Test gegen ED +5 % |
+| *welcher* Zustand gewinnt | niedrig | Abstände um 0.001 $t$ pro Platz, stark vom Gitter abhängig |
+| Supraleitung, homogen | mittel | mehrere Indizien, ein $q$, ein Gitter |
+| Supraleitung, Streifen | niedrig bis mittel | Paarplateau, sonst wenig |
+| Faktor $c$, s-Welle | hoch | exakt, zwei Dichten |
+| Faktor $c_d$, d-Welle | mittel | Modell, etwa ±20 %; Kontrolle liegt 15–35 % zu hoch |
 
-**Gegen exakte Diagonalisierung (alle 4×4, eigene ED):**
+**Systematisch fehlt dem Modell:** Wechselwirkung zwischen Nachbarn, Unordnung, Gitterschwingungen, Kopplung zwischen den Ebenen (hebt $T_c$ um höchstens etwa 10 %).
+
+---
+
+## 10. Offen
+
+1. **Superfluider Anteil bei kleinerem $q$:** Messung auf 24×6 gegen 12×12 läuft (22.12.).
+2. **Streifen mit Paarung** bei weiteren Twists und auf größeren Zellen.
+3. **Hg-Parameter bei Dotierung 1/8:** Überlebt der Streifen mit $t''=0.18$? Zurückgestellt.
+4. **Zwischenzustände:** schwache oder schwankende Streifen.
+5. **$c_d$ für gestreifte Zustände,** mit der Lücke des jeweiligen Zustands.
+
+Ausführliche Liste: [offene_fragen.md](offene_fragen.md).
+
+---
+
+## Anhang A: Was wir gegen was geprüft haben
+
+**NQS gegen exakte Diagonalisierung (alle 4×4, eigene ED):**
 
 | System | Größe | NQS | ED | Urteil |
 |---|---|---|---|---|
@@ -254,11 +218,11 @@ $c_d$ aus einem effektiven Quasiteilchenmodell (Abschnitt 6).
 | $U=8$, 7+7 | $E$ | 2,9 % daneben | entartet | ungeeignet als Test |
 | Byers–Yang 5+5, $\theta=\pi$ | $E$ im Sektor | $U=-4$: 0,002 daneben; $U=8$: 0,16–0,48 | | $U=-4$ bestanden, $U=8$ falsch positiv |
 | Phasen-Features / CNN (lineare Antwort) | Relaxation | 20–25 % / 44 % | 100 % | Methode verworfen |
-| Quasiteilchen 5+4, 6+5 | $E(N\pm1)-E(N)$ | läuft | läuft | offen |
+| Quasiteilchen 5+4, 6+5 | $E$ | 0,016–0,022 daneben | | brauchbar |
 
 Ohne ED, aber exakt: Stromoperator bei $U=0$ (4×4, 3,09705), Quasiteilchenansatz bei $U=0$ auf 12×6 ($<2\cdot10^{-4}$).
 
-**Gegen andere Methoden und Literatur:**
+**NQS und übrige Methoden gegen Literatur und untereinander:**
 
 | Prüfung | Unser Wert | Referenz | Urteil |
 |---|---|---|---|
@@ -270,12 +234,37 @@ Ohne ED, aber exakt: Stromoperator bei $U=0$ (4×4, 3,09705), Quasiteilchenansat
 | Eigene DMRG 16×4 | −48,0327 ($\chi=6000$) | varbench-DMRG −48,053 ($\chi=10^4$) | DMRG-Code bestätigt |
 | DMRG 32×4, $t'=-0{,}25$ (Chung et al. 2020) | $K_{SC}\approx3{,}9$ | 1,62(5) auf 48×4 | nicht reproduziert ($P_{yy}$ in $\chi$ nicht konvergiert) |
 | DFT $t$, $t'/t$ | 0,461 eV, −0,19 | cGW 0,461 eV, −0,26; GWA −0,16 (Hirayama) | $t$ gleich, $t'$ dazwischen |
-| Streifen bei $t'=0$ (Xu et al. 2024) | DMRG 32×4: gefüllte Streifen; NQS-Torus: keine Streifen, Paarplateau | Streifen, keine SC | Widerspruch beim NQS, offen |
-| $\rho$ gegen Experiment | 0,11 | $J\approx0{,}046$ aus $\lambda_{ab}\approx155$ nm (μSR, NMR; interpoliert auf optimal) | 2,4× zu hoch |
-| $2\Delta_0/T_c$ | 5,2 | 9,3 (ARPES) | Modell-$T_c$ zu hoch |
-| $T_c$ | 175 K | 97 K | Faktor 1,8 |
+| Streifen bei $t'=0$ (Xu et al. 2024) | DMRG 32×4: gefüllte Streifen; NQS-Torus: keine Streifen, Paarplateau | Streifen, keine SC | NQS-Ansatz stellt Streifen schlecht dar; VAFQMC findet sie (16×16) |
+| $\rho$, Hg homogen, gegen Experiment | 0,11 | $J\approx0{,}046$ aus $\lambda_{ab}\approx155$ nm (μSR, NMR; interpoliert auf optimal) | 2,4× zu hoch |
+
+**VAFQMC:**
+
+| Prüfung | Unser Wert | Referenz | Urteil |
+|---|---|---|---|
+| 4×4, 5+5, $U=8$ | −17,489(13) | ED −17,510 | bestanden |
+| 16×16, $t'=0$, Streifen | −0,75803(9) pro Platz | Sorella −0,75865 | 0,08 % darüber |
+| 8×8, $U=-4$, $n=7/8$, BCS projiziert | −166,41(3) | AFQMC −166,479(5) | 0,04 % darüber |
+| Flussperiode $h/2e$, attraktiv 8×8 | zwei Zweige, Kreuzung bei $\pi/2$ | exakt erwartet | bestanden |
+| 12×12, $U=4$ (Roth-Punkt) | −1,0781(2) pro Platz | Roth −1,0751(1) | unser Wert tiefer |
+| 12×12, $U=8$ (Xu-Punkt, PBC) | −0,7345(1) pro Platz | Rende −0,74425(1) | 1,3 % darüber |
+| Twist, Steifigkeit, Streifen im BCS-Ansatz | | exakte Tests bei $U=0$ und im Fock-Raum | $10^{-7}$ bis $10^{-17}$ |
+
+**DQMC:** freie Fermionen auf $10^{-5}$, ED auf 4×2 mit $\chi^2$/Freiheitsgrad 1,16, $T_c$ gegen Literatur ([tutorial_dqmc.md](tutorial_dqmc.md), Abschnitt 7).
+
+## Anhang B: Wo was steht
+
+| Frage | Datei |
+|---|---|
+| einzelne Glieder der Kette | die Tutorials, siehe Abschnitte 2–5 |
+| Zahlen zum Xu-Punkt | [ergebnisse_xu_punkt.md](ergebnisse_xu_punkt.md) |
+| alle Rechnungen | [laeufe_vafqmc.md](laeufe_vafqmc.md), [laeufe_index.md](laeufe_index.md) |
+| Entscheidungen und Begründungen | [entscheidungen.md](entscheidungen.md) |
+| Logbuch | [projekt_hg1201.md](projekt_hg1201.md) |
+| Abbildungen dieses Texts | `code/fig_kette.py` |
 
 ## Quellen (Auswahl)
+
+Vollständige Liste mit DOI, auch zur Software: [literatur.md](literatur.md).
 
 - M. Hirayama et al., PRB 98, 134501 (2018) – ab initio Parameter.
 - M. Xu et al., Science 384 (2024), arXiv:2303.08376 – Streifen und Supraleitung im Hubbard-Modell.
@@ -286,6 +275,6 @@ Ohne ED, aber exakt: Stromoperator bei $U=0$ (4×4, 3,09705), Quasiteilchenansat
 - Zhong, Li, Han, PRB 84, 024522 (2011); Mayr, Alvarez, Şen, Dagotto, PRL 94, 217001 (2005); Eckl, Scalapino, Arrigoni, Hanke, PRB 66, 140510 (2002) –
   Phasen-Quasiteilchen-Modelle.
 - P. A. Lee, X.-G. Wen, PRL 78, 4111 (1997) – aus dem Gedächtnis.
-
-Code: `code/nqs_sbp.py` (Steifigkeit, Strom), `code/nqs_sbp_qp.py` (Quasiteilchen), `code/kt_rg_qp.py`, `code/dwave_block_mc.py`, `code/ed_lanczos.py`.
-Daten: `data/nqs/rh168/ascan/final/`, `data/dwmc/`, `data/ed/ed_lanczos.jsonl`.
+- C. Panagopoulos et al., cond-mat/9903117; A. M. Mounce et al., arXiv:1304.6415 – Eindringtiefe von Hg1201 (μSR, NMR).
+- E. van Heumen et al. 2007 – Optik an Hg1201 (Drude- und superfluides Gewicht).
+- C. Roth et al., arXiv:2511.07566; R. Rende, L. L. Viteritti, A. Georges, arXiv:2608.12465 – NQS-Vergleichsrechnungen.

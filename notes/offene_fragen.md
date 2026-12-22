@@ -23,7 +23,9 @@ für das Ergebnis $T_c$ sortiert. Erledigte Fragen nach unten in „Geklärt“ 
     gepaart und ungepaart gleich (≈ 0,06), trennt also nicht. **Die transversale Antwort trennt:** gepaart $\rho_T=+0{,}015(2)$,
     ungepaart $-0{,}003(1)$ (freies Gas $-0{,}006/-0{,}003$) → erstes Meißner-artiges Signal.
   - Der alte Einwand „transversal unmöglich“ (oben) gilt nur für den NQS-Ansatz; VAFQMC misst $\rho_T(q=2\pi/L)$ direkt.
-- **Nächste Schritte (nicht eingereiht):** $\rho_T$ für Streifen + Paarung auf 12×12; zweites $q$ bzw. größere Zelle (Extrapolation
+- **Streifen + Paarung (22.12., je ein Twist):** Paarung ändert $\rho_T$ um höchstens ~0,003 (homogen +0,018) → kein klarer Meißner-Anteil;
+  entlang der Streifen ist $\rho_T$ schon ohne Paarung positiv (16×8: 0,027).
+- **Nächste Schritte (nicht eingereiht):** Streifen + Paarung bei weiteren Twists; zweites $q$ bzw. größere Zelle (Extrapolation
   $q\to0$); größere Cluster mit vorzeichenfreundlichen kanonischen Normal- und Streifenzuständen als Referenz; danach Hg-Parameter.
 
 ## 2. Widerspruch zu Xu et al. bei $t'=0$
@@ -73,7 +75,8 @@ für das Ergebnis $T_c$ sortiert. Erledigte Fragen nach unten in „Geklärt“ 
 
 ## 7. Modellparameter
 
-- $U/t=8$ aus cGW gerundet; eigenes cRPA fehlt. Laut Plan ist $\rho$ über $U/t$ = 6–10 vermutlich um einen Faktor ~1,5 veränderlich (nicht gerechnet).
+- $U/t=8$ ist eine Wahl, gestützt auf Literaturwerte (7,4–9,5). Eigenes cRPA (16.12.): $V_n$ konvergiert, $U$ nicht (3→6 Ry: 8,8→6,6 $t$, extrapoliert 4,2–5,2 $t$).
+  $\rho$ auf 12×6 (NQS): $U$ = 6 / 8 / 10 gibt 0,156 / 0,124 / 0,102, also etwa −11 % pro $t$; die Nachbarterme $V_n$ heben $\rho$ um 9–19 %.
 - $t'$ ist verfahrensabhängig (−0,16 bis −0,26).
 - Materialvergleich mit La$_2$CuO$_4$ zurückgestellt (Einbandmodell dort fraglich, Zweibandmodell nötig).
 

@@ -1,7 +1,7 @@
 # VAFQMC für das Hubbard-Modell: Anwendung im Projekt
 
-Teil der Kette „Struktur → $T_c$“ ([weg_hg1201_tc.md](weg_hg1201_tc.md)). Geschwister des NQS-Tutorials
-([tutorial_steifigkeit_hg1201.md](tutorial_steifigkeit_hg1201.md)); setzt das Schalen-Tutorial
+Teil der Kette „Struktur → $T_c$“ ([weg_hg1201_tc.md](weg_hg1201_tc.md)). Geschwister: [tutorial_nqs.md](tutorial_nqs.md); was die
+Steifigkeit bedeutet, erklärt [tutorial_steifigkeit.md](tutorial_steifigkeit.md); setzt das Schalen-Tutorial
 ([tutorial_schaleneffekt.md](tutorial_schaleneffekt.md)) voraus. Optionen und Implementierung erklären die Kopfkommentare der
 Skripte in `code/` (bzw. `vafqmc/`); hier geht es um die Anwendung. Stand 21.12.2026.
 
@@ -13,7 +13,7 @@ Die Kette braucht für ein gegebenes Einband-Hubbard-Modell ($U$, $t'$, $t''$, D
 die Energie (welche Phase gewinnt), Paarkorrelationen (ist der Zustand supraleitend) und die Phasensteifigkeit (wie groß ist
 $\rho_s$, und damit $T_c \approx c\,\rho_s\,t$).
 
-Das neuronale Netz (NQS, Transformer-Backflow) liefert gute Energien, legt aber über seinen Paar-Ansatz eine Struktur fest.
+Das neuronale Netz (NQS, Transformer-Backflow, [tutorial_nqs.md](tutorial_nqs.md)) ist sehr flexibel, legt aber über seinen Paar-Ansatz eine Struktur fest.
 VAFQMC ergänzt es mit einem *physikalisch gebauten* Ansatz: Er enthält Paarung, Antiferromagnetismus und Streifen nur, wenn
 man sie zulässt, man kann also gezielt „mit gegen ohne“ vergleichen. Er hat nur rund 15 Parameter, ist schnell, rein variationell,
 und seine Messgrößen sind echte Erwartungswerte $\langle\Psi|O|\Psi\rangle$.
@@ -95,7 +95,7 @@ Das ist die wichtigste praktische Grenze (Abschnitt 8).
 | | Stärken | Grenzen |
 |---|---|---|
 | **VAFQMC** | wenige, physikalische Parameter; Ansätze mit/ohne Paarung bzw. Streifen direkt vergleichbar; echte Erwartungswerte; schnell | kurze Projektion begrenzt die Genauigkeit (12×12, $U=8$: kanonisch 1.3 % über Rendes Pfaffian-NQS); Vorzeichen bei Paarung |
-| NQS | sehr flexibel, beste Energien | Paarstruktur im Ansatz, teuer, Training heikel |
+| NQS ([tutorial_nqs.md](tutorial_nqs.md)) | sehr flexibel, kein Vorzeichenproblem; mit großem Aufwand beste Energien (Rende et al.) | Paarstruktur im Ansatz, teuer, Training heikel; *unser* NQS liegt ab 8×6 bei $U=8$ über VAFQMC |
 | DQMC | exakt bei endlicher $T$ | Vorzeichenproblem: bei Dotierung nur hohe $T$ |
 | DMRG | quasi-exakt auf schmalen Zylindern | Breite ≤ 6–8, Zylinder statt Torus |
 
@@ -261,7 +261,7 @@ Lokale Steifigkeit am jeweils selben Basispunkt (x quer, y entlang der Streifen)
 | homogen normal (Twist-Mittel, 4 Twists) | 0.067 / 0.067 | 0.069 / 0.072 |
 | homogen BCS (Twist-Mittel, 10 Twists) | 0.061 / 0.060 | 0.065 / 0.063 |
 | Streifen ohne Paarung | 0.013 / 0.021 | −0.003 / 0.026 (halbgefüllt) |
-| Streifen plus Paarung | 0.018 / 0.024 | – |
+| Streifen plus Paarung | 0.018 / 0.024 | 0.001 / 0.030 |
 
 Transversale Antwort $\rho_T$ bei $q=2\pi/12$ (12×12, Mittel über 10 Twists; der superfluide Anteil):
 
@@ -290,7 +290,9 @@ Was man daraus lernt:
 
 - **Eingang:** $\rho$ aus der lokalen Krümmung ist eine obere Schranke für $\rho_s$ ($D_s\le D$). Mit Streifen liegt sie in der
   Größenordnung, die das Experiment verlangt.
-- **Offen:** transversale Antwort von Streifen plus Paarung; ein zweites $q$ bzw. eine größere Zelle gegen die $q$-Dämpfung; Hg-Parameter ($t''=0.18$, $p\approx0.16$), wo Streifen
+- **Transversal auf den Streifen (22.12., je ein Twist):** Paarung ändert $\rho_T$ um höchstens ~0.003, also kein klarer Meißner-Anteil.
+  Entlang der Streifen ist $\rho_T$ schon ohne Paarung positiv; dort zählt nur der Vergleich mit dem ungepaarten Zustand.
+- **Offen:** Streifen plus Paarung bei weiteren Twists; ein zweites $q$ bzw. eine größere Zelle gegen die $q$-Dämpfung; Hg-Parameter ($t''=0.18$, $p\approx0.16$), wo Streifen
   schwächer sein sollten; Größenabhängigkeit (16×16 mit kanonischem Normalzustand und Streifen, sign-günstig).
 
 ---
@@ -313,6 +315,8 @@ Daten: `data/nqs/v3060t/run` (12×12), `data/nqs/v3090x/run` (16×8, Streifen), 
 (Roth, geschlossene Schale), `data/attr88` (Positivkontrolle). Protokoll: [projekt_hg1201.md](projekt_hg1201.md), Abschnitt 20./21.12.
 
 ## Quellen
+
+Vollständige Angaben mit DOI: [literatur.md](literatur.md).
 
 - S. Sorella, arXiv:2101.07045 (variationelles Hilfsfeld-QMC; Grundlage unseres Ansatzes, Gl. 21 für den BCS-Fall).
 - Struktur des Codes (Reweighting-Gradient) nach hafqmc: Chen, Zhang, E, Car, github.com/y1xiaoc/hafqmc (Apache-2.0).

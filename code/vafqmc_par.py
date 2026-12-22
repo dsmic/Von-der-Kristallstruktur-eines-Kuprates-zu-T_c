@@ -126,6 +126,7 @@ def main():
     g.add_argument("--rho_a", action="store_true", help="--mf: stiffness d<J>/dA at fixed parameters in x and y (vafqmc_rho.py), around A = 0 or the Nambu base twist "
                    "--tsx/--tsy (incl. the persistent-current term); local curvature = upper bound for D_s, not the superfluid weight")
     g.add_argument("--rho_q", default="", help="with --rho_a: transverse modes m (comma list), A_dir(r_perp) = A cos(2 pi m r_perp/L_perp) -> rho_T(q); m=0 is the uniform rho_a")
+    g.add_argument("--rho_dir", default="xy", choices=["xy", "x", "y"], help="with --rho_a: measure only this current direction (saves time on elongated cells)")
     g.add_argument("--rho_q_only", action="store_true", help="with --rho_a --rho_q: skip the uniform mode m=0 (transverse modes only)")
     a = ap.parse_args()
 
@@ -393,7 +394,7 @@ def main():
             ctype = jnp.complex64 if a.f32 else jnp.complex128
             rho_f, rho_dp, rho_acc = {}, {}, {}
             rho_modes = ([] if a.rho_q_only else [0]) + [int(t) for t in a.rho_q.split(",") if t.strip()]
-            for dd, mm in [(d_, m_) for d_ in ("x", "y") for m_ in rho_modes]:
+            for dd, mm in [(d_, m_) for d_ in a.rho_dir for m_ in rho_modes]:
                 _, dh0_, d2h0_ = hop_derivs(a.Lx, a.Ly, a.tp, a.tpp, a.apbcx, a.apbcy, dd, mm, *(TW if (a.tsx or a.tsy or a.wind) else (0.0, 0.0)))
                 if a.nambu:
                     rl_ = vn.make_rho_local_n(dh0_.astype(ctype), d2h0_.astype(ctype), (a.n0, a.nproj) if a.nproj else None)

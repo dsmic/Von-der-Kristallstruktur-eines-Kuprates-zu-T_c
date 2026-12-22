@@ -10,17 +10,25 @@ transition temperature, using HgBa₂CuO₄₊δ (Hg1201) as the example:
 $$T_c = c \cdot \rho_s(0) \cdot t$$
 
 1. **Model:** DFT (Quantum ESPRESSO) and Wannier functions (Wannier90) give the one-band hoppings t, t′, t″ of the
-   CuO₂ plane; U comes from the literature for now (cGW), our own cRPA is in progress (`hg1201/`).
+   CuO₂ plane. The interaction is the weakest link: U/t = 8 is a choice guided by published ab initio values; our own
+   cRPA (RESPACK) narrows it down only to about 4–9 t (`hg1201/`).
 2. **Ground-state stiffness ρ_s(0)** of the Hubbard model on finite clusters, using neural quantum states (NetKet),
    variational auxiliary-field QMC (VAFQMC, after Sorella, arXiv:2101.07045) and exact diagonalisation for checks.
 3. **c = T_KT/ρ_s(0):** how fast the stiffness falls with temperature, from finite-temperature DQMC (SmoQyDQMC) and an
    effective d-wave model.
 
 This is a chain of estimates, not a controlled calculation, and it is work in progress. Status in December 2026:
-for the Hg1201 parameters, the stiffness we measure (≈ 0.12 t) turns out to be the Drude weight of a metal, and a BCS
-state is not favoured variationally. At the parameter point of Xu et al. (Science 2024: U = 8, t′ = −0.2, 1/8 hole
-doping), VAFQMC finds a paired state with a transverse (Meissner-like) response that the unpaired state lacks.
-See `notes/ergebnisse_xu_punkt.md`.
+
+- For the Hg1201 parameters, the stiffness of the homogeneous state (≈ 0.12 t) turns out to be the Drude weight of a
+  metal, about 2.6 times the measured value, and a BCS state is not favoured variationally.
+- At the nearby parameter point of Xu et al. (Science 2024: U = 8, t′ = −0.2, 1/8 hole doping), VAFQMC on 12×12 finds two
+  paired states with almost the same energy: a homogeneous one (0.061 t), with a transverse (Meissner-like) response that
+  the unpaired state lacks, and a striped one (0.021 t). Their stiffnesses bracket the value measured for Hg1201 near this
+  doping (0.036 t).
+- This is not a prediction of T_c. It shows which mechanisms can bring the stiffness into the experimental range; stripes
+  have by far the largest effect.
+
+See `notes/weg_hg1201_tc.md` for the whole chain and `notes/ergebnisse_xu_punkt.md` for the numbers.
 
 ## How this was made
 
@@ -50,8 +58,16 @@ Raw data (about 27 GB) is not included.
 ## Where to start
 
 - `notes/README.md`: what to read for which question
-- `notes/weg_hg1201_tc.md`: the whole chain, with decisions and dead ends
-- `notes/tutorial_vafqmc.md`, `notes/tutorial_schaleneffekt.md`, `notes/tutorial_steifigkeit_hg1201.md`: tutorials (with PDFs)
+- `notes/weg_hg1201_tc.md`: the whole chain in seven pages, with results, dead ends and checks
+- `notes/tutorial_struktur.md`: from the crystal structure to t, t′, t″ and U (DFT, Wannier functions, cRPA)
+- `notes/tutorial_vafqmc.md`, `notes/tutorial_nqs.md`, `notes/tutorial_dqmc.md`: the three methods, each with an example to reproduce (with PDFs)
+- `notes/tutorial_dwelle.md`: from the stiffness to T_c for d-wave pairing (effective model)
+- `notes/tutorial_schaleneffekt.md`, `notes/tutorial_steifigkeit.md`: shell effects; what the stiffness is, how to measure it, and when it is superfluid
+
+## References and software
+
+`notes/literatur.md` (annotated, with DOIs) and `notes/literatur.bib`. The calculations build on Quantum ESPRESSO,
+Wannier90, RESPACK, PseudoDojo, SmoQyDQMC, NetKet, JAX, ITensor and block2; please cite them if you use this work.
 
 ## Environment
 
@@ -61,3 +77,17 @@ and `Manifest.toml`.
 ## License
 
 MIT, see `LICENSE`.
+
+## Personal note
+
+About 38 years ago, as an exchange student in East Germany (GDR), I worked on LCAO band-structure calculations for the
+cuprates. Recently I wondered what had happened in the field since then, and started to look into the progress.
+
+In my opinion, powerful AIs are about to change this kind of research. Some groups keep their source code to themselves;
+that is now much less of an obstacle, and perhaps the habit will change, too :) The amount of code and the tests of
+published results in this repository, produced within weeks on consumer hardware, would have been impossible only a
+year ago, as far as I can tell. Some of the original papers used far more than 500 hours on professional GPUs.
+
+Of course, this repository does not solve the problem of $T_c$ in the cuprates, but I hope it can be of help to others
+who work together with AIs. For the same reason, the language of the tutorials should not be a problem: just have them
+translated into your preferred language, as you may be using an AI anyway.

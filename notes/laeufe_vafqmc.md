@@ -92,6 +92,8 @@ BCS-Zuständen ist E = ⟨H⟩ bei N0. „kan.“ = kanonischer Slater-Ansatz `-
 | `v3090x/run` | `ys16(_ev)`, `ys16r` | 16×8 Streifen Spinperiode 16 (gefüllt) | −0.73516(33), ρ 0.008/0.010 | gültig |
 | `v3090x/run` | `ys8(_ev)`, `ys8r`, `ysn_ev` | 16×8 Streifen Spinperiode 8 (halb gefüllt) | −0.74711(43) (Nambu −0.74687(32)), ρ −0.003/0.026 | bester 16×8-Zustand |
 | `v3090x/run` | `ysb(_ev)` | 16×8 Streifen P 8 + Paarung | −0.74668(42), Plateau ≈ 0.0002 | kein Paarungsgewinn |
+| `box_ysb` | `ysbr`, `ysnr` | 16×8 Streifen P 8 mit / ohne Paarung, lokal + transversal | −0.74734(39) / −0.74693(31), ρ 0.001/0.030 bzw. −0.003/0.026, ρ_T 0.0006/0.0292 bzw. −0.0011/0.0272 | gültig, 22.12. |
+| `box_ysb` | `xsbT`, `xsnT` | 12×12 Streifen P 12 mit / ohne Paarung, transversal, Twist (0, 0.13) | ρ_T −0.0011(5)/0.0046(8) bzw. −0.0039(7)/0.0057(5) | gültig, 22.12. |
 
 Startskripte jeweils im Verzeichnis (`job*.sh`, `next*.sh`, `run*.sh`), versioniert als Kopie in `code/runs/<Verzeichnis>/`; Hilfsskripte `code/can2nambu.py` (kan. → Nambu, `TWIST`-Umgebungsvariable)
 und `code/mu_twists.py` (μ0 je Twist).
