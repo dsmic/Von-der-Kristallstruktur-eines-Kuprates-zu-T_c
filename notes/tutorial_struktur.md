@@ -211,7 +211,7 @@ Vergleichsrechnungen in der Literatur benutzen genau diesen Wert. Es bleibt eine
 
 ## 9. Was die Unsicherheiten für $\rho$ und $T_c$ bedeuten
 
-Auf 12×6 (antiperiodisch in x, 30+30) haben wir die Steifigkeit mit veränderten Parametern gerechnet (NQS, Hg-Parameter, $\rho=0.124(4)$ bei $U=8$):
+Auf 12×6 (antiperiodisch in x, 30+30) haben wir die Steifigkeit mit veränderten Parametern gerechnet (NQS, Hg-Parameter, $\rho=0.124(4)$ bei $U=8$; ein zweiter, länger trainierter Lauf gab 0.121(3), der Wert in den anderen Texten):
 
 | Änderung | $\rho$ | relativ |
 |---|---|---|

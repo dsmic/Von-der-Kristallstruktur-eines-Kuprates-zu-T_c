@@ -95,6 +95,29 @@ def cholqr(R):
     return Q2, l1 + l2
 
 
+FIELD_NB = None   # neighbour lists of the field coupling K (--jfield): list over shells of (N, z) site indices, set by set_field_nb
+
+
+def set_field_nb(Lx, Ly, shells):
+    """Shells of the field coupling: 1: nearest neighbours, 2: + diagonal neighbours (periodic)."""
+    global FIELD_NB
+    x, y = np.arange(Lx * Ly) % Lx, np.arange(Lx * Ly) // Lx
+    D = [((1, 0), (-1, 0), (0, 1), (0, -1)), ((1, 1), (1, -1), (-1, 1), (-1, -1))][:shells]
+    FIELD_NB = [np.stack([(x + dx) % Lx + Lx * ((y + dy) % Ly) for dx, dy in d], 1) for d in D]
+
+
+def field_lw(params, x):
+    """log of the positive weight p(x) = exp(sum_m sum_l K[m, l] sum_<ij>_m x_li x_lj) of the Ising fields x (n, N): Psi = sum_x p(x) U(x)|phi>
+    (correlated fields; still one wave function, so everything stays variational). 0 without K."""
+    if "K" not in params: return 0.0
+    return sum(jnp.sum(params["K"][m] * 0.5 * jnp.sum(x * x[:, nb].sum(-1), -1)) for m, nb in enumerate(FIELD_NB))
+
+
+def field_flip(K, zk, i):
+    """Metropolis factor p(x')/p(x) for flipping site i of one layer zk (N,); K: (shells,) of this layer."""
+    return jnp.exp(-2.0 * zk[i] * sum(K[m] * jnp.sum(zk[jnp.asarray(nb)[i]]) for m, nb in enumerate(FIELD_NB)))
+
+
 def propagate(params, x):
     """x: (L, N) fields -> [(R_s, logabs_s, phase_s)] with U_s(x) phi0_s = R_s * C_s, log|det C_s| = logabs_s, phase(det C_s) = phase_s.
     Without QR: C = 1. With QR (VAFQMC_QR=1): R_s orthonormal columns; the Green's function R (L^+R)^-1 L^+ is unchanged."""
@@ -124,6 +147,7 @@ def propagate(params, x):
             Q, l0 = cholqr(R)
             (R, la), _ = lax.scan(body, (Q, l0), (grp(E[1:, si]), grp(a), grp(x)))
             out.append((R, la, 1.0))   # det C > 0: no phase
+    if "K" in params: R, la, ph = out[0]; out[0] = (R, la + field_lw(params, x), ph)
     return out
 
 

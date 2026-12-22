@@ -59,10 +59,24 @@ Deshalb gibt es im Projekt keine DQMC-Rechnung für die Kuprat-Parameter.
 
 ## 3. Der Kosterlitz–Thouless-Übergang
 
-In zwei Dimensionen verschwindet die Supraleitung nicht stetig. Die Steifigkeit springt am Übergang von einem festen Wert auf null, und dieser
-Wert ist universell:
+In einem Supraleiter haben alle Paare dieselbe Phase; man kann sie sich als Pfeil an jedem Ort vorstellen. In zwei Dimensionen zerstört Wärme diesen Gleichtakt durch **Wirbel**: Punkte, um die sich die Pfeile einmal ganz herumdrehen.
+
+![Phasenpfeile um einen einzelnen Wirbel und um ein Paar aus Wirbel und Gegenwirbel](fig/dqmc_wirbel.png){width=80%}
+
+*Pfeile: Phase der Paare. Je dunkler der Untergrund, desto mehr Energie steckt dort in der Verdrehung. Links ein einzelner Wirbel (blauer Punkt), rechts ein Wirbel und ein Gegenwirbel (offener Kreis).*
+
+Ob einzelne Wirbel vorkommen, entscheidet eine kurze Abschätzung auf einem Gitter der Länge $L$ (in Plätzen):
+
+- **Kosten:** Die Verdrehung reicht bis zum Rand, die Energie ist etwa $\pi\rho_s\ln L$.
+- **Gewinn:** Der Wirbel kann an $L^2$ Orten sitzen, das ist eine Entropie von $\ln L^2=2\ln L$. Sie zählt mit dem Gewicht $T$.
+- **Bilanz:** $F=(\pi\rho_s-2T)\,\ln L$.
+
+Solange $\pi\rho_s>2T$ ist, lohnt sich ein einzelner Wirbel nicht. Es gibt dann nur eng gebundene Paare aus Wirbel und Gegenwirbel, die sich von weitem aufheben, und der Gleichtakt bleibt erhalten. Fällt $\rho_s$ unter $2T/\pi$, lösen sich die Paare auf, und die Supraleitung ist
+weg. Die Steifigkeit läuft deshalb nicht sanft aus, sondern springt am Übergang von einem festen Wert auf null:
 
 $$\rho_s(T_c)=\frac{2}{\pi}\,T_c .$$
+
+Das ist der Übergang von Kosterlitz und Thouless. Der Wert $2/\pi$ hängt nicht vom Material ab. Einzusetzen ist die Steifigkeit bei $T_c$, die durch Wärme und Wirbelpaare schon kleiner ist als $\rho_s(0)$.
 
 Das Rezept folgt direkt daraus: $\rho_s(T)$ messen, die Gerade $2T/\pi$ einzeichnen, den Schnittpunkt ablesen. Auf endlichen Gittern ist der Sprung
 verschmiert, und der Schnittpunkt liegt etwas zu hoch. Er wandert mit wachsendem Gitter langsam (logarithmisch) nach unten.
@@ -131,9 +145,8 @@ zum gleichförmigen Schätzer.*
 Der transversale Schätzer sieht auf 8×8 nur etwa 70–75 % der Steifigkeit und nähert sich erst mit wachsendem Gitter. Der Grund ist die endliche
 Ausdehnung der Cooper-Paare: Ändert sich das Feld auf dieser Länge schon merklich, reagiert der Supraleiter schwächer.
 
-**Das ist mehr als eine technische Fußnote.** Das System ist hier sicher supraleitend, und trotzdem fehlt in der transversalen Antwort ein Teil. Wenn also
-unser VAFQMC-Zustand am Xu-Punkt transversal nur 24 % seiner Steifigkeit zeigt, heißt das nicht, dass nur 24 % superfluid sind
-([ergebnisse_xu_punkt.md](ergebnisse_xu_punkt.md)).
+**Das ist mehr als eine technische Fußnote.** Das System ist hier sicher supraleitend, und trotzdem fehlt in der transversalen Antwort ein Teil. Denselben
+Effekt sehen wir am Xu-Punkt, dort noch stärker ([tutorial_steifigkeit.md](tutorial_steifigkeit.md), Abschnitt 4).
 
 Für $T_c$ und $c$ verwenden wir den gleichförmigen Schätzer. Am Übergang auf $L\le12$ unterscheiden sich die Schnittpunkte um etwa 10 %. Das ist mehr als jeder
 statistische Fehler.
@@ -244,6 +257,7 @@ vergleichen. Dann braucht man $c$ gar nicht.
 | `code/tut_dqmc_runs.sh`, `tut_dqmc_compare.py` | Beispiel aus Abschnitt 4 |
 | `code/stage1_*`, `stage2*`, `stage3*` | Startskripte und Auswertungen der Produktion |
 | `code/kt_rg_qp.py`, `dwave_block_mc.py` | effektives d-Wellen-Modell |
+| `code/fig_wirbel.py` | Abbildung der Wirbel (Abschnitt 3) |
 | `code/fig_dqmc.py` | Abbildungen dieses Tutorials; die gezeichneten Zahlen liegen in `code/ref/` |
 
 Umgebung: `code/jl/Project.toml` und `Manifest.toml` (Julia). Ausführliches Protokoll aller Stufen: [literatur_und_plan.md](literatur_und_plan.md), Abschnitt 4.

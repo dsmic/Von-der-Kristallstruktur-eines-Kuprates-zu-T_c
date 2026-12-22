@@ -112,7 +112,7 @@ Man kann verlangen, dass ein Elektron bei jedem Umlauf eine Phase $\theta$ bekom
 Der Twist hat zwei ganz verschiedene Aufgaben:
 
 1. **Mitteln.** Ein kleines Gitter kennt nur wenige Wellenvektoren. Rechnet man mit mehreren Twists und mittelt, tastet man das Band feiner ab.
-2. **Messen.** Ein Twist drückt die Elektronen sanft in eine Richtung. Wie stark die Energie darauf antwortet, ist die Steifigkeit. Verteilt man die Phase gleichmäßig auf alle Bindungen, trägt jede $A=\theta/L$, das **Vektorpotential**.
+2. **Messen.** Ein Twist drückt die Elektronen sanft in eine Richtung. Wie stark die Energie darauf antwortet, ist die *lokale* Steifigkeit, das Drude-Gewicht. Auch ein Metall hat eines. Ob es von einem Supraleiter kommt, zeigt erst ein quer gewelltes Feld ([tutorial_steifigkeit.md](tutorial_steifigkeit.md)). Verteilt man die Phase gleichmäßig auf alle Bindungen, trägt jede $A=\theta/L$, das **Vektorpotential**.
 
 Weil es nur wenige Wellenvektoren gibt, füllt man die Zustände in Gruppen gleicher Energie, wie die Schalen eines Atoms. Ist die letzte Gruppe nur teilweise gefüllt (**offene Schale**), paaren die Elektronen dort schon bei der kleinsten Anziehung. Das sieht wie Supraleitung aus, ist aber keine:
 [tutorial_schaleneffekt.md](tutorial_schaleneffekt.md).
@@ -148,7 +148,7 @@ Bei 0.05 bleibt nur ein Zwanzigstel des Signals, und man braucht rund $1/0.05^2=
 ## 8. In welcher Reihenfolge lesen
 
 - **Eine halbe Stunde:** Kurzfassung und Abschnitt 1 in [weg_hg1201_tc.md](weg_hg1201_tc.md), dann dieser Text, dann der Rest des Gesamttexts.
-- **Ein Nachmittag:** dieser Text → [Struktur](tutorial_struktur.md) (Abschnitte 1–3 und 8) → [Steifigkeit](tutorial_steifigkeit.md) (1–4) → [Schaleneffekt](tutorial_schaleneffekt.md) (1–3) → [Xu-Punkt](ergebnisse_xu_punkt.md) → [DQMC](tutorial_dqmc.md) (1–3) →
+- **Ein Nachmittag:** dieser Text → [Struktur](tutorial_struktur.md) (Abschnitte 1–3 und 8) → [Steifigkeit](tutorial_steifigkeit.md) (1–4) → [Schaleneffekt](tutorial_schaleneffekt.md) (Einstieg, 1, 2 und 5) → [Xu-Punkt](ergebnisse_xu_punkt.md) → [DQMC](tutorial_dqmc.md) (1–3) →
   [d-Welle](tutorial_dwelle.md) → [Gesamttext](weg_hg1201_tc.md) (6–10).
 - **Selbst rechnen:** zuerst `python code/tut_steifigkeit.py` und `python code/kt_rg_qp.py --rho 0.046`. Danach das Beispiel 4×4 im [NQS-Tutorial](tutorial_nqs.md), dann [VAFQMC](tutorial_vafqmc.md), [DQMC](tutorial_dqmc.md) (4) und [Struktur](tutorial_struktur.md) (4).
 
@@ -182,6 +182,7 @@ Bei 0.05 bleibt nur ein Zwanzigstel des Signals, und man braucht rund $1/0.05^2=
 | **Mean-Field** | Näherung, in der jedes Elektron nur ein mittleres Feld der anderen spürt |
 | **MinSR** | Trainingsverfahren für NQS: jeder Schritt berücksichtigt, wie stark sich der *Zustand* ändert, nicht nur die Parameter |
 | **Nambu** | Schreibweise, die Elektronen und Löcher zusammenfasst; im Code: der Ansatz *mit* Paarung |
+| **normal, Normalzustand** | Zustand ohne Paarung, dasselbe wie „ungepaart“; Gegenstück: gepaart, BCS |
 | **NQS** | neuronaler Quantenzustand, eine Wellenfunktion als neuronales Netz |
 | **Paarplateau, ODLRO** | Paare an weit entfernten Orten wissen voneinander: Die Paarkorrelation $P_d$ fällt mit dem Abstand nicht auf null, sondern bleibt auf einem festen Wert |
 | **Roth-Punkt** | $U=4$, $t'=0$, Dotierung 1/6 auf 12×12, nach Roth et al. |

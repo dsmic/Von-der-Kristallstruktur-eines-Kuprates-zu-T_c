@@ -102,7 +102,7 @@ lange das Hüpfen wirkt und wie lange die Wechselwirkung.
 | 4 | −9.855 | −10.6265 | > 99.9 % |
 
 Mit gleich langen Schritten erreicht eine Schicht nur 10 % des Gewinns, mit zwei optimierten Zahlen fast alles. So leicht ist es nur auf diesem
-winzigen Cluster: Auf 12×12 bleiben 1.3 % Abstand zur besten bekannten Energie. Außerdem teilen sich unsere vier Schichten dort die
+winzigen Cluster: Auf 12×12 bleibt etwa 1 % Abstand zur besten bekannten Energie. Außerdem teilen sich unsere vier Schichten dort die
 meisten Parameter.
 
 ![Schema der VAFQMC-Wellenfunktion](fig/vafqmc_schema.png)
@@ -142,11 +142,25 @@ für den kanonischen Ansatz fast immer positiv ($\langle s\rangle \approx 0.5$�
 $\langle s\rangle$ auf 0.04–0.08. Der statistische Fehler wächst wie $1/\langle s\rangle$, die Kosten wie $1/\langle s\rangle^2$.
 Das ist die wichtigste praktische Grenze (Abschnitt 8).
 
+**Bei gepaarten Zuständen steckt noch etwas anderes in dieser Zahl.** Ein BCS-Zustand mischt verschiedene Teilchenzahlen, und wir behalten nur den Anteil mit der richtigen (Abschnitt 4). Das ausgegebene $\langle s\rangle$ ist deshalb ein Produkt. Gemessen am homogenen
+gepaarten Zustand auf 12×12, bei einem Twist:
+
+| Anteil | Wert | kostet das etwas? |
+|---|---|---|
+| Gewicht der richtigen Teilchenzahl | 0.454(3) | kaum: Ein gemeinsamer Faktor kürzt sich heraus. Weil die Gewichte streuen, zählt eine Stichprobe nur wie 0.75 |
+| echtes Vorzeichen | 0.151(9) | ja: Hier löschen sich Beiträge aus |
+| Produkt $\langle s\rangle$ | 0.068(4) | |
+
+Die Kosten sind also nicht $1/0.068^2$, sondern etwa $1/(0.151^2\cdot0.75)\approx60$. Das ist rund neunmal so viel wie beim kurz trainierten ungepaarten Zustand (0.39) und passt zum gemessenen Verhältnis der Fehlerbalken. Das Programm gibt beide Anteile aus (Zeile `parts of <s>`).
+
+**Schuld ist nicht die Paarung, sondern das Training.** Trainiert man den ungepaarten Zustand genauso lange wie den gepaarten, hat er am selben Twist ein Vorzeichen von 0.16, praktisch dasselbe wie der gepaarte (0.151(9)). Die Optimierung senkt die Energie und nimmt dafür ein
+schlechteres Vorzeichen in Kauf. Dagegen lässt sich etwas tun, zum Beispiel mit einem Strafterm im Training (`--sign_target`).
+
 ### 2.7 Einordnung
 
 | | Stärken | Grenzen |
 |---|---|---|
-| **VAFQMC** | wenige, physikalische Parameter; Ansätze mit/ohne Paarung bzw. Streifen direkt vergleichbar; echte Erwartungswerte; schnell | kurze Projektion begrenzt die Genauigkeit (12×12, $U=8$: kanonisch 1.3 % über Rendes Pfaffian-NQS); Vorzeichen bei Paarung |
+| **VAFQMC** | wenige, physikalische Parameter; Ansätze mit/ohne Paarung bzw. Streifen direkt vergleichbar; echte Erwartungswerte; schnell | kurze Projektion begrenzt die Genauigkeit (12×12, $U=8$: ungepaart 1.1 % über der besten bekannten Energie); Vorzeichen bei Paarung |
 | NQS ([tutorial_nqs.md](tutorial_nqs.md)) | sehr flexibel, kein Vorzeichenproblem; mit großem Aufwand beste Energien (Rende et al.) | Paarstruktur im Ansatz, teuer, Training heikel; *unser* NQS liegt ab 8×6 bei $U=8$ über VAFQMC |
 | DQMC | exakt bei endlicher $T$ | Vorzeichenproblem: bei Dotierung nur hohe $T$ |
 | DMRG | quasi-exakt auf schmalen Zylindern | Breite ≤ 6–8, Zylinder statt Torus |
@@ -171,7 +185,7 @@ Das ist die wichtigste praktische Grenze (Abschnitt 8).
 
 | Ansatz | Start-/Mean-Field-Zustand | wann | Vorzeichen |
 |---|---|---|---|
-| **kanonisch** (`--mf`) | Slater-Determinante, feste Teilchenzahl | Normalzustand, Referenz, große Cluster | gut |
+| **kanonisch** (`--mf`) | Slater-Determinante, feste Teilchenzahl | ungepaarter Zustand, Referenz, große Cluster | gut |
 | **Nambu/BCS** (`--nambu --nproj`) | BCS-Zustand mit d-Wellen-Paarung, Projektion auf $N_0$ | Paarung testen | schlecht bei $U=8$ |
 | **Streifen** (`--stripe P`, kanonisch oder Nambu) | Spaltenprofile für Spin- und Ladungsdichte, Periode $P$ | Konkurrenz Streifen/Paarung | gut (ohne Paarung) bis mäßig |
 
@@ -232,17 +246,20 @@ pro Spin ist geschlossen (Lücke 0.20), gut für den kanonischen Start.
 
 ```
 export JAX_PLATFORMS=cuda
-H="12 12 63 63 8.0 --ndev 1 --tp -0.2 --af 0.05 --af0 0.0 --f32 --chains 512 --chunk 64 --nsub 4 --sr_eps 0.01 --kl 0.01
-   --maxstep 1 --mf 4 --tau 0.5 --burn 200 --every 10 --phi_gap 0.03"
+H="12 12 63 63 8.0 --ndev 1 --tp -0.2 --af 0.05 --af0 0.0 --f32 --mf 4 --tau 0.5
+   --chains 512 --chunk 64 --nsub 4 --burn 200 --every 10
+   --sr_eps 0.01 --kl 0.01 --maxstep 1 --phi_gap 0.03"
 python vafqmc_par.py $H --lr 0.3 --decay 150 --kl_decay --iters 300 --navg 50 --neval 0 xc
-python vafqmc_par.py $H --init xc.pkl --iters 0 --neval 120 --pair xc_ev        # Auswertung: E/N = -0.7345(8)
+python vafqmc_par.py $H --init xc.pkl --iters 0 --neval 120 --pair xc_ev
+# Auswertung: E/N = -0.7345(8)
 ```
 
-**Schritt 2: in den Nambu-Ansatz umrechnen**, am Trainings-Twist, mit kleinem Startwert der Paarung (BCS) bzw. ohne (normal):
+**Schritt 2: in den Nambu-Ansatz umrechnen**, am Trainings-Twist, mit kleinem Startwert der Paarung (BCS) bzw. ohne:
 
 ```
-TWIST=0.222,0.062 python can2nambu.py xc.pkl xc2n_b.pkl 12 12 126 0.02     # BCS-Start, mu0 so dass <N> = 126
-TWIST=0.222,0.062 python can2nambu.py xc.pkl xc2n_n.pkl 12 12 126 0.0      # Normalzustand, mu0 in der Lücke
+export TWIST=0.222,0.062
+python can2nambu.py xc.pkl xc2n_b.pkl 12 12 126 0.02     # BCS-Start, <N> = 126
+python can2nambu.py xc.pkl xc2n_n.pkl 12 12 126 0.0      # ungepaart, mu0 in der Lücke
 ```
 
 Die Umrechnung reproduziert den kanonischen Zustand exakt (lokale Energie gleich bis 10⁻¹¹ pro Konfiguration), solange die Orbitale
@@ -251,24 +268,29 @@ aufbau-artig sind (Abschnitt 8).
 **Schritt 3: projiziertes BCS trainieren** (kleine Schritte; die Paarung ist frei):
 
 ```
-C="12 12 63 63 8.0 --ndev 1 --tp -0.2 --nambu --mf 4 --tau 0.5 --nproj 16 --n0 126 --f32 --chains 512 --nsub 4 --burn 200 --every 10"
-python vafqmc_par.py $C --init xc2n_b.pkl --tsx 0.222 --tsy 0.062 --mu_center 0.1 --chunk 16 --sr_eps 0.01 --kl 0.01 \
-       --maxstep 0.05 --phi_gap 0.0 --lr 0.1 --decay 150 --navg 30 --iters 150 --neval 0 xb
+C="12 12 63 63 8.0 --ndev 1 --tp -0.2 --nambu --mf 4 --tau 0.5 --nproj 16 --n0 126
+   --f32 --chains 512 --chunk 16 --nsub 4 --burn 200 --every 10"
+python vafqmc_par.py $C --init xc2n_b.pkl --tsx 0.222 --tsy 0.062 --mu_center 0.1 \
+       --sr_eps 0.01 --kl 0.01 --maxstep 0.05 --phi_gap 0.0 \
+       --lr 0.1 --decay 150 --navg 30 --iters 150 --neval 0 xb
 ```
 
 **Schritt 4: an mehreren Twists auswerten**, gepaart und ungepaart:
 
 ```
-python vafqmc_par.py $C --init xb.pkl  --tsx $sx --tsy $sy --mu_center 0.1 --iters 0 --neval 160 --pair --burn 100 xb_$sx_$sy
-python vafqmc_par.py $C --init xc2n_n.pkl --set alpha0:3=$mu --tsx $sx --tsy $sy --iters 0 --neval 120 --pair --burn 100 xn_$sx_$sy
+python vafqmc_par.py $C --init xb.pkl --tsx $sx --tsy $sy --mu_center 0.1 \
+       --iters 0 --neval 160 --pair --burn 100 xb_${sx}_${sy}
+python vafqmc_par.py $C --init xc2n_n.pkl --set alpha0:3=$mu --tsx $sx --tsy $sy \
+       --iters 0 --neval 120 --pair --burn 100 xn_${sx}_${sy}
 ```
 
-($\mu_0$ des Normalzustands für jeden Twist aus `mu_twists.py`; die Twists aus dem irreduziblen Bereich, Abschnitt 6.)
+($\mu_0$ des ungepaarten Zustands für jeden Twist aus `mu_twists.py`; die Twists aus dem irreduziblen Bereich, Abschnitt 6.)
 
 **Schritt 5: Steifigkeiten** an denselben Twists: `--rho_a` (lokal, x und y), `--rho_a --rho_q 1 --rho_q_only` (transversal).
 
-**Für einen fairen Energievergleich** müssen beide Zustände gleich lange trainiert sein. In diesem Ablauf ist nur der gepaarte nachtrainiert; seine tiefere Energie beweist deshalb noch keinen Gewinn durch Paarung. Für
-Paarplateau und Steifigkeiten spielt das keine große Rolle.
+**Für einen fairen Energievergleich** müssen beide Zustände gleich lange trainiert sein. In diesem Ablauf ist nur der gepaarte nachtrainiert, und der Gewinn durch
+Paarung sieht mit 0.006 zu groß aus. Mit denselben 150 Schritten für den ungepaarten Zustand (Schritt 1 mit `--init xc.pkl` und den Trainingsoptionen aus Schritt 3) bleiben 0.0041(6). Das mittlere Vorzeichen des ungepaarten Zustands sinkt durch das
+Training von 0.39 auf 0.18: Eine bessere Energie kostet hier Vorzeichen.
 
 **Genauigkeit:** Mit `--f32` oder `--nambu` stabilisiert das Programm die Rechnung von selbst (`VAFQMC_QR=2`). Schaltet man das ab, werden gepaarte Zustände in einfacher Genauigkeit unbemerkt falsch, im Test um 1 % in der Energie.
 
@@ -323,7 +345,7 @@ Alle diese Fehler sind uns tatsächlich passiert.
 | projizierte Energie viel zu hoch (12×12: $E/N=-0.49$ statt $-0.73$) | Aliasing: $N_q$ zu klein, die Zentrierung rastet auf $N_0\pm2N_q$ ein | $N_q=16$ bei $U=8$; Warnung im Burn-in beachten |
 | $\langle s\rangle\to0$ im projizierten Training | Propagator-$\mu$ driftet frei (Eichrichtung) | `--mu_center 0.1` |
 | $\langle s\rangle\approx0.01$ in Auswertungen an anderen Twists | Zentrierung nur am Trainings-Twist | `--mu_center` auch in der Auswertung (wirkt im Burn-in) |
-| gepaarter Zustand mit $\langle s\rangle\approx0.03$–0.08 | echtes Vorzeichenproblem der Paarung bei $U=8$ (nicht das Umgewichten: projiziertes Sampling `--psample` hilft kaum) | mehr Messungen; gepaarte Größen sparsam einsetzen |
+| gepaarter Zustand mit $\langle s\rangle\approx0.03$–0.08 | etwa zur Hälfte das Gewicht der richtigen Teilchenzahl (harmlos), der Rest ein echtes Vorzeichen von rund 0.15 (Abschnitt 2.6). Projiziertes Sampling (`--psample`) entfernt nur den harmlosen Teil und ist viel teurer | mehr Messungen; gepaarte Größen sparsam einsetzen |
 | umgerechneter Streifenzustand hat andere Energie | kanonischer Zustand am Twist mit adiabatisch verfolgten Orbitalen, Nambu nimmt aufbau-artige | beide Varianten im Nambu-Pfad trainieren |
 | Auswertung bricht sofort ab | `--corr` gibt es im Nambu-Pfad nicht | weglassen |
 | „SC-Signal“ auf offener Schale | Schaleneffekt | Schalen-Tutorial |
@@ -336,46 +358,21 @@ Watcher `code/vast/watch_v.sh`, Selbstzerstörung nach 20 min Leerlauf ([betrieb
 
 ## 9. Lehrbeispiel: der Xu-Punkt
 
-$U=8$, $t'=-0.2$, Dotierung 1/8. Xu et al. (Science 2024) finden dort mit Paarfeld, Twist-Mittelung und doppelter Extrapolation
-$\Delta_d = 0.017(3)$, entsprechend einem Plateau $4\Delta_d^2\approx0.0012$, und Supraleitung zusammen mit teilgefüllten Streifen.
+$U=8$, $t'=-0.2$, Dotierung 1/8. Xu et al. (Science 2024) finden dort Supraleitung zusammen mit teilgefüllten Streifen, mit $\Delta_d = 0.017(3)$; das entspricht einem Paarplateau von $4\Delta_d^2\approx0.0012$. Alle Tabellen und Abbildungen stehen in
+[ergebnisse_xu_punkt.md](ergebnisse_xu_punkt.md). Hier geht es darum, was jede Messgröße an diesem Beispiel leistet (12×12):
 
-| Zustand | 12×12 $E/N$ | $P_d^\mathrm{vert}$-Plateau | 16×8 $E/N$ | $P_d^\mathrm{vert}$-Plateau |
-|---|---|---|---|---|
-| homogen normal (Twist-Mittel) | −0.7359 | 0.00005 | −0.7343 | 0.00013 |
-| homogen BCS (Twist-Mittel) | −0.7425 | 0.0031 | −0.7368 | 0.0012 |
-| Streifen ohne Paarung | −0.7405 (Twist (0,0.13)) | ~0.0006 | **−0.7469** (APBC-y) | ~0.0001 |
-| Streifen plus Paarung | −0.7416 (Twist (0,0.13)) | **~0.0013** | −0.7467 | ~0.0002 |
+| Messgröße | homogen, ungepaart → gepaart | Streifen, ungepaart → gepaart | was man daran lernt |
+|---|---|---|---|
+| Energie pro Platz | −0.7375(4) → −0.7416(4) | −0.7408(3) → −0.7416(3) | Unterschiede von 0.001 entscheiden; nur bei gleich langem Training und gleichen Twists vergleichbar |
+| Paarplateau | 0.00005 → 0.0031 | 0.0006 → 0.0013 | trennt homogen klar; beim Streifen ist schon ohne Paarung etwas da |
+| lokale Steifigkeit | 0.067 → 0.061 | 0.017 → 0.021 | misst Streifen, nicht Paarung |
+| transversale Antwort | −0.003 → +0.015 | Änderung höchstens 0.003 | trennt Metall und Supraleiter, wo die lokale Steifigkeit es nicht kann |
 
-Lokale Steifigkeit am jeweils selben Basispunkt (x quer, y entlang der Streifen):
+Drei Regeln, die sich daran gezeigt haben:
 
-| Zustand | 12×12 $\rho_x$ / $\rho_y$ | 16×8 $\rho_x$ / $\rho_y$ |
-|---|---|---|
-| homogen normal (Basispunkt wie Streifen) | 0.072 / 0.072 | 0.070 / 0.069 |
-| homogen normal (Twist-Mittel, 4 Twists) | 0.067 / 0.067 | 0.069 / 0.072 |
-| homogen BCS (Twist-Mittel, 10 Twists) | 0.061 / 0.060 | 0.065 / 0.063 |
-| Streifen ohne Paarung | 0.013 / 0.021 | −0.003 / 0.026 (halbgefüllt) |
-| Streifen plus Paarung | 0.018 / 0.024 | 0.001 / 0.030 |
-
-Transversale Antwort $\rho_T$ bei $q=2\pi/12$ (12×12, Mittel über 10 Twists; der superfluide Anteil):
-
-| Zustand | $\rho_{T,x}$ | $\rho_{T,y}$ |
-|---|---|---|
-| homogen BCS | **+0.0153(20)** | **+0.0139(23)** |
-| homogen normal | −0.0033(9) | −0.0031(7) |
-| freies Gas | −0.006 | −0.003 |
-
-Was man daraus lernt:
-
-1. Auf 16×8 gewinnt ein halbgefüllter Streifen ohne Paarung klar; auf 12×12 liegen homogene Paarung und Streifen plus Paarung
-   innerhalb ~0.001 pro Platz gleichauf. Das Plateau von Streifen plus Paarung auf 12×12 entspricht $\Delta_d\approx0.018$, nahe an
-   Xus Wert, aus einem einzigen Twist.
-2. Die lokale Steifigkeit hängt kaum an der Paarung (gepaart ≈ ungepaart), aber stark an den Streifen: Sie fällt von ~0.07 auf
-   0.01–0.025. Paarung auf dem Streifen hebt sie wieder etwas an (Josephson-Kopplung zwischen den Streifen).
-3. Die transversale Antwort trennt, was die lokale Steifigkeit nicht trennt: Der ungepaarte Zustand reagiert wie das freie Gas
-   (Metall): schwach und mit negativem Vorzeichen, das ist gewöhnlicher Bahnmagnetismus und verschwindet bei langen Wellen. Der gepaarte hat an allen 10 Twists eine positive Meißner-Antwort, +0.0146(18). Das ist superfluides Gewicht, das an
-   der Paarung hängt, etwa 25 % der lokalen Steifigkeit; ein Teil des Abstands ist die Dämpfung bei $q=2\pi/12$.
-4. Für die Kette heißt das: Ob die Steifigkeit 0.07 oder 0.02 ist, entscheidet die Streifenkonkurrenz, nicht die Paarungsstärke.
-   Das Experiment (Hg1201 unterdotiert: $J\approx0.036\,t$; optimal $0.046\,t$) liegt dazwischen.
+1. **Immer den ungepaarten Zustand auf demselben Gitter danebenlegen.** Weder ein Plateau noch eine positive transversale Antwort sagt für sich allein etwas.
+2. **Über Twists mitteln.** Die Energie schwankt von Twist zu Twist um 0.002, die transversale Antwort um 0.007.
+3. **Mehr als ein Gitter rechnen.** Auf 16×8 gewinnt ein halb gefüllter, ungepaarter Streifen, auf 12×12 passt er nicht hinein.
 
 ---
 
@@ -385,8 +382,8 @@ Was man daraus lernt:
   Größenordnung, die das Experiment verlangt.
 - **Transversal auf den Streifen (22.12., je ein Twist):** Paarung ändert $\rho_T$ um höchstens ~0.003, also kein klarer Meißner-Anteil.
   Entlang der Streifen ist $\rho_T$ schon ohne Paarung positiv; dort zählt nur der Vergleich mit dem ungepaarten Zustand.
-- **Offen:** Streifen plus Paarung bei weiteren Twists; ein zweites $q$ bzw. eine größere Zelle gegen die $q$-Dämpfung; Hg-Parameter ($t''=0.18$, $p\approx0.16$), wo Streifen
-  schwächer sein sollten; Größenabhängigkeit (16×16 mit kanonischem Normalzustand und Streifen, sign-günstig).
+- **Offen:** der gepaarte Streifen bei weiteren Twists; ein zweites $q$ bzw. eine größere Zelle gegen die $q$-Dämpfung; Hg-Parameter ($t''=0.18$, $p\approx0.16$), wo Streifen
+  schwächer sein sollten; Größenabhängigkeit (16×16 mit ungepaarten homogenen und Streifenzuständen, die kaum ein Vorzeichenproblem haben).
 
 ---
 

@@ -32,6 +32,7 @@ from jax import lax
 from jax.sharding import Mesh, NamedSharding, PartitionSpec as P
 from jax.flatten_util import ravel_pytree
 jax.config.update("jax_enable_x64", True)
+import vafqmc
 from vafqmc import hopping, init_params, make_funcs, stats
 from vafqmc_ising import make_sweep
 
@@ -97,6 +98,8 @@ def main():
     g.add_argument("--nsub_max", type=int, default=0, help=">nsub: adapt batches per iteration to the sign, nsub_it = nsub (s_1/s_prev)^2 up to nsub_max")
     g.add_argument("--sweeps", type=int, default=1, help="sweeps between batches")
     g.add_argument("--burn", type=int, default=100, help="burn-in sweeps at the start (before training or evaluation)")
+    g.add_argument("--jfield", type=int, default=0, help="--mf: positive weight exp(K sum_<ij> x_i x_j) of the Ising fields, K per layer (new parameters K:0..): 1: nearest neighbours, "
+                   "2: + diagonal; correlated fields, may raise <s> at equal energy; taken from --init if the file has K (not with --psample)")
     g.add_argument("--seed", type=int, default=0, help="random seed (fields, init noise, --phibreak)")
     g.add_argument("--f32", action="store_true", help="propagation/sweep/E_L in float32 (parameters, gradient, optimiser float64)")
 
@@ -182,10 +185,17 @@ def main():
         if a.init:
             params = jax.tree_util.tree_map(jnp.array, pickle.load(open(a.init, "rb")))
         a.L = a.mf
+    if a.jfield or "K" in params:
+        assert a.mf and not a.psample, "--jfield needs --mf and does not work with --psample"
+        k0 = np.zeros((max(a.jfield, np.shape(params.get("K", np.zeros((0, a.L))))[0]), a.L))
+        if "K" in params: k0[:params["K"].shape[0]] = params["K"]
+        params["K"] = jnp.asarray(k0); vafqmc.set_field_nb(a.Lx, a.Ly, k0.shape[0]); B0_ = Bld
+        def Bld(th): return dict(B0_(th), K=th["K"])
+        Bld.__dict__.update(B0_.__dict__); print(f"field coupling K: {k0.shape[0]} shell(s), start {k0.round(3).tolist()}", flush=True)
     if a.set:   # e.g. alpha0:4=0.1
         for item in a.set.split(","):
             kk, val = item.split("="); key, _, idx = kk.partition(":")
-            v = np.array(params[key], dtype=float); v[int(idx)] = float(val) if idx else float(val); params[key] = jnp.asarray(v)
+            v = np.array(params[key], dtype=float); v.reshape(-1)[int(idx) if idx else ...] = float(val); params[key] = jnp.asarray(v)   # flat index (K: shell * layers + layer)
         print("set:", a.set, flush=True)
     flat0, unrav = ravel_pytree(params); npar = flat0.size
     pdiag = getattr(Bld, "phi_diag", None) if a.mf else None
@@ -202,7 +212,7 @@ def main():
                 if k_ in mk: mk[k_][...] = 0.0
         for item in [t for t in a.freeze.split(",") if t]:
             key, _, idx = item.partition(":")
-            if idx: mk[key][int(idx)] = 0.0
+            if idx: mk[key].reshape(-1)[int(idx)] = 0.0
             else: mk[key][...] = 0.0
         fmask = ravel_pytree({k_: jnp.asarray(v_) for k_, v_ in mk.items()})[0]
         print(f"frozen entries: {int(np.sum(np.asarray(fmask) == 0))} ({a.freeze or 'phi'})", flush=True)
@@ -370,6 +380,7 @@ def main():
             pf = ravel_pytree(params)[0]; pavg = pf if it == a.iters - a.navg + 1 else pavg + pf
         if it % a.every == 0 or it == 1:
             Em, err, s = stats(np.concatenate(els), np.concatenate(sgs), nblk=16)
+            if a.nproj: ninfo = f"s_proj={s / np.abs(np.concatenate(sgs)).mean():.3f} " + ninfo   # sign of the projected ensemble (without the mean weight of the sector N0)
             hist.append((it, Em, err, s, float(acc), nrm))
             print(f"it {it}: E={Em:.5f} +- {err:.5f}  E/N={Em/N:.5f}  <s>={s:.3f}  acc={float(acc):.2f}  |step|={nrm:.3g} |g|={float(jnp.linalg.norm(g)):.3g} kl={kl:.2e} "
                   f"{'nsub=' + str(nsub_it) + ' ' if a.nsub_max > a.nsub else ''}{ninfo}({time.time()-t0:.0f}s)", flush=True)
@@ -488,6 +499,9 @@ def main():
         if a.nproj:
             res.update(E_H=E, N=a.n0, projected=a.nproj)
             print(f"number-projected: <H> at N = {a.n0} = {E:.5f} +- {err:.5f} (average reweighting sign {s:.3f})", flush=True)
+            r_ = np.abs(sg); sp_ = float(np.mean(np.real(sg)) / r_.mean()); ne_ = float(r_.mean() ** 2 / np.mean(r_ ** 2)); res.update(rw_mean=float(r_.mean()), sign_proj=sp_, neff=ne_)
+            print(f"parts of <s> = {s:.3f}: sign of the projected ensemble {sp_:.3f} (cancellation) x mean weight |w_proj|/|w| {r_.mean():.3f} (weight in the sector N0, no cancellation); "
+                  f"n_eff/n from the spread of the weights {ne_:.2f}", flush=True)
         elif a.nambu:
             nl = np.stack(nls).T.reshape(-1); Nm, dN, _ = stats(nl, sg, nblk=32)
             res.update(Omega=E, N=Nm, dN=dN, E_H=E + a.mu * Nm)

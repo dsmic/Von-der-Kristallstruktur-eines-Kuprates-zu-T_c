@@ -6,6 +6,21 @@ Begriffe und Abkürzungen erklärt [grundbegriffe.md](grundbegriffe.md).
 
 ---
 
+## Worum es geht
+
+Aus der Chemie kennt man es: Edelgase reagieren kaum, weil ihre äußere Elektronenschale voll ist. Ein Atom mit angebrochener Schale dagegen geht leicht Bindungen ein.
+
+Auf einem kleinen Gitter ist es genauso. Die Elektronen füllen die erlaubten Energieniveaus von unten auf, und viele Niveaus liegen in Gruppen genau gleich hoch:
+
+- **Ist die letzte Gruppe voll** (geschlossene Schale), kostet jede Änderung Energie. Der Zustand ist stabil.
+- **Ist sie nur teilweise besetzt** (offene Schale), können sich die Elektronen dort ohne Kosten umordnen. Dann genügt die kleinste Anziehung, und sie bilden Paare.
+
+Das sieht aus wie Supraleitung, ist aber eine Eigenheit des kleinen Gitters. In einem echten Kristall liegen die Niveaus so dicht, dass es keine Schalen gibt. Wer Supraleitung auf kleinen Gittern sucht, muss deshalb zuerst nachsehen, ob die Schale geschlossen ist.
+
+**Zum Lesen:** Wer nur das Wichtigste braucht, liest die Abschnitte 1, 2 und 5. Die Abschnitte 3, 4 und 6 begründen es mit Formeln und sind für Fortgeschrittene.
+
+---
+
 ## 1. Schalen: diskrete k-Punkte an der Fermi-Fläche
 
 Auf einem $L\times L$-Torus sind die erlaubten Impulse diskret:
@@ -55,7 +70,7 @@ Der Rest der Analyse hängt davon ab, dass man die Schalenstruktur *vorher* kenn
 
 ---
 
-## 3. Warum offene Schalen Paarung unterstützen
+## 3. Warum offene Schalen Paarung unterstützen (für Fortgeschrittene)
 
 ### 3.1 Das BCS-Argument
 
@@ -103,7 +118,7 @@ Langreichweitiges $P_d$, ein „d-Wellen-$p(k)$“ und positives $\rho_T$: Auf e
 
 ---
 
-## 4. Geschlossene Schalen verhindern echte Supraleitung nicht
+## 4. Geschlossene Schalen verhindern echte Supraleitung nicht (für Fortgeschrittene)
 
 Daraus könnte man schließen, man habe das Problem nur verschoben: Die geschlossene Schale unterdrücke dann eben Supraleitung künstlich. Das stimmt nicht. Es gibt drei Gründe.
 
@@ -123,18 +138,9 @@ Daraus könnte man schließen, man habe das Problem nur verschoben: Die geschlos
 4. **Den trainierten Paarparameter ansehen:** Schrumpft $\Delta_0$ auf die Größe der Niveauabstände an der Fermi-Fläche, ist das ein Warnsignal. Auf einer offenen Schale ist es die Signatur des Schaleneffekts, auf einer geschlossenen heißt es „keine Paarung“.
 5. **Alternative:** Twist-Mittelung über viele Randbedingungen verschmiert die Schalen. Sie ist teurer, liefert aber direkt eine Näherung an das Kontinuum.
 
-**Stand für Roths Parameter** ($U = 4$, $t' = 0$, Dotierung $\approx 1/6$): Auf der geschlossenen Schale 12×12 APBC-x 58+58 ist der kanonische Normalzustand ein Metall ($\rho_T/D$ wie im freien Gas). Startet man vom kanonischen Optimum mit kleinem $\Delta_0$ und gibt alle Paarparameter frei, wird die Paarung abgebaut statt verstärkt: $\Delta_0$ geht von 0.020 auf 0.008 zurück (Mittel der letzten 30 von 150 Iterationen), das Propagator-$\Delta$ bleibt bei $-0.011$. Die Endauswertung (81 920 Samples) zeigt:
-
-| Zustand | $E/N$ | $P_d(0,6)$ | $P_d(6,0)$ |
-|---|---|---|---|
-| kanonisch (ohne Paarung) | $-1.09476(17)$ / $-1.09488(19)$ | $1.3\cdot10^{-3}$ | $2\cdot10^{-5}$ |
-| projizierte BCS, Paarung frei | $-1.09519(30)$ | $2.1\cdot10^{-3}$ | $0.9\cdot10^{-3}$ |
-
-Die Energie unterscheidet sich nur um 0.0004 pro Platz ($\approx 1.3\sigma$), also nicht signifikant. Die leichte Erhöhung von $P_d$ entspricht ungefähr $\Phi^2$ der kleinen verbleibenden Paaramplitude ($\Phi \approx 0.03$ bei $\Delta_0 = 0.008$, siehe Tabelle in 3.2). Es gibt also keine Instabilität gegen Paarung. Die Restpaarung ist energetisch neutral, eine flache Richtung des Variationsproblems. Der Vergleichslauf mit eingefrorener Paarung im selben Ansatz gibt $-1.0940(2)$ und $-1.0943(2)$, also keinen klaren Gewinn durch Paarung. Ein Start mit großem $\Delta_0 = 0.2$ blieb bei $-0.97$ hängen und wurde verworfen.
-
 ---
 
-## 6. Wie groß wäre ein echtes Signal, und wie geht man zum Limes?
+## 6. Wie groß wäre ein echtes Signal, und wie geht man zum Limes? (für Fortgeschrittene)
 
 Als Maßstab dient die bisher sauberste 2D-Rechnung, Xu et al. (Science 2024, arXiv:2303.08376): U = 8, $t' = -0.2$, Lochdotierung 1/8, Paarfeld plus Twist-Mittelung plus doppelte Extrapolation. Sie finden $\Delta_d = 0.017(3)$. Ihr Paaroperator $\Delta_{ij} = (c_{i\uparrow}c_{j\downarrow} - c_{i\downarrow}c_{j\uparrow})/\sqrt2$ ist unser $b_{ij}$. Mit $D_i = \tfrac12\sum_\delta s_\delta b_{i,i+\delta}$ (vier Nachbarn) folgt $\langle D\rangle = 2\Delta_d$ und damit ein Plateau
 
@@ -162,6 +168,20 @@ Daraus ergibt sich ein praktikables Rezept:
 * **Twist-Mittelung mit 10–20 Twists** auf zwei bis drei Größen (16, 20, 24), mit dem kanonischen Normalzustand und dem projizierten BCS-Zustand auf denselben Twists.
 * **Extrapolation** des Plateau-Mittels mit einem abfallenden, oszillierenden Untergrund. Das Kriterium ist ein Achsenabschnitt, der signifikant über null liegt, verglichen mit $4\Delta_d^2 \sim 10^{-3}$.
 
-**Was daraus wurde:** Genau dieses Rezept haben wir danach am Xu-Punkt angewandt, mit Erfolg ([ergebnisse_xu_punkt.md](ergebnisse_xu_punkt.md)).
+**Was daraus wurde:** Die ersten beiden Schritte haben wir danach am Xu-Punkt angewandt: Normalanteil abgezogen, über 10 Twists gemittelt, auf 12×12 und 16×8 ([ergebnisse_xu_punkt.md](ergebnisse_xu_punkt.md)). Das trennt gepaart und ungepaart deutlich. Die Hochrechnung über
+mehrere Größen fehlt noch, ein Nachweis für das unendliche System ist es also nicht.
 
 Für unseren Hg-Befund heißt das: Die bisherigen $P_d$-Messungen (12×6 bis 16×16, meist kanonisch) können ein Kondensat der Stärke $\Delta_d \approx 0.017$ weder nachweisen noch ausschließen. Der kanonische Ansatz enthält zudem keine Paarung im Startzustand; ein Kondensat müsste vollständig aus dem Propagator entstehen. Ein Widerspruch zu Xu et al. besteht deshalb nicht.
+
+---
+
+## 7. Anwendung: Roths Parameter
+
+Gerechnet haben wir das für die Parameter von Roth et al. ($U = 4$, $t' = 0$, Dotierung $\approx 1/6$). Auf der geschlossenen Schale 12×12 APBC-x 58+58 ist der kanonische Normalzustand ein Metall ($\rho_T/D$ wie im freien Gas). Startet man vom kanonischen Optimum mit kleinem $\Delta_0$ und gibt alle Paarparameter frei, wird die Paarung abgebaut statt verstärkt: $\Delta_0$ geht von 0.020 auf 0.008 zurück (Mittel der letzten 30 von 150 Iterationen), das Propagator-$\Delta$ bleibt bei $-0.011$. Die Endauswertung (81 920 Samples) zeigt:
+
+| Zustand | $E/N$ | $P_d(0,6)$ | $P_d(6,0)$ |
+|---|---|---|---|
+| kanonisch (ohne Paarung) | $-1.09476(17)$ / $-1.09488(19)$ | $1.3\cdot10^{-3}$ | $2\cdot10^{-5}$ |
+| projizierte BCS, Paarung frei | $-1.09519(30)$ | $2.1\cdot10^{-3}$ | $0.9\cdot10^{-3}$ |
+
+Die Energie unterscheidet sich nur um 0.0004 pro Platz ($\approx 1.3\sigma$), also nicht signifikant. Die leichte Erhöhung von $P_d$ entspricht ungefähr $\Phi^2$ der kleinen verbleibenden Paaramplitude ($\Phi \approx 0.03$ bei $\Delta_0 = 0.008$, siehe Tabelle in 3.2). Es gibt also keine Instabilität gegen Paarung. Die Restpaarung ist energetisch neutral, eine flache Richtung des Variationsproblems. Der Vergleichslauf mit eingefrorener Paarung im selben Ansatz gibt $-1.0940(2)$ und $-1.0943(2)$, also keinen klaren Gewinn durch Paarung. Ein Start mit großem $\Delta_0 = 0.2$ blieb bei $-0.97$ hängen und wurde verworfen.

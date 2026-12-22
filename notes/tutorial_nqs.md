@@ -18,7 +18,7 @@ Zwei Eigenschaften machen das für uns interessant:
 - **Kein Vorzeichenproblem.** Das Netz liefert für jede Elektronenanordnung $x$ gleich die fertige Amplitude $\psi(x)$. Gesampelt wird nach
   $|\psi(x)|^2$, und das ist nie negativ. VAFQMC kennt die Amplitude dagegen nur als Summe über Hilfsfelder, deren Beiträge verschiedene
   Vorzeichen haben und sich teilweise aufheben. Paarung und Twist verstärken das: Dort bleibt für gepaarte Zustände nur ein mittleres
-  Vorzeichen $\langle s\rangle$ von 0.04–0.08, beim NQS verschlechtern sie die Statistik nicht.
+  Vorzeichen von etwa 0.15 (ausgegeben werden 0.04–0.08, siehe [tutorial_vafqmc.md](tutorial_vafqmc.md), Abschnitt 2.6), beim NQS verschlechtern sie die Statistik nicht.
 - **Wenige Vorgaben.** Das Netz kann Korrelationen lernen, die niemand vorher eingebaut hat.
 
 Der Preis: Zehntausende Parameter, teures Training, und man sieht dem Zustand nicht an, was fehlt. Vor allem hat unser NQS auf den dotierten
@@ -310,14 +310,14 @@ Bemerkenswert ist das, weil VAFQMC mit einem bis einigen Dutzend Parametern gege
 Zustand hat Streifen, und die stellt unser translationsinvarianter Ansatz schlecht dar.
 
 Entscheidend ist die Größenordnung: Pro Platz liegt das NQS auf den vier größeren Clustern um 0.001–0.008 $t$ zu hoch. Am Xu-Punkt auf 12×12 liegen gepaarter
-und ungepaarter Zustand höchstens 0.0066(8) $t$ auseinander. Der Rückstand ist also meist so groß wie der Effekt, über den man entscheiden möchte. Auch der Aufwand
+und ungepaarter Zustand 0.0041(6) $t$ auseinander. Der Rückstand ist also meist so groß wie der Effekt, über den man entscheiden möchte. Auch der Aufwand
 spricht für VAFQMC: 16×8 kostete dort 13 s pro Schritt auf einer RTX 3090, das NQS 28 s auf einer RTX 5090.
 
 **Das ist kein Urteil über NQS allgemein.** Der Vergleich mit der Literatur geht in beide Richtungen:
 
 - Am Punkt von Roth et al. ($U=4$, 12×12) liegt unser VAFQMC mit $E/N=-1.0781(2)$ unter deren NQS (−1.0751(1)).
-- Am Punkt von Rende et al. ($U=8$, $t'=-0.2$, 12×12) liegt deren NQS mit −0.74425(1) klar unter unserem VAFQMC (−0.7345(8), gleiche Ränder). Es
-  ist derselbe Ansatztyp wie unserer, aber mit Symmetrieprojektion, viel längerem Training und rund 7000 GPU-Stunden auf H200-Karten.
+- Am Punkt von Rende et al. ($U=8$, $t'=-0.2$, 12×12) liegt deren NQS mit −0.74425(1) klar unter unserem ungepaarten VAFQMC-Zustand (−0.7379(11), gleiche Ränder); noch tiefer liegt ein neuronales Tensornetz (−0.74583(2), Chen et al. 2026). Es
+  ist derselbe Ansatztyp wie unserer, aber mit Symmetrieprojektion, viel längerem Training und viel mehr Rechenzeit (rund 7000 Stunden auf H200-Karten für die ganze Arbeit).
 
 Bei den lokalen Steifigkeiten stimmen beide Methoden auf 10 % überein, solange der Zustand derselbe ist: 12×6 (antiperiodisch, 30+30) 0.121(3) gegen 0.111(1), 16×8 0.101(2)
 gegen 0.110(1). Auf 8×6 weicht VAFQMC mit antiferromagnetischer Ordnung stärker ab (0.079 gegen 0.103).

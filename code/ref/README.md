@@ -28,6 +28,7 @@ Without a GPU set `JAX_PLATFORMS=cpu` and leave out `--ndev 1` (`--chains` must 
 | File | State | E in our evaluation |
 |---|---|---|
 | `xc.pkl` | Xu point 12×12, 63+63, U = 8, t′ = −0.2, canonical, no pairing, periodic | −105.76(11) |
+| `xcA.pkl` | `xc` after 150 more steps (as long as `xb`): the fair partner of `xb` | −106.26(16) periodic |
 | `xc2n_n.pkl` | the same state converted to the Nambu form | −105.65(8) at twist (0.222, 0.062) |
 | `xb.pkl` | homogeneous d-wave pairing, projected to 126 electrons | −106.63(25) at twist (0.222, 0.062) |
 | `xsn.pkl` | stripe, spin period 12, no pairing | −106.64(6) at twist (0, 0.13) |
@@ -35,7 +36,7 @@ Without a GPU set `JAX_PLATFORMS=cpu` and leave out `--ndev 1` (`--chains` must 
 | `a88b.pkl` | attractive 8×8, 28+28, U = −4, s-wave pairing | −166.32(3) (exact AFQMC: −166.479(5)) |
 | `ex_A0.mpack` | NQS, 4×4, 5+5, U = 8 | −17.4936(14) (exact: −17.5104) |
 
-`xb` had 150 more training steps than `xc` / `xc2n_n`; the energy difference between them is therefore not yet the gain from pairing.
+`xb` had 150 more training steps than `xc` / `xc2n_n`; compare its energy with `xcA`. Averaged over the 10 twists pairing gains 0.0041(6) per site.
 
 ```bash
 export JAX_PLATFORMS=cuda

@@ -39,5 +39,5 @@ if __name__ == "__main__":
                                    **{f"wannier_{l}": [np.round(x[:, 0] / x[:, 0].max(), 5).tolist(), np.round(x[:, 1] - ef, 4).tolist()] for l, x in w.items()}})
     # trained states (input for --init)
     os.makedirs(os.path.join(REF, "params"), exist_ok=True)
-    for f, t in (("data/nqs/v3060t/run/xc.pkl", "xc.pkl"), ("data/nqs/v3060t/run/xc2n_n.pkl", "xc2n_n.pkl"), ("data/nqs/v3060t/run/xb.pkl", "xb.pkl"), ("data/nqs/v3090x/run/xsn.pkl", "xsn.pkl"),
+    for f, t in (("data/nqs/v3060t/run/xc.pkl", "xc.pkl"), ("data/nqs/v3060d/run/xcA.pkl", "xcA.pkl"), ("data/nqs/v3060t/run/xc2n_n.pkl", "xc2n_n.pkl"), ("data/nqs/v3060t/run/xb.pkl", "xb.pkl"), ("data/nqs/v3090x/run/xsn.pkl", "xsn.pkl"),
                  ("data/nqs/v3090x/run/xsb.pkl", "xsb.pkl"), ("data/nqs/v3060t/run/a88b.pkl", "a88b.pkl"), ("data/nqs/tut44/ex_A0.mpack", "ex_A0.mpack")): shutil.copyfile(P(f), os.path.join(REF, "params", t))

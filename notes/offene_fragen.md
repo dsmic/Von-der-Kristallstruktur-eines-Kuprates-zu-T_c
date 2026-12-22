@@ -19,7 +19,7 @@ für das Ergebnis $T_c$ sortiert. Erledigte Fragen nach unten in „Geklärt“ 
 - **Stand 21.12. (VAFQMC, `ergebnisse_xu_punkt.md`):**
   - Hg-Parameter: ρ ≈ 0,12 (16×16) ist ein Drude-Gewicht; starke BCS-Paarung wird variationell nicht bevorzugt, schwache ist nicht entschieden (12×6, `vafqmc_bcs_12x6.md`).
   - Roth-Modell: Das „SC“-Signal ist ein Schaleneffekt; auf der geschlossenen Schale kein Paarungsgewinn.
-  - Xu-Punkt 12×12 (10 Twists): gepaart 0,0066(8) tiefer als ungepaart (nicht fair verglichen: ungepaart nicht nachtrainiert; Kontrolle läuft), $P_d^\mathrm{vert}$-Plateau 0,00307(6). Die lokale Steifigkeit ist
+  - Xu-Punkt 12×12 (10 Twists): gepaart 0,0041(6) tiefer als ungepaart (gleich lang trainiert; die früheren 0,0066 waren nicht fair verglichen), $P_d^\mathrm{vert}$-Plateau 0,00307(6). Die lokale Steifigkeit ist
     gepaart und ungepaart gleich (≈ 0,06), trennt also nicht. **Die transversale Antwort trennt:** gepaart $\rho_T=+0{,}015(2)$,
     ungepaart $-0{,}003(1)$ (freies Gas $-0{,}006/-0{,}003$) → erstes Meißner-artiges Signal.
   - Der alte Einwand „transversal unmöglich“ (oben) gilt nur für den NQS-Ansatz; VAFQMC misst $\rho_T(q=2\pi/L)$ direkt.
@@ -41,7 +41,7 @@ für das Ergebnis $T_c$ sortiert. Erledigte Fragen nach unten in „Geklärt“ 
 - **Bei $t'=0$ selbst (VAFQMC 16×16 PBC, 17.12.):** Der Ansatz lernt Streifen (Spinperiode 16, Ladungsperiode 8) mit E/N −0,75803(9)
   (Sorella −0,75865) → VAFQMC findet die Streifen; spricht dafür, dass der 12×6-Torus bzw. der NQS-Ansatz sie unterdrückte.
 
-## 3. Unser $\rho\approx0{,}11$ liegt etwa 2,4× über dem experimentellen $J\approx0{,}046$
+## 3. Unser $\rho\approx0{,}12$ (Hg-Parameter) liegt etwa 2,6× über dem experimentellen $J\approx0{,}046$
 
 - **Kandidaten:** Frage 1 ($D\neq\rho_s$); Einbandmodell ohne Unordnung, Zwischenlagen, Phononen; $U/t$.
 - **$\lambda_{ab}$ nachgelesen (9.12.):** μSR an ausgerichteten Pulvern 194 nm ($\delta=0{,}10$, $p\approx0{,}075$) und 148 nm

@@ -15,13 +15,14 @@ Osum = sum O_i, OO = sum O_i O_i^T  (same quantities as batch_grad + O_stats).""
 import jax, jax.numpy as jnp
 from jax import lax
 from jax.sharding import PartitionSpec as P
-from vafqmc import get_T, get_phis, cholqr, QR
+from vafqmc import get_T, get_phis, cholqr, QR, field_lw
 
 
 def dense_of(p):
     """dense parameters (after cast) -> E = expm(-T) (real/imag parts as separate real arrays), a, phi."""
     E = jax.vmap(jax.vmap(jax.scipy.linalg.expm))(-get_T(p))
     d = {"a": p["a"], "phi_up": p["phi_up"], "phi_dn": p["phi_dn"]}
+    if "K" in p: d["K"] = p["K"]
     if jnp.iscomplexobj(E):
         d.update(E=jnp.real(E), Ei=jnp.imag(E), phi_up_i=p["phi_up_i"], phi_dn_i=p["phi_dn_i"])
     else:
@@ -57,6 +58,7 @@ def propagate_E(d, x):
             Q, l0 = cholqr(R)
             (R, la), _ = lax.scan(body, (Q, l0), (grp(E[1:, si]), grp(a), grp(x)))
             out.append((R, la, 1.0))
+    if "K" in d: R, la, ph = out[0]; out[0] = (R, la + field_lw(d, x), ph)
     return out
 
 
@@ -82,7 +84,8 @@ def make_eloc_E(h, U):
 def dense_of_n(p):
     T = 0.5 * (p["T"] + jnp.swapaxes(p["T"], -1, -2)) + 0.5j * (p["Ti"] - jnp.swapaxes(p["Ti"], -1, -2))
     E = jax.vmap(jax.scipy.linalg.expm)(-T)                                    # (n+1, 2N, 2N)
-    return {"E": jnp.real(E), "Ei": jnp.imag(E), "a": p["a"], "a_d": p.get("a_d", p["a"]), "phi": p["phi"], "phi_i": p["phi_i"]}
+    d = {"E": jnp.real(E), "Ei": jnp.imag(E), "a": p["a"], "a_d": p.get("a_d", p["a"]), "phi": p["phi"], "phi_i": p["phi_i"]}
+    return dict(d, K=p["K"]) if "K" in p else d
 
 
 def propagate_E_n(d, x):
@@ -96,7 +99,7 @@ def propagate_E_n(d, x):
             Q, l = cholqr(R); return (Q, la + l), None
         return (R, la), None
     (R, la), _ = lax.scan(body, (R, 0.0), (E[1:], a, ad, x))
-    return R, la, -jnp.sum(0.5 * (a + ad) * x)
+    return R, la, -jnp.sum(0.5 * (a + ad) * x) + field_lw(d, x)
 
 
 def make_eloc_E_n(h):

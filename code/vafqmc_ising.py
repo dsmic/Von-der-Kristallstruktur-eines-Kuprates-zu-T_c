@@ -17,7 +17,7 @@ from jax import lax
 jax.config.update("jax_enable_x64", True)
 import optax
 from jax.flatten_util import ravel_pytree
-from vafqmc import hopping, init_params, make_funcs, make_loss, stats, get_T, get_phis, QR, cholqr
+from vafqmc import hopping, init_params, make_funcs, make_loss, stats, get_T, get_phis, QR, cholqr, field_flip
 
 
 def chain_mats(params):
@@ -35,6 +35,7 @@ def make_sweep():
         z = jnp.concatenate([xx[1], xx[0][::-1]])      # (2L, N)
         phis = get_phis(params)
         svals = (1.0, -1.0)
+        Kz = jnp.concatenate([params["K"], params["K"][:, ::-1]], 1) if "K" in params else None   # field coupling per layer in the order of z
 
         # backward: G_k for both spins
         def back(G, k):  # G = G_k  ->  G_{k-1} = G_k D_k F_k
@@ -80,7 +81,8 @@ def make_sweep():
                     r = 1.0 + delta * (B[si][i, :] @ u)
                     r_tot = r_tot * r
                     info.append((fac, delta, u, v, r))
-                acc = us[j] < jnp.abs(r_tot)
+                pr = jnp.abs(r_tot) if Kz is None else jnp.abs(r_tot) * field_flip(Kz[:, k], zk, i)
+                acc = us[j] < pr
                 outs = []
                 for si in range(2):
                     fac, delta, u, v, r = info[si]

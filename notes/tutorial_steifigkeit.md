@@ -44,7 +44,7 @@ Je nachdem, *was* man das System tun lässt und *wie* das Feld aussieht, bedeute
 
 *Oben: Pfeile zeigen das Vektorpotential $A_x$ in jeder Zeile des Gitters, die Farbe und die Kurve daneben das Magnetfeld, das darin steckt. Unten: was ein Metall und ein Supraleiter darauf antworten (Mean-Field aus Abschnitt 3; größte Lücke 0.24 $t$; rechts bei Wellenlänge 240, die Skizze zeigt der Übersicht halber 12).*
 
-Ein überall gleiches $A$ enthält kein Magnetfeld. Es wirkt wie eine gleichmäßige Drehung aller Phasen, die sich auf dem Ring nicht schließen kann. Ändert sich $A$ dagegen *quer* zu seiner Richtung, entsteht ein Feld $B=-dA_x/dy$, abwechselnd nach oben und nach unten. Ob das Magnetfeld da ist oder nicht, macht den ganzen Unterschied:
+Ein überall gleiches $A$ enthält kein Magnetfeld. Es wirkt wie eine Phase, die von Platz zu Platz um denselben Betrag weitergedreht wird und sich deshalb auf dem Ring nicht schließen kann. Ändert sich $A$ dagegen *quer* zu seiner Richtung, entsteht ein Feld $B=-dA_x/dy$, abwechselnd nach oben und nach unten. Ob das Magnetfeld da ist oder nicht, macht den ganzen Unterschied:
 
 **Warum hat ein Metall ein Drude-Gewicht?** In einem idealen Metall ohne Stöße fließt ein einmal angestoßener Strom ewig weiter. Gegen ein gleichförmiges Feld kann es sich also nicht durch Umordnen wehren, genau wie ein Supraleiter.
 
@@ -102,11 +102,24 @@ Eine Faustregel aus der Tabelle: Bei der Lücke unseres Xu-Zustands (0.24 $t$) s
 
 Auf einem Gitter der Länge $L$ ist die längste Welle gerade $L$. Bei 12×12 heißt das: Von einem *vollständig* superfluiden Zustand mit der Lücke unseres Xu-Zustands sieht man nur etwa ein Viertel.
 
+Genau das messen wir am Xu-Punkt: 24(3) % der lokalen Steifigkeit, gemittelt über 10 Twists. Der vollständig superfluide Mean-Field-Zustand gibt an denselben Twists 22(1) %. Auch im attraktiven Modell, das sicher supraleitet, fehlt ein Teil, dort weniger, weil die Paare kleiner sind:
+auf 8×8 sind 71 % sichtbar ([tutorial_dqmc.md](tutorial_dqmc.md), Abschnitt 5).
+
 **Daraus folgt für die Deutung:**
 
 - Ein kleiner transversaler Wert ist **kein** Beleg dafür, dass nur ein Teil superfluid ist.
 - Er ist aber eine **untere Schätzung** für $\rho_s$, und das Drude-Gewicht eine obere. Dazwischen liegt der wahre Wert. Das gilt nur, wenn man über Twists mittelt und der ungepaarte Zustand auf demselben Gitter nahe null liegt (Abschnitt 6).
-- Um den Anteil wirklich zu bestimmen, braucht man längere Wellen. Statt größerer Flächen helfen auch *gestreckte* Zellen: 24×6 hat so viele Plätze wie 12×12, aber die doppelte Wellenlänge. Diese Messung läuft gerade; bei voller Superfluidität erwarten wir dort etwa 44 % statt 25 %.
+- Um den Anteil wirklich zu bestimmen, braucht man längere Wellen. Statt größerer Flächen helfen auch *gestreckte* Zellen: 24×6 hat so viele Plätze wie 12×12, aber die doppelte Wellenlänge.
+
+**Die Probe mit der längeren Welle.** Wäre nur ein Viertel superfluid, müsste der sichtbare Anteil auf 24×6 ungefähr gleich bleiben. Ist alles superfluid, muss er steigen, im Mean-Field auf 44 %. Gemessen:
+
+| Gitter | Wellenlänge | $\rho_T$ gepaart | sichtbar | Mean-Field, voll superfluid | $\rho_T$ ungepaart |
+|---|---|---|---|---|---|
+| 12×12 (10 Twists) | 12 | +0.0146(18) | 24(3) % | 22(1) % | −0.003(1) |
+| 24×6 (4 Ränder) | 24 | +0.026(3) | 41(5) % | 44 % | −0.001(3) (10 Twists) |
+
+Der Anteil steigt, und zwar so weit wie bei einem vollständigen Supraleiter. Die Deutung hatten wir vor der Messung festgelegt: um 44 % passt, um 25 % spricht dagegen, 30–40 % entscheidet nichts. Der Wert liegt nur knapp außerhalb des unentschiedenen Bereichs, aber etwa 3σ über 25 %.
+Vorbehalte: Die vier Ränder streuen etwas stärker als ihre Fehlerbalken (daraus geschätzt wären es ±6 statt ±5 Prozentpunkte), und Breite 6 ist schmal.
 
 ---
 
@@ -201,6 +214,8 @@ Zur Umrechnung in $T_c$ gilt am Übergang $\rho_s(T_c)=2T_c/\pi$. Wie weit $\rho
 | Hg-Parameter, 16×16 | homogen | 0.120 | 0.05, das sind rund 40 % von $D$, derselbe Anteil wie bei freien Elektronen dort |
 | Xu-Punkt, 12×12 | homogen, ungepaart | 0.067 | −0.003(1) |
 | Xu-Punkt, 12×12 | **homogen, gepaart** | 0.061 | **+0.015(2)** |
+| Xu-Punkt, 24×6 | homogen, gepaart (lange Welle) | 0.065(2) | **+0.026(3)** |
+| Xu-Punkt, 24×6 | homogen, ungepaart (lange Welle) | 0.067(2) | −0.001(3) |
 | Xu-Punkt, 12×12 | Streifen, ungepaart (quer / entlang) | 0.013 / 0.021 | −0.004(1) / 0.006(1) |
 | Xu-Punkt, 12×12 | Streifen, gepaart (quer / entlang) | 0.018 / 0.024 | −0.001(1) / 0.005(1) |
 | attraktiv, 8×8, $n=7/8$ | s-Welle | 0.157(4) DQMC, 0.163(5) NQS | |
@@ -211,7 +226,7 @@ Zur Umrechnung in $T_c$ gilt am Übergang $\rho_s(T_c)=2T_c/\pi$. Wie weit $\rho
 
 - **Hg-Parameter, homogen:** ein guter Leiter, kein erkennbarer Supraleiter.
 - **Xu-Punkt, homogen, gepaart:** Die transversale Antwort hat das richtige Vorzeichen an allen 10 Twists, ohne Paarung an fast keinem. Sichtbar sind 24(3) % von $D$, ein vollständig superfluider Mean-Field-Zustand zeigt unter denselben Bedingungen
-  22(1) %. Das passt zu voller Superfluidität, beweist sie aber nicht.
+  22(1) %. Mit doppelter Wellenlänge (24×6) steigt der Anteil auf 41(5) %, erwartet sind 44 %. Beides passt zu voller Superfluidität auf diesen Gittern.
 - **Streifen:** Die Paarung ändert die transversale Antwort um höchstens 0.003. Bei der kleineren Lücke dort ist auch nicht viel mehr zu erwarten.
 
 ---
@@ -219,7 +234,8 @@ Zur Umrechnung in $T_c$ gilt am Übergang $\rho_s(T_c)=2T_c/\pi$. Wie weit $\rho
 ## 10. Was in die Kette eingeht, und was offen ist
 
 - **Eingegangen:** die gleichförmige Steifigkeit als obere, die transversale als untere Schätzung für $\rho_s$. In der Kette rechnen wir mit der gleichförmigen, nehmen also $\rho_s=D$ an.
-- **Läuft (22.12.):** 24×6 gegen 12×12 am Xu-Punkt. Steigt der sichtbare Anteil von etwa 25 auf 44 %, spricht das für volle Superfluidität. Bleibt er gleich, spricht es dagegen.
+- **Geprüft:** 24×6 gegen 12×12 am Xu-Punkt. Der sichtbare Anteil steigt von 24(3) auf 41(5) %, wie bei voller Superfluidität (Abschnitt 4). Das stützt die Annahme $\rho_s=D$ für den homogenen gepaarten Zustand.
+- **Offen:** dieselbe Messung auf einem breiteren Gitter (24×8).
 - **Offen:** Streifen mit Paarung bei weiteren Twists und längeren Wellen.
 
 ---

@@ -29,7 +29,7 @@ offen; dort passiert bei tiefen Temperaturen fast nichts.
 reicht die Wärmeenergie bei 97 K, um Paare aufzubrechen. Bei tieferer Temperatur sinkt diese Linie, und der Bereich um die Knoten schrumpft im gleichen Verhältnis. Deshalb ist der Abfall der Steifigkeit linear.*
 
 **2. Wirbel.** Die Phase der Paare kann sich um einen Punkt herumwinden. Solche Wirbel kosten umso mehr Energie, je steifer der Supraleiter ist. Unterhalb der Temperatur $T_c$ treten sie nur in gebundenen Paaren auf, darüber frei, und dann ist die Phase ungeordnet. Der Übergang (Kosterlitz–Thouless) liegt dort, wo die Steifigkeit auf
-$2T/\pi$ gefallen ist. Mehr über Wirbel: [tutorial_dqmc.md](tutorial_dqmc.md), Abschnitt 3.
+$2T/\pi$ gefallen ist. Ein Bild und die kurze Herleitung stehen in [tutorial_dqmc.md](tutorial_dqmc.md), Abschnitt 3.
 
 Bei der s-Welle zählt fast nur der zweite Weg. Bei der d-Welle arbeiten beide zusammen: Die Quasiteilchen machen den Supraleiter weicher, und dadurch haben die Wirbel leichteres Spiel.
 
@@ -66,7 +66,7 @@ Dabei ist $l$ der Logarithmus der Länge und $y$ ein Maß dafür, wie häufig Wi
 - **Dann springt sie auf null.** Weniger als $2T/\pi$ gibt es nicht: Ist der Supraleiter weicher, lösen sich die Wirbelpaare auf, und mit ihnen verschwindet der Gleichtakt der Paare. Ohne Wirbel läge der Schnittpunkt erst bei 150 K.
 
 Rechts sieht man, warum es ein Sprung ist und kein sanftes Auslaufen. Knapp unter $T_c$ schwächen nur kleine Wirbelpaare die Steifigkeit, größere kommen kaum vor, und sie bleibt bei 0.41 stehen. Nur 6 % wärmer hört das Abschwächen nicht mehr auf: Je weicher das
-System auf einer Länge ist, desto mehr Wirbel gibt es auf der nächsten. Auf kurzen Längen sehen beide Fälle fast gleich aus. Deshalb kann man $T_c$ nicht an einem kleinen Ausschnitt ablesen.
+System auf einer Länge ist, desto mehr Wirbel gibt es auf der nächsten. Auf der Länge eines einzelnen Wirbelkerns sind beide Kurven noch fast gleich, erst mit wachsender Länge laufen sie auseinander. Deshalb kann man $T_c$ nicht an einem kleinen Ausschnitt ablesen.
 
 ---
 

@@ -27,7 +27,7 @@ import os
 import numpy as np
 import jax, jax.numpy as jnp
 from jax import lax
-from vafqmc import hopping, cholqr, QR
+from vafqmc import hopping, cholqr, QR, field_lw, field_flip
 
 
 def nambu_builder(Lx, Ly, N_target, U, n, tau, tp=0.0, tpp=0.0, apbcx=False, A=0.0, mu0=0.0, d0=0.1, af0=0.0, phibreak=0.0, seed=0,
@@ -157,7 +157,7 @@ def propagate(params, x):
             Q, l = cholqr(R); return (Q, la + l), None
         return (R, la), None
     (R, la), _ = lax.scan(body, (R, 0.0), (E[1:], a, ad, x))
-    return R, la, -jnp.sum(0.5 * (a + ad) * x)
+    return R, la, -jnp.sum(0.5 * (a + ad) * x) + field_lw(params, x)
 
 
 def make_funcs(h, U, mu_meas=0.0, dh=None):
@@ -384,6 +384,7 @@ def make_sweep():
         a = params["a"]; ad = params.get("a_d", a); L, N = a.shape
         lam = jnp.concatenate([a, a[::-1]]); lamd = jnp.concatenate([ad, ad[::-1]]); z = jnp.concatenate([xx[1], xx[0][::-1]])
         phi = params["phi"] + 1j * params["phi_i"]
+        Kz = jnp.concatenate([params["K"], params["K"][:, ::-1]], 1) if "K" in params else None   # field coupling per layer in the order of z
         def back(G, k):
             new = (G * jnp.concatenate([jnp.exp(lam[k] * z[k]), jnp.exp(lamd[k] * z[k])])[None, :]) @ F[k]
             if QR: new = lax.cond(k % QR == 0, lambda t: cholqr(t.T)[0].T, lambda t: t, new)
@@ -411,7 +412,8 @@ def make_sweep():
                 S = jnp.eye(2, dtype=X.dtype) + Dl.astype(X.dtype) @ (Bi @ X)     # (2, 2); dtype: f32 runs keep complex64
                 # scalar factor exp(-(lam + lam_d)/2 s): s -> -s gives exp((lam + lam_d) s) (repulsive exp(2 lam s), attractive 1)
                 r = jnp.linalg.det(S) * jnp.exp((lk[i] + lkd[i]) * zk[i])
-                acc = us[j] < jnp.abs(r)
+                pr = jnp.abs(r) if Kz is None else jnp.abs(r) * field_flip(Kz[:, k], zk, i)
+                acc = us[j] < pr
                 Oi_new = Oi - X @ jnp.linalg.solve(S, Dl.astype(X.dtype) @ (Bi @ Oi))   # Woodbury with C = Dl
                 return (jnp.where(acc, zk.at[i].multiply(-1.0), zk), jnp.where(acc, d.at[i].multiply(fac), d),
                         jnp.where(acc, dd.at[i].multiply(facd), dd), jnp.where(acc, Oi_new, Oi), nacc + acc)
