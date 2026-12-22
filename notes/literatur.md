@@ -23,6 +23,7 @@ nicht aus dem Gedächtnis geschrieben (Ausnahme: JAX, Flax und Optax nach den An
 ## Von der Struktur zum Modell
 
 - O. Chmaissem, Q. Huang, S. N. Putilin et al., *Neutron powder diffraction study of the crystal structures of HgBa2CuO4+δ and HgBaO2*, [Physica C 212, 259 (1993)](https://doi.org/10.1016/0921-4534%2893%2990587-g) — verwendete Kristallstruktur von Hg1201
+- P. Hohenberg, W. Kohn, *Inhomogeneous Electron Gas*, [Phys. Rev. 136, B864 (1964)](https://doi.org/10.1103/PhysRev.136.B864) — Grundlage der Dichtefunktionaltheorie
 - J. P. Perdew, K. Burke, M. Ernzerhof, *Generalized Gradient Approximation Made Simple*, [Phys. Rev. Lett. 77, 3865 (1996)](https://doi.org/10.1103/physrevlett.77.3865) — Austausch-Korrelations-Funktional
 - N. Marzari, D. Vanderbilt, A. De Vita, M. C. Payne, *Thermal Contraction and Disordering of the Al(110) Surface*, [Phys. Rev. Lett. 82, 3296 (1999)](https://doi.org/10.1103/physrevlett.82.3296) — Verschmierung der Besetzung
 - N. Marzari, D. Vanderbilt, *Maximally localized generalized Wannier functions for composite energy bands*, [Phys. Rev. B 56, 12847 (1997)](https://doi.org/10.1103/physrevb.56.12847) — maximal lokalisierte Wannier-Funktionen
@@ -88,7 +89,7 @@ nicht aus dem Gedächtnis geschrieben (Ausnahme: JAX, Flax und Optax nach den An
 
 ## Messungen an Hg1201
 
-- A. M. Mounce, S. Oh, J. A. Lee et al., *Absence of static orbital current magnetism at the apical oxygen site in HgBa2CuO4+δ from NMR*, [Phys. Rev. Lett. 111, 187003 (2013)](https://doi.org/10.1103/PhysRevLett.111.187003), [arXiv:1304.6415](https://arxiv.org/abs/1304.6415) — Eindringtiefe nahe 1/8 (NMR)
+- A. M. Mounce, S. Oh, J. A. Lee et al., *Absence of static orbital current magnetism at the apical oxygen site in HgBa2CuO4+δ from NMR*, [Phys. Rev. Lett. 111, 187003 (2013)](https://doi.org/10.1103/PhysRevLett.111.187003), [arXiv:1304.6415](https://arxiv.org/abs/1304.6415) — Eindringtiefe einer unterdotierten Probe mit $T_c$ = 74 K (NMR)
 - C. Panagopoulos, B. D. Rainford, J. R. Cooper et al., *Effects of carrier concentration on the superfluid density of high-Tc cuprates*, [Phys. Rev. B 60, 14617 (1999)](https://doi.org/10.1103/PhysRevB.60.14617), [arXiv:cond-mat/9903117](https://arxiv.org/abs/cond-mat/9903117) — Eindringtiefe gegen Dotierung (μSR)
 - C. Panagopoulos, T. Xiang, W. Anakool et al., *Superfluid response in monolayer high-Tc cuprates*, [Phys. Rev. B 67, 220502 (2003)](https://doi.org/10.1103/PhysRevB.67.220502), [arXiv:cond-mat/0304043](https://arxiv.org/abs/cond-mat/0304043) — superfluide Antwort
 - I. M. Vishik, N. Barišić, M. K. Chan et al., *Angle-resolved photoemission spectroscopy study of HgBa2CuO4+δ*, [Phys. Rev. B 89, 195141 (2014)](https://doi.org/10.1103/physrevb.89.195141) — Lücke 39 meV (ARPES)

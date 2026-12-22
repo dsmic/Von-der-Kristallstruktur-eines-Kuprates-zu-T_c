@@ -3,7 +3,8 @@
 Teil der Kette „Struktur → $T_c$“ ([weg_hg1201_tc.md](weg_hg1201_tc.md)). Geschwister: [tutorial_nqs.md](tutorial_nqs.md); was die
 Steifigkeit bedeutet, erklärt [tutorial_steifigkeit.md](tutorial_steifigkeit.md); setzt das Schalen-Tutorial
 ([tutorial_schaleneffekt.md](tutorial_schaleneffekt.md)) voraus. Optionen und Implementierung erklären die Kopfkommentare der
-Skripte in `code/` (bzw. `vafqmc/`); hier geht es um die Anwendung. Stand 21.12.2026.
+Skripte in `code/` (bzw. `vafqmc/`); hier geht es um die Anwendung. Stand 22.12.2026.
+Begriffe und Abkürzungen erklärt [grundbegriffe.md](grundbegriffe.md).
 
 ---
 
@@ -24,6 +25,10 @@ und seine Messgrößen sind echte Erwartungswerte $\langle\Psi|O|\Psi\rangle$.
 
 ### 2.1 Projektion in imaginärer Zeit
 
+Der Startzustand ist einfach: eine **Slater-Determinante**, also Elektronen, die unabhängig voneinander die tiefsten Einteilchenzustände
+besetzen, oder ein **BCS-Zustand**, in dem sie zusätzlich Paare bilden. Beiden fehlt, dass sich die Elektronen wegen $U$ gegenseitig
+ausweichen. Der Operator $e^{-\tau H}$ holt das nach. Er wirkt wie ein Filter: Er schwächt jeden Anteil umso stärker, je höher dessen Energie ist.
+
 Für einen Startzustand $|\Phi\rangle$ mit Überlapp zum Grundzustand gilt $e^{-\tau H}|\Phi\rangle \to |\Psi_0\rangle$ für
 $\tau\to\infty$: Angeregte Anteile fallen mit $e^{-\tau(E_n-E_0)}$ ab. Praktisch zerlegt man $\tau$ in Schritte $\Delta\tau$ und
 trennt kinetischen und Wechselwirkungsteil (Trotter):
@@ -33,11 +38,42 @@ $$e^{-\tau H} \approx \prod_{l} e^{-\Delta\tau\, K}\, e^{-\Delta\tau\, U\sum_i n
 $e^{-\Delta\tau K}$ ist ein Einteilchen-Operator: Er bildet eine Slater-Determinante wieder auf eine Slater-Determinante ab. Das
 Problem ist der Wechselwirkungsfaktor.
 
+**Wie schnell der Filter wirkt**, zeigt ein exakt lösbares Beispiel: acht Plätze (4×2, periodisch), 3+3 Elektronen, $U=8$, Start mit unabhängigen Elektronen.
+
+| Dauer $\tau$ | Energie | Anteil des Gewinns | Doppelbesetzung pro Platz |
+|---|---|---|---|
+| 0 | −7.000 | 0 % | 0.141 |
+| 0.10 | −10.211 | 88.5 % | 0.071 |
+| 0.25 | −10.600 | 99.2 % | 0.050 |
+| 0.50 | −10.625 | > 99.9 % | 0.045 |
+| exakt | −10.627 | 100 % | 0.045 |
+
+Der teuerste Fehler, zwei Elektronen auf einem Platz, verschwindet zuerst und sehr schnell. Eine kurze Projektion bringt deshalb schon viel. Langsam
+sind die Anteile mit kleiner Energiedifferenz, also gerade die Konkurrenz ähnlicher Phasen.
+
+![Projektion und Schichten](fig/vafqmc_projektion.png)
+
+*Acht Plätze, exakt gerechnet. Links: der Filter ohne Zerlegung. Rechts: dieselbe Aufgabe in Schichten zerlegt (Abschnitt 2.3).
+Nachrechnen: `python code/tut_klein.py`, Abbildung mit `--fig`.*
+
 ### 2.2 Hubbard–Stratonovich: Wechselwirkung als Summe über Felder
 
-Für $U>0$ gilt die diskrete (Ising-)Zerlegung
+Der Wechselwirkungsfaktor hängt davon ab, ob *beide* Spins am selben Platz sind. Damit koppelt er die Elektronen aneinander. Der Trick:
+Man ersetzt die Kopplung durch ein Zufallsfeld, das an jedem Platz „auf“ oder „ab“ zeigt. In jedem festen Feld bewegen sich die Elektronen
+unabhängig voneinander. Mittelt man über beide Feldrichtungen, kommt die Abstoßung exakt wieder heraus. Für $U>0$ gilt die diskrete (Ising-)Zerlegung
 
 $$e^{-\Delta\tau U n_{\uparrow}n_{\downarrow}} = \tfrac12 e^{-\Delta\tau U(n_\uparrow+n_\downarrow)/2}\sum_{s=\pm1} e^{\lambda s\,(n_\uparrow-n_\downarrow)},\qquad \cosh\lambda=e^{\Delta\tau U/2}.$$
+
+Probe für einen Platz mit $U=8$, $\Delta\tau=0.125$ (also $\cosh\lambda=e^{0.5}$, $\lambda=1.085$):
+
+| Platz | rechte Seite | linke Seite |
+|---|---|---|
+| leer | 1 | 1 |
+| ein Elektron | $e^{-0.5}\cosh\lambda=1$ | 1 |
+| beide Spins | $e^{-1}\cdot1=0.368$ | $e^{-\Delta\tau U}=0.368$ |
+
+Beim einzelnen Elektron hebt sich das Feld im Mittel genau heraus. Bei zweien heben sich die Wirkungen auf beide Spins schon in jedem einzelnen Feld auf, und
+nur der Vorfaktor bleibt: Das ist die Strafe für Doppelbesetzung.
 
 Für jede Konfiguration $x=\{s_{l,i}\}$ der Hilfsfelder ist der ganze Propagator ein Produkt aus Einteilchen-Operatoren, also
 wieder Slater-Determinante → Slater-Determinante. Der korrelierte Zustand ist eine **Summe sehr vieler Slater-Determinanten**,
@@ -55,6 +91,19 @@ $\tau = 0.5$) und macht alles, was im Propagator steht, zu **Variationsparameter
 $\lambda$ (Faktor $c$). Das Ergebnis ist eine **Wellenfunktion**: eine gewichtete Überlagerung von Slater- (bzw. BCS-)Zuständen,
 die sich mit wenigen Parametern weit von einer Einzeldeterminante entfernen kann. Optimiert wird sie variationell; die Energie ist
 eine obere Schranke.
+
+**Was das freie Einstellen bringt**, zeigt noch einmal das Beispiel mit acht Plätzen (Abbildung in 2.1, rechts). Jede Schicht hat nur zwei Zahlen: wie
+lange das Hüpfen wirkt und wie lange die Wechselwirkung.
+
+| Schichten | gleich lange Schritte, $\tau=0.5$ | frei eingestellt | Anteil des Gewinns |
+|---|---|---|---|
+| 1 | −7.369 | −10.602 | 99.3 % |
+| 2 | −8.610 | −10.621 | 99.8 % |
+| 4 | −9.855 | −10.6265 | > 99.9 % |
+
+Mit gleich langen Schritten erreicht eine Schicht nur 10 % des Gewinns, mit zwei optimierten Zahlen fast alles. So leicht ist es nur auf diesem
+winzigen Cluster: Auf 12×12 bleiben 1.3 % Abstand zur besten bekannten Energie. Außerdem teilen sich unsere vier Schichten dort die
+meisten Parameter.
 
 ![Schema der VAFQMC-Wellenfunktion](fig/vafqmc_schema.png)
 
@@ -83,6 +132,9 @@ stochastische Rekonfiguration (SR, natürlicher Gradient mit der Metrik der Well
 pro Iteration werden einige tausend Samples verwendet.
 
 ### 2.6 Das Vorzeichen
+
+Jedes Feldpaar trägt einen Beitrag mit Vorzeichen bei. Man misst also eine Differenz: viel Positives minus fast ebenso viel Negatives. Sind es 52 % positive und
+48 % negative Beiträge, bleibt $\langle s\rangle=0.04$ übrig; 96 % der Rechnung heben sich weg, das Rauschen bleibt aber.
 
 $\langle s\rangle$ ist der Mittelwert der Phase. Bei gleicher Behandlung beider Spins und reeller Wellenfunktion ist der Überlapp
 für den kanonischen Ansatz fast immer positiv ($\langle s\rangle \approx 0.5$–$1$ bei $U=8$). Für gepaarte Zustände (Spin auf und ab
@@ -136,8 +188,42 @@ Aliasing-Rand gemeldet (Warnung bei > 10⁻²).
 
 ## 5. Der Arbeitsablauf an einem Beispiel
 
+### Zum Ausprobieren: 4×4 auf der CPU
+
+$U=8$, $t'=0$, 5+5 Elektronen: dasselbe System wie im NQS-Tutorial (dort Abschnitt 4), exakt lösbar und in rund einer Minute gerechnet. Im
+Verzeichnis `code/`:
+
+```bash
+export JAX_PLATFORMS=cpu
+S="4 4 5 5 8.0 --mf 4 --tau 0.5 --chains 256 --nsub 4"
+python vafqmc_par.py $S --lr 0.1 --sr_eps 0.01 --kl 0.01 --maxstep 0.05 \
+       --iters 150 --navg 50 --every 25 --neval 0 --seed 1 k44
+python vafqmc_par.py $S --init k44.pkl --iters 0 --neval 2000 --seed 2 k44_ev
+```
+
+Die Zahlen am Anfang sind $L_x$, $L_y$, $N_\uparrow$, $N_\downarrow$, $U$; das letzte Wort ist der Name des Laufs. Die erste Zeile trainiert (19 s auf
+dem i9), die zweite wertet den fertigen Zustand mit frischen Stichproben aus (42 s). Es zählt nur die Zeile `final:` der Auswertung:
+
+| | Energie | Parameter |
+|---|---|---|
+| VAFQMC, Auswertung mit `--seed 2` | −17.504(7) | 12 |
+| VAFQMC, Auswertung mit `--seed 3` | −17.510(6) | 12 |
+| NQS, kleines Netz | −17.4936(14) | 4500 |
+| exakt (ED) | −17.5104 | – |
+
+Das mittlere Vorzeichen ist 0.997: Ein ungepaarter Zustand mit geschlossener Schale macht hier kein Vorzeichenproblem. Der Fehlerbalken ist größer als beim NQS,
+weil die Auswertung kurz ist.
+
+### Der große Fall: 12×12 mit Paarung
+
 Beispiel: Xu-Punkt, 12×12, $U=8$, $t'=-0.2$, 63+63 Elektronen (Dotierung 1/8). Die vollständigen Skripte liegen in
-`data/nqs/v3060t/` und `data/nqs/v3090x/` (`job*.sh`, `next*.sh`).
+`code/runs/v3060t/` und `code/runs/v3090x/` (`job*.sh`, `next*.sh`). Alle Befehle startet man in dem Verzeichnis mit den Programmen.
+
+**Auf der GPU rechnen:** Ohne Angabe läuft das Programm auf der CPU. Für die GPU braucht es `export JAX_PLATFORMS=cuda` und in jedem Aufruf `--ndev 1` (unten schon enthalten). Auf der CPU wären die projizierten 12×12-Rechnungen
+viele Stunden lang.
+
+**Ohne Training einsteigen:** Die trainierten Zustände (rund 15 Zahlen pro Datei) liegen in `code/ref/params/`, die Twists in `code/ref/xu_twists.txt`. Damit kann man direkt mit Schritt 4 beginnen;
+fertige Befehle, auch für die Streifen und die Positivkontrolle, stehen in [code/ref/README.md](../code/ref/README.md).
 
 **Schritt 0: Schalen prüfen.** Freies Spektrum für die Randbedingungen ansehen (Schalen-Tutorial, Abschnitt 2). 12×12 PBC mit 63
 pro Spin ist geschlossen (Lücke 0.20), gut für den kanonischen Start.
@@ -145,10 +231,11 @@ pro Spin ist geschlossen (Lücke 0.20), gut für den kanonischen Start.
 **Schritt 1: kanonisch trainieren** (große Schritte, schnell, fast vorzeichenfrei):
 
 ```
-H="12 12 63 63 8.0 --tp -0.2 --af 0.05 --af0 0.0 --f32 --chains 512 --chunk 64 --nsub 4 --sr_eps 0.01 --kl 0.01
+export JAX_PLATFORMS=cuda
+H="12 12 63 63 8.0 --ndev 1 --tp -0.2 --af 0.05 --af0 0.0 --f32 --chains 512 --chunk 64 --nsub 4 --sr_eps 0.01 --kl 0.01
    --maxstep 1 --mf 4 --tau 0.5 --burn 200 --every 10 --phi_gap 0.03"
 python vafqmc_par.py $H --lr 0.3 --decay 150 --kl_decay --iters 300 --navg 50 --neval 0 xc
-python vafqmc_par.py $H --init xc.pkl --iters 0 --neval 120 --pair xc_ev        # Auswertung: E/N = -0.734465(80)
+python vafqmc_par.py $H --init xc.pkl --iters 0 --neval 120 --pair xc_ev        # Auswertung: E/N = -0.7345(8)
 ```
 
 **Schritt 2: in den Nambu-Ansatz umrechnen**, am Trainings-Twist, mit kleinem Startwert der Paarung (BCS) bzw. ohne (normal):
@@ -164,8 +251,8 @@ aufbau-artig sind (Abschnitt 8).
 **Schritt 3: projiziertes BCS trainieren** (kleine Schritte; die Paarung ist frei):
 
 ```
-C="12 12 63 63 8.0 --tp -0.2 --nambu --mf 4 --tau 0.5 --nproj 16 --n0 126 --f32 --chains 512 --nsub 4 --burn 200 --every 10"
-python vafqmc_par.py $C --init xc2n_b.pkl --tsx 0.222 --tsy 0.062 --mu_center 0.1 --chunk 16 --sr_eps 0.01 --kl 0.01
+C="12 12 63 63 8.0 --ndev 1 --tp -0.2 --nambu --mf 4 --tau 0.5 --nproj 16 --n0 126 --f32 --chains 512 --nsub 4 --burn 200 --every 10"
+python vafqmc_par.py $C --init xc2n_b.pkl --tsx 0.222 --tsy 0.062 --mu_center 0.1 --chunk 16 --sr_eps 0.01 --kl 0.01 \
        --maxstep 0.05 --phi_gap 0.0 --lr 0.1 --decay 150 --navg 30 --iters 150 --neval 0 xb
 ```
 
@@ -179,6 +266,11 @@ python vafqmc_par.py $C --init xc2n_n.pkl --set alpha0:3=$mu --tsx $sx --tsy $sy
 ($\mu_0$ des Normalzustands für jeden Twist aus `mu_twists.py`; die Twists aus dem irreduziblen Bereich, Abschnitt 6.)
 
 **Schritt 5: Steifigkeiten** an denselben Twists: `--rho_a` (lokal, x und y), `--rho_a --rho_q 1 --rho_q_only` (transversal).
+
+**Für einen fairen Energievergleich** müssen beide Zustände gleich lange trainiert sein. In diesem Ablauf ist nur der gepaarte nachtrainiert; seine tiefere Energie beweist deshalb noch keinen Gewinn durch Paarung. Für
+Paarplateau und Steifigkeiten spielt das keine große Rolle.
+
+**Genauigkeit:** Mit `--f32` oder `--nambu` stabilisiert das Programm die Rechnung von selbst (`VAFQMC_QR=2`). Schaltet man das ab, werden gepaarte Zustände in einfacher Genauigkeit unbemerkt falsch, im Test um 1 % in der Energie.
 
 ---
 
@@ -209,7 +301,8 @@ python vafqmc_par.py $C --init xc2n_n.pkl --set alpha0:3=$mu --tsx $sx --tsy $sy
 | $E(\theta)$-Zweige | `--tsx --wind` | Periode $h/2e$, Krümmung = $D_s$ | trägt bei d-Wellen-Paarung auf kleinen Clustern nicht (Knoten) |
 
 **Positivkontrolle.** Das attraktive 8×8-Modell ($U=-4$, s-Welle) zeigt alles, was ein Supraleiter zeigen muss: zwei
-Parabelzweige mit Kreuzung bei $\theta=\pi/2$ (Periode $h/2e$), Krümmung $\rho_s\approx0.14$ gegen $\rho_a=0.164$ aus dem Gradienten.
+Parabelzweige mit Kreuzung bei $\theta=\pi/2$ (Periode $h/2e$), Krümmung $\rho_s=0.15$–$0.16$, je nach angepasstem Bereich, verträglich mit
+$\rho_a=0.164$ aus dem Gradienten und 0.157(4) aus DQMC.
 
 ![Positivkontrolle E(theta)](fig/vafqmc_positivkontrolle.png)
 
@@ -237,7 +330,7 @@ Alle diese Fehler sind uns tatsächlich passiert.
 
 **Hardware** (12×12, projiziert, $N_q=16$, gemessen): 3060 ≈ 49 s/Iteration, 3090 ≈ 31 s (Faktor 1.6), TITAN Xp ≈ 3060.
 Zwei Läufe auf einer Karte bringen zusammen nur 5 % mehr Durchsatz: hintereinander rechnen. Auf vast.ai: Warteschlange `next.sh`,
-Watcher `data/nqs/watch_v.sh`, Selbstzerstörung nach 20 min Leerlauf ([betrieb.md](betrieb.md)).
+Watcher `code/vast/watch_v.sh`, Selbstzerstörung nach 20 min Leerlauf ([betrieb.md](betrieb.md)).
 
 ---
 
@@ -278,11 +371,11 @@ Was man daraus lernt:
    Xus Wert, aus einem einzigen Twist.
 2. Die lokale Steifigkeit hängt kaum an der Paarung (gepaart ≈ ungepaart), aber stark an den Streifen: Sie fällt von ~0.07 auf
    0.01–0.025. Paarung auf dem Streifen hebt sie wieder etwas an (Josephson-Kopplung zwischen den Streifen).
-3. Die transversale Antwort trennt, was die lokale Steifigkeit nicht trennt: Der ungepaarte Zustand ist diamagnetisch wie das freie
-   Gas (Metall), der gepaarte hat an allen 10 Twists eine positive Meißner-Antwort, +0.0146(18). Das ist superfluides Gewicht, das an
+3. Die transversale Antwort trennt, was die lokale Steifigkeit nicht trennt: Der ungepaarte Zustand reagiert wie das freie Gas
+   (Metall): schwach und mit negativem Vorzeichen, das ist gewöhnlicher Bahnmagnetismus und verschwindet bei langen Wellen. Der gepaarte hat an allen 10 Twists eine positive Meißner-Antwort, +0.0146(18). Das ist superfluides Gewicht, das an
    der Paarung hängt, etwa 25 % der lokalen Steifigkeit; ein Teil des Abstands ist die Dämpfung bei $q=2\pi/12$.
 4. Für die Kette heißt das: Ob die Steifigkeit 0.07 oder 0.02 ist, entscheidet die Streifenkonkurrenz, nicht die Paarungsstärke.
-   Das Experiment (Hg1201 nahe 1/8: $J\approx0.036\,t$; optimal $0.046\,t$) liegt dazwischen.
+   Das Experiment (Hg1201 unterdotiert: $J\approx0.036\,t$; optimal $0.046\,t$) liegt dazwischen.
 
 ---
 
@@ -309,9 +402,11 @@ Was man daraus lernt:
 | `can2nambu.py`, `mu_twists.py` | Umrechnung kanonisch → Nambu; $\mu_0$ pro Twist |
 | `diag_sectors.py`, `time_sweep.py` | Teilchenzahlverteilung (Aliasing); Sweep-Zeiten |
 | `test_*.py` | exakte Tests: `test_twist_exact.py`, `test_twist_free.py`, `test_rho_twist.py`, `test_rhoT_twist.py`, `test_psample.py`, `test_stripe_nambu.py` |
+| `tut_klein.py` | kleine exakte Beispiele: ein Platz, acht Plätze (Abschnitt 2), zwei Plätze (NQS-Tutorial) |
 | `fig_vafqmc.py`, `fig_pd_limes.py`, `fig_schalen.py` | Abbildungen der Tutorials |
+| `ref/` | gezeichnete Zahlen und trainierte Zustände |
 
-Daten: `data/nqs/v3060t/run` (12×12), `data/nqs/v3090x/run` (16×8, Streifen), `data/nqs/vtrans` (transversal), `data/nqs/box_ps`
+Rohdaten (nicht im Repository): `data/nqs/v3060t/run` (12×12), `data/nqs/v3090x/run` (16×8, Streifen), `data/nqs/vtrans` (transversal), `data/nqs/box_ps`
 (Roth, geschlossene Schale), `data/attr88` (Positivkontrolle). Protokoll: [projekt_hg1201.md](projekt_hg1201.md), Abschnitt 20./21.12.
 
 ## Quellen

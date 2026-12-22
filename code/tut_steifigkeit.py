@@ -12,6 +12,6 @@ def J_from_lambda(lam_nm, d_A=9.5129, t_eV=.461):   # J = hbar^2 d / (4 mu0 e^2 
     return hbar ** 2 * d_A * 1e-10 / (4 * mu0 * e ** 2 * (lam_nm * 1e-9) ** 2) / (t_eV * e)
 if __name__ == "__main__":
     print("stiffness in units of t          uniform | transverse, wavelength of the field " + "  ".join(f"{l:6d}" for l in LAM))
-    for name, D0 in (("metal (no gap)", 1e-6), ("superconductor, small gap 0.059", .059), ("superconductor, large gap 0.2", .2)):
+    for name, D0 in (("metal (no gap)", 1e-6), ("superconductor, max. gap 0.24", .059), ("superconductor, max. gap 0.80", .2)):
         u, t = table(D0); print(f"{name:32s} {u:.3f}   |" + " " * 39 + "  ".join(f"{x:+.3f}" for x in t))
-    for lam, w in ((176, "Tc = 74 K, near 1/8"), (155, "Tc = 97 K, optimal, interpolated")): print(f"Hg1201: lambda = {lam} nm ({w}) -> J = {J_from_lambda(lam):.4f} t = {J_from_lambda(lam) * 5350:.0f} K")
+    for lam, w in ((176, "Tc = 74 K, underdoped"), (155, "Tc = 97 K, optimal, interpolated")): print(f"Hg1201: lambda = {lam} nm ({w}) -> J = {J_from_lambda(lam):.4f} t = {J_from_lambda(lam) * 5350:.0f} K")

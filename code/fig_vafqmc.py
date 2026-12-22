@@ -1,6 +1,6 @@
 """Figures for notes/tutorial_vafqmc.md: (1) schematic of the VAFQMC wave function, (2) E(theta) of the attractive 8x8 positive control
-(pair winding n = 0 / 1, data/nqs/v3060t/run/pc_s*_n*.json). Usage: python code/fig_vafqmc.py -> notes/fig/vafqmc_*.png"""
-import os, json, glob
+(pair winding n = 0 / 1, code/ref/vafqmc_control.json). Usage: python code/fig_vafqmc.py -> notes/fig/vafqmc_*.png"""
+import os, json
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -45,8 +45,8 @@ fig.tight_layout(); fig.savefig(os.path.join(OUT, "vafqmc_schema.png")); plt.clo
 
 # ---------------- Fig 2: positive control E(theta) ----------------
 rows = []
-for f in glob.glob(os.path.join(ROOT, "data/nqs/v3060t/run/pc_s*_n*.json")):
-    d = json.load(open(f)); s = float(d["tsx"]); n = d["wind"][0]
+for d in json.load(open(os.path.join(ROOT, "code", "ref", "vafqmc_control.json"))):
+    s, n = d["tsx"], d["wind"]
     if s == -0.5:            # theta = -pi with n = 0 has the same |phase mismatch| as theta = +pi with n = 0; n = 1 there is mismatch 2 pi
         if n != 0: continue
         s = 0.5
@@ -59,7 +59,7 @@ for n, c, lab in ((0, BLUE, "Paar-Windung n = 0"), (1, ORANGE, "Paar-Windung n =
     ax.errorbar(r[:, 0], r[:, 1], yerr=r[:, 2], lw=0, marker="o", ms=6, mec="white", color=c, elinewidth=1, label=lab)
 E0 = np.mean([E for s, nn, E, dE in rows if s in (0.0, 0.05) and nn == 0])
 ss = np.linspace(0, 0.5, 200)
-for rho, ls, lab in ((0.14, "-", r"$E_0 + 2N\rho A^2$, $\rho = 0.14$"), (0.164, ":", r"dto. mit $\rho_a = 0.164$ (Gradient)")):
+for rho, ls, lab in ((0.164, "-", r"$E_0 + 2N\rho A^2$ mit $\rho = 0.164$ aus dem Gradienten (kein Fit)"),):
     ax.plot(ss, E0 + 2 * N * rho * (2 * np.pi * ss / L) ** 2, color=BLUE, lw=1.1, ls=ls)
     ax.plot(ss, E0 + 2 * N * rho * (2 * np.pi * (ss - 0.5) / L) ** 2, color=ORANGE, lw=1.1, ls=ls, label=lab)
 ax.axvline(0.25, color=GRID, lw=1, zorder=0); ax.text(0.252, ax.get_ylim()[0] if False else -163.2, r"$\theta=\pi/2$", fontsize=8.5, color=TXT2)

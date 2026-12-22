@@ -20,6 +20,13 @@ def flows_to_order(K0, y0):
     return s.status == 0 and s.y[0, -1] > 2 / np.pi
 
 
+def flow(K0, kappa, lmax=200):
+    """stiffness against the size of the vortex pairs included: l = ln(r / r_core), K(l) = rho(l) / T; stops where the vortices proliferate (K -> 0)"""
+    ev = lambda l, v: v[1] - 1.0; ev.terminal = True
+    s = solve_ivp(lambda l, v: [-4 * np.pi ** 3 * v[0] ** 2 * v[1] ** 2, (2 - np.pi * v[0]) * v[1]], (0, lmax), [K0, np.exp(-kappa * K0)], events=ev, rtol=1e-9, atol=1e-14, max_step=.5)
+    return s.t, s.y[0], s.status == 0
+
+
 def Tkt(rho_of_T, kappa, lo, hi):
     for _ in range(40):
         m = 0.5 * (lo + hi)

@@ -11,7 +11,7 @@ $$T_c = c \cdot \rho_s(0) \cdot t$$
 
 1. **Model:** DFT (Quantum ESPRESSO) and Wannier functions (Wannier90) give the one-band hoppings t, t′, t″ of the
    CuO₂ plane. The interaction is the weakest link: U/t = 8 is a choice guided by published ab initio values; our own
-   cRPA (RESPACK) narrows it down only to about 4–9 t (`hg1201/`).
+   cRPA (RESPACK) narrows it down only to about 4–9 t (published values: 7.4–9.5) (`hg1201/`).
 2. **Ground-state stiffness ρ_s(0)** of the Hubbard model on finite clusters, using neural quantum states (NetKet),
    variational auxiliary-field QMC (VAFQMC, after Sorella, arXiv:2101.07045) and exact diagonalisation for checks.
 3. **c = T_KT/ρ_s(0):** how fast the stiffness falls with temperature, from finite-temperature DQMC (SmoQyDQMC) and an
@@ -20,11 +20,12 @@ $$T_c = c \cdot \rho_s(0) \cdot t$$
 This is a chain of estimates, not a controlled calculation, and it is work in progress. Status in December 2026:
 
 - For the Hg1201 parameters, the stiffness of the homogeneous state (≈ 0.12 t) turns out to be the Drude weight of a
-  metal, about 2.6 times the measured value, and a BCS state is not favoured variationally.
+  metal, about 2.6 times the measured value. We find no sign of superconductivity there, but our calculations cannot rule out
+  weak pairing.
 - At the nearby parameter point of Xu et al. (Science 2024: U = 8, t′ = −0.2, 1/8 hole doping), VAFQMC on 12×12 finds two
   paired states with almost the same energy: a homogeneous one (0.061 t), with a transverse (Meissner-like) response that
-  the unpaired state lacks, and a striped one (0.021 t). Their stiffnesses bracket the value measured for Hg1201 near this
-  doping (0.036 t).
+  the unpaired state lacks, and a striped one (0.021 t). Their stiffnesses bracket the value measured on an
+  underdoped Hg1201 sample (0.036 t).
 - This is not a prediction of T_c. It shows which mechanisms can bring the stiffness into the experimental range; stripes
   have by far the largest effect.
 
@@ -53,10 +54,13 @@ assistant, the language is no obstacle: it reads the German notes and can answer
 | `notes/` | tutorials, results, decisions, open questions, run index, lab journal (`projekt_hg1201.md`) |
 | `hg1201/` | DFT, Wannier and cRPA inputs and the fitted hoppings (`hr_params.jsonl`) |
 
-Raw data (about 27 GB) is not included.
+Raw data (about 27 GB) is not included. The numbers behind the tutorial figures and the trained states of the examples are in
+`code/ref/` (about 0.1 MB, see `code/ref/README.md`): all `code/fig_*.py` run without the raw data, and the VAFQMC
+examples can be evaluated without training first.
 
 ## Where to start
 
+- `notes/grundbegriffe.md`: start here if you are new to the field: cuprates, the Hubbard model, orders of magnitude, glossary, reading order
 - `notes/README.md`: what to read for which question
 - `notes/weg_hg1201_tc.md`: the whole chain in seven pages, with results, dead ends and checks
 - `notes/tutorial_struktur.md`: from the crystal structure to t, t′, t″ and U (DFT, Wannier functions, cRPA)

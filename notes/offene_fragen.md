@@ -17,9 +17,9 @@ für das Ergebnis $T_c$ sortiert. Erledigte Fragen nach unten in „Geklärt“ 
   - Paarbindungsenergie $E(N+2)+E(N)-2E(N+1)$, mit dem Quasiteilchenansatz jetzt erreichbar.
 
 - **Stand 21.12. (VAFQMC, `ergebnisse_xu_punkt.md`):**
-  - Hg-Parameter: ρ ≈ 0,12 (16×16) ist ein Drude-Gewicht; BCS-Paarung wird variationell nicht bevorzugt (12×6, `vafqmc_bcs_12x6.md`).
+  - Hg-Parameter: ρ ≈ 0,12 (16×16) ist ein Drude-Gewicht; starke BCS-Paarung wird variationell nicht bevorzugt, schwache ist nicht entschieden (12×6, `vafqmc_bcs_12x6.md`).
   - Roth-Modell: Das „SC“-Signal ist ein Schaleneffekt; auf der geschlossenen Schale kein Paarungsgewinn.
-  - Xu-Punkt 12×12 (10 Twists): Paarung senkt E/N um 0,0066(8), $P_d^\mathrm{vert}$-Plateau 0,00307(6). Die lokale Steifigkeit ist
+  - Xu-Punkt 12×12 (10 Twists): gepaart 0,0066(8) tiefer als ungepaart (nicht fair verglichen: ungepaart nicht nachtrainiert; Kontrolle läuft), $P_d^\mathrm{vert}$-Plateau 0,00307(6). Die lokale Steifigkeit ist
     gepaart und ungepaart gleich (≈ 0,06), trennt also nicht. **Die transversale Antwort trennt:** gepaart $\rho_T=+0{,}015(2)$,
     ungepaart $-0{,}003(1)$ (freies Gas $-0{,}006/-0{,}003$) → erstes Meißner-artiges Signal.
   - Der alte Einwand „transversal unmöglich“ (oben) gilt nur für den NQS-Ansatz; VAFQMC misst $\rho_T(q=2\pi/L)$ direkt.
@@ -95,7 +95,7 @@ für das Ergebnis $T_c$ sortiert. Erledigte Fragen nach unten in „Geklärt“ 
 - **Byers–Yang falsch positiv bei $U=8$:** Ursache nicht abschließend geklärt (strukturelles Argument für den Paarteil vorhanden).
 - **4×4 7+7:** Liegt es nur an der Entartung? Auch mit Twist A=0,3 (Lücke 0,175) 0,5–0,75 daneben, allerdings mit kleinem, unkonvergiertem
   Netz.
-- **Kopplung zwischen den Lagen:** hebt $T_c$ über $T_{KT}$, für Hg1201 nicht abgeschätzt.
+- **Kopplung zwischen den Lagen:** hebt $T_c$ über $T_{KT}$, für Hg1201 auf höchstens etwa 10 % abgeschätzt (`review_struktur_tc.md`).
 
 - **Streifen mit V_n (später, bei Bedarf; Nutzer 14.12.: vorerst unwichtig):** Unterdrückt V_n Streifenkorrelationen? Translationsinvariante Zustände zeigen Streifen in N(q), S(q); aussagekräftig nur auf einem Cluster mit passender Periode (16×8: Spinperiode 8/16), nicht auf 10×10/14×14. S(q), N(q) mit und ohne V_n auf 16×8.
 

@@ -2,6 +2,7 @@
 
 Teil der Kette „Struktur → $T_c$“ ([weg_hg1201_tc.md](weg_hg1201_tc.md)). Geschwister: [tutorial_vafqmc.md](tutorial_vafqmc.md) und
 [tutorial_nqs.md](tutorial_nqs.md) für die Steifigkeit des Grundzustands. Optionen stehen im Kopf von `code/jl/run_ahm.jl`. Stand 22.12.2026.
+Begriffe und Abkürzungen erklärt [grundbegriffe.md](grundbegriffe.md).
 
 ---
 
@@ -78,6 +79,8 @@ Auf 4×2 Plätzen lässt sich das Modell vollständig diagonalisieren. Damit pr�
 bash code/tut_dqmc_runs.sh            # vier Läufe, je etwa eine Minute
 python code/tut_dqmc_compare.py       # Vergleich mit ED
 ```
+
+Ohne eigene Läufe (und ohne Julia) zeigt das zweite Skript den Vergleich mit unseren gespeicherten Ergebnissen.
 
 Ein einzelner Lauf sieht so aus:
 
@@ -194,7 +197,7 @@ weit unter $T_c$ gibt es deshalb ungepaarte Elektronen, die $\rho_s$ linear mit 
 ![Der Faktor c für s- und d-Welle](fig/dqmc_faktor_c.png){width=70%}
 
 *Steifigkeit und Temperatur, beide geteilt durch $\rho_s(0)$. Der Schnittpunkt mit der Geraden zeigt auf der waagerechten Achse direkt $c$. Blau und grün: DQMC auf
-16×16; die zwei Dichten fallen aufeinander. Orange: effektives d-Wellen-Modell auf 48×48 mit $\Delta_0=0.20\,t_{\rm eff}$. Der blaue und der grüne Schnitt liegen bei 0.94–0.96,
+16×16; die zwei Dichten fallen aufeinander. Orange: effektives d-Wellen-Modell auf 48×48 mit größter Lücke $0.20\,t_{\rm eff}$. Der blaue und der grüne Schnitt liegen bei 0.94–0.96,
 nach Extrapolation in der Gittergröße bei 0.90.*
 
 **Direkt rechnen können wir das nicht.** Bei $U>0$ verhindert das Vorzeichen DQMC, und auf erreichbaren Clustern ist der Abstand der Energieniveaus größer als die
@@ -208,10 +211,10 @@ aufgibt, bevor die Knoten viel abbauen; dann nähert sich $c_d$ dem s-Wellen-Wer
 
 | $\rho_s(0)/t$ | entspricht | $c_d$ | $T_c=c_d\,\rho_s t$ |
 |---|---|---|---|
-| 0.11 | Hg-Parameter, homogen (NQS) | 0.30 | ~175 K |
+| 0.12 | Hg-Parameter, homogen | 0.28 | ~180 K |
 | 0.061 | Xu-Punkt, homogen gepaart | 0.41 | ~130 K |
 | 0.046 | gemessen, optimale Dotierung | 0.46 | ~115 K (gemessen 97 K) |
-| 0.036 | gemessen, nahe 1/8 | 0.51 | ~100 K (gemessen 74 K) |
+| 0.036 | gemessen, unterdotiert | 0.51 | ~100 K (gemessen 74 K) |
 | 0.021 | Xu-Punkt, Streifen mit Paarung | 0.61 | ~70 K |
 
 Die beiden Zeilen mit gemessener Steifigkeit sind die Kontrolle: Das Modell überschätzt $T_c$ um 15–35 %. Experimentell ist $T_c/\rho_s(0)\approx0.39$.
@@ -241,7 +244,7 @@ vergleichen. Dann braucht man $c$ gar nicht.
 | `code/tut_dqmc_runs.sh`, `tut_dqmc_compare.py` | Beispiel aus Abschnitt 4 |
 | `code/stage1_*`, `stage2*`, `stage3*` | Startskripte und Auswertungen der Produktion |
 | `code/kt_rg_qp.py`, `dwave_block_mc.py` | effektives d-Wellen-Modell |
-| `code/fig_dqmc.py` | Abbildungen dieses Tutorials |
+| `code/fig_dqmc.py` | Abbildungen dieses Tutorials; die gezeichneten Zahlen liegen in `code/ref/` |
 
 Umgebung: `code/jl/Project.toml` und `Manifest.toml` (Julia). Ausführliches Protokoll aller Stufen: [literatur_und_plan.md](literatur_und_plan.md), Abschnitt 4.
 

@@ -2,6 +2,7 @@
 
 Ein kurzes Tutorial: was eine Fermi-Schale ist, wie man geschlossene Schalen findet, warum offene Schalen Paarung vortäuschen und warum geschlossene Schalen echte Supraleitung nicht verhindern.
 Alle Bilder stammen aus [code/fig_schalen.py](../code/fig_schalen.py) (freie Fermionen bzw. BCS-Mean-Field, $t'=0$, 12×12). Wo Zahlen aus unseren VAFQMC-Läufen stammen, ist das angegeben.
+Begriffe und Abkürzungen erklärt [grundbegriffe.md](grundbegriffe.md).
 
 ---
 
@@ -32,7 +33,8 @@ Das Rezept ist einfach. Für jede Randbedingung berechnet man das freie Spektrum
 
 ```python
 import numpy as np
-from vafqmc import hopping            # Hopping-Matrix mit t', t'' und Randbedingungen
+from vafqmc import hopping            # Hopping-Matrix mit t', t'' und Randbedingungen (in code/ starten)
+tp, tpp = 0.0, 0.0                    # t'/t und t''/t; Hg1201: -0.19, 0.18
 for bc in ({}, {"apbcx": True}, {"apbcx": True, "apbcy": True}):
     e = np.linalg.eigvalsh(hopping(12, 12, tp, tpp, **bc))
     print(bc, [(N, round(e[N] - e[N-1], 3)) for N in range(50, 70) if e[N] - e[N-1] > 1e-6])
@@ -45,7 +47,7 @@ for bc in ({}, {"apbcx": True}, {"apbcx": True, "apbcy": True}):
 Worauf man bei der Auswahl achtet:
 
 1. **Füllung:** möglichst nahe an der gewünschten Dotierung. 58 und 62 liegen symmetrisch um Roths Dotierung 1/6.
-2. **Größe der Lücke:** Sie sollte klein sein, aber nicht null. Eine große Lücke wie bei APBC-xy (0.52 t) macht den Cluster faktisch zum Isolator. Das freie Gas hat dort $\rho_T/D \approx 0$ statt des metallischen Werts $-0.29$.
+2. **Größe der Lücke:** Sie sollte klein sein, aber nicht null. Eine große Lücke wie bei APBC-xy (0.52 t) unterdrückt jede Paarung, die schwächer ist als sie, und verfälscht den Vergleich in die andere Richtung. Am Drude-Gewicht sieht man davon nichts: Es ist dort mit 0.200 so groß wie auf den Nachbarclustern. Das Verhältnis $\rho_T/D$ freier Elektronen schwankt von Cluster zu Cluster stark (0.13 bei 57, −0.12 bei 61, −0.29 bei APBC-x 58); im unendlichen Metall ist es null.
 3. **Modellparameter:** Mit $t'$ und $t''$ verschieben sich die Schalen. Für die Hg-Parameter auf 12×12 ist APBC-x 58 geschlossen ($\delta = 0.036$), 62 dagegen offen. Die Suche muss deshalb für jeden Parametersatz neu laufen.
 4. **Weitere Freiheitsgrade:** Ein beliebiger Twist $e^{i\theta}$ ($s \in [0,1)$) oder Rechteck-Cluster bieten mehr Möglichkeiten. Ein Twist macht die Wellenfunktion allerdings komplex.
 
@@ -62,6 +64,8 @@ Im BCS-Zustand ist die Paaramplitude im k-Raum
 $$u_k v_k = \frac{\Delta_k}{2E_k},\qquad E_k = \sqrt{\xi_k^2 + \Delta_k^2},\qquad \xi_k = \varepsilon_k - \mu .$$
 
 Liegt ein k-Punkt genau auf dem Fermi-Niveau ($\xi_k = 0$), gilt **$u_k v_k = \tfrac12$, unabhängig davon, wie klein $\Delta_k$ ist**, solange $\Delta_k \neq 0$. Bei einer offenen Schale liegt das chemische Potential genau auf der Schale. Alle Schalenzustände sind dann schon für infinitesimales $\Delta$ maximal gepaart. Bei einer geschlossenen Schale liegt $\mu$ in der Lücke, $|\xi_k| \gtrsim \delta/2$ für alle $k$, und die Paaramplitude bleibt klein, solange $\Delta_k \ll \delta$.
+
+(In diesem Text ist $\Delta_0$ der Parameter des Programms, $\Delta_k = 2\Delta_0(\cos k_x - \cos k_y)$. Die größte Lücke ist $4\Delta_0$.)
 
 ![Paaramplitude im k-Raum, offene gegen geschlossene Schale](fig/schalen_pk.png)
 
@@ -115,7 +119,7 @@ Daraus könnte man schließen, man habe das Problem nur verschoben: Die geschlos
 
 1. **Vor jeder Rechnung die Schalenstruktur bestimmen** (Abschnitt 2). Bei offener Schale sind $P_d$-Plateau, $p(k)$ und $\rho_T/D$ als SC-Nachweis ungeeignet.
 2. **Für den SC-Test geschlossene Schalen mit kleiner, aber endlicher Lücke wählen** und als Referenz einen Normalzustand auf *demselben* Cluster rechnen, z. B. kanonisch oder mit eingefrorener, verschwindender Paarung.
-3. **Echte Paarung erkennt man an der Größenskalierung.** Über mehrere geschlossene Cluster wachsender Größe bleiben $P_d$-Plateau und $\rho_T(q_\mathrm{min})$ endlich. Ein Schaleneffekt fällt wie $1/N$ ab, und auf geschlossenen Schalen gibt es ihn gar nicht.
+3. **Echte Paarung erkennt man an der Größenskalierung.** Über mehrere geschlossene Cluster wachsender Größe bleiben $P_d$-Plateau und $\rho_T(q_\mathrm{min})$ endlich. Ein Schaleneffekt fällt ab, die Paaramplitude wie $1/N$ und $P_d$ wie $1/N^2$, und auf geschlossenen Schalen gibt es ihn gar nicht.
 4. **Den trainierten Paarparameter ansehen:** Schrumpft $\Delta_0$ auf die Größe der Niveauabstände an der Fermi-Fläche, ist das ein Warnsignal. Auf einer offenen Schale ist es die Signatur des Schaleneffekts, auf einer geschlossenen heißt es „keine Paarung“.
 5. **Alternative:** Twist-Mittelung über viele Randbedingungen verschmiert die Schalen. Sie ist teurer, liefert aber direkt eine Näherung an das Kontinuum.
 
@@ -126,7 +130,7 @@ Daraus könnte man schließen, man habe das Problem nur verschoben: Die geschlos
 | kanonisch (ohne Paarung) | $-1.09476(17)$ / $-1.09488(19)$ | $1.3\cdot10^{-3}$ | $2\cdot10^{-5}$ |
 | projizierte BCS, Paarung frei | $-1.09519(30)$ | $2.1\cdot10^{-3}$ | $0.9\cdot10^{-3}$ |
 
-Die Energie unterscheidet sich nur um 0.0004 pro Platz ($\approx 1.3\sigma$), also nicht signifikant. Die leichte Erhöhung von $P_d$ entspricht ungefähr $\Phi^2$ der kleinen verbleibenden Paaramplitude ($\Phi \approx 0.03$ bei $\Delta_0 = 0.008$, siehe Tabelle in 3.2). Es gibt also keine Instabilität gegen Paarung. Die Restpaarung ist energetisch neutral, eine flache Richtung des Variationsproblems. Ein Vergleichslauf mit eingefrorener Paarung im selben Ansatz und ein Start mit großem $\Delta_0 = 0.2$ laufen noch.
+Die Energie unterscheidet sich nur um 0.0004 pro Platz ($\approx 1.3\sigma$), also nicht signifikant. Die leichte Erhöhung von $P_d$ entspricht ungefähr $\Phi^2$ der kleinen verbleibenden Paaramplitude ($\Phi \approx 0.03$ bei $\Delta_0 = 0.008$, siehe Tabelle in 3.2). Es gibt also keine Instabilität gegen Paarung. Die Restpaarung ist energetisch neutral, eine flache Richtung des Variationsproblems. Der Vergleichslauf mit eingefrorener Paarung im selben Ansatz gibt $-1.0940(2)$ und $-1.0943(2)$, also keinen klaren Gewinn durch Paarung. Ein Start mit großem $\Delta_0 = 0.2$ blieb bei $-0.97$ hängen und wurde verworfen.
 
 ---
 
@@ -157,5 +161,7 @@ Daraus ergibt sich ein praktikables Rezept:
 * **Den Normalanteil abziehen.** $P_d^{\mathrm{vert}}(r) = P_d(r) - P_d^{GG}(r)$, wobei $P_d^{GG}$ aus der gemessenen Einteilchen-Greensfunktion *desselben* Zustands berechnet wird ([code/pd_wick.py](../code/pd_wick.py) kann das schon). Für das freie Gas ist das identisch null, für einen BCS-Zustand bleibt genau das Kondensat $|F|^2$. Das ist auch Roths $\bar C_p$-Konvention. Damit verschwindet der größte Teil des Untergrunds schon auf einem einzelnen Cluster. Übrig bleiben nur echte Wechselwirkungskorrelationen.
 * **Twist-Mittelung mit 10–20 Twists** auf zwei bis drei Größen (16, 20, 24), mit dem kanonischen Normalzustand und dem projizierten BCS-Zustand auf denselben Twists.
 * **Extrapolation** des Plateau-Mittels mit einem abfallenden, oszillierenden Untergrund. Das Kriterium ist ein Achsenabschnitt, der signifikant über null liegt, verglichen mit $4\Delta_d^2 \sim 10^{-3}$.
+
+**Was daraus wurde:** Genau dieses Rezept haben wir danach am Xu-Punkt angewandt, mit Erfolg ([ergebnisse_xu_punkt.md](ergebnisse_xu_punkt.md)).
 
 Für unseren Hg-Befund heißt das: Die bisherigen $P_d$-Messungen (12×6 bis 16×16, meist kanonisch) können ein Kondensat der Stärke $\Delta_d \approx 0.017$ weder nachweisen noch ausschließen. Der kanonische Ansatz enthält zudem keine Paarung im Startzustand; ein Kondensat müsste vollständig aus dem Propagator entstehen. Ein Widerspruch zu Xu et al. besteht deshalb nicht.

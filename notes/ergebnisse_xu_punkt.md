@@ -1,24 +1,53 @@
 # Xu-Punkt mit VAFQMC: Ergebnisse 20./21.12.2026
 
-$U=8$, $t'=-0.2$, $t''=0$, Lochdotierung 1/8. Referenz: Xu et al., Science 2024, $\Delta_d=0.017(3)$ im thermodynamischen Limes
-(Plateau $4\Delta_d^2\approx0.0012$), Supraleitung zusammen mit teilgefüllten Streifen. Methode: [tutorial_vafqmc.md](tutorial_vafqmc.md);
-Größen und Fallstricke: [tutorial_schaleneffekt.md](tutorial_schaleneffekt.md). Alle Werte variationell (obere Schranken der Energie).
+**Worum es geht.** Xu et al. (Science 2024) fanden im Hubbard-Modell einen Punkt, an dem Supraleitung und Streifen zusammen auftreten: $U=8$, $t'=-0.2$, $t''=0$, ein fehlendes Elektron auf acht Plätze. Wir haben ihn nachgerechnet, weil er nahe an
+Hg1201 liegt. Unsere Frage: Wie steif sind die Zustände dort, und passt das zum Experiment?
 
-**Produktionsstand:** Alle VAFQMC-Rechnungen bis 21.12.2026 (Roth geschlossene Schale, Xu-Punkt 12×12/16×8, Streifen, transversaler Test) liefen mit dem Code von Commit `490668c` (Archiv-Historie, s. `betrieb.md`; Git-Tag `vafqmc-produktion-2026-12`; Code in `code/` identisch mit `275b45d`). Danach nur Kommentare/Hilfetexte (`b9bd64e`, `4a69186`) und eine Abbruchmeldung für `--nambu --apbcy`; Rechenweg unverändert.
+**Die Antwort kurz.** Auf 12×12 liegen zwei gepaarte Zustände fast gleich tief: ein gleichmäßiger und einer mit Streifen. Der gleichmäßige ist etwa 1.7-mal zu steif, der gestreifte etwa 1.7-mal zu weich. Welcher in Wirklichkeit gewinnt, können wir
+nicht entscheiden.
+
+Begriffe erklärt [grundbegriffe.md](grundbegriffe.md), die Methode [tutorial_vafqmc.md](tutorial_vafqmc.md), Fallstricke kleiner Gitter [tutorial_schaleneffekt.md](tutorial_schaleneffekt.md). Alle Energien sind variationell, also obere Schranken.
+
+---
 
 ## 1. Energien und Paarkorrelation
+
+### So sieht ein Streifen aus
+
+![Löcher und Spins im Streifenzustand auf 12×12 und 16×8](fig/xu_streifen.png)
+
+*Oben: Mittelwerte an jedem Platz. Je größer und dunkler der Kreis, desto mehr Löcher (0.09 bis 0.16 pro Platz). Pfeil: Spin, seine Länge ist die Stärke der Ordnung. Darunter die Mittel jeder Spalte; bei der Spinordnung ist das Schachbrettmuster herausgerechnet. Gezeigt sind die ungepaarten Zustände, aus denen die gestreiften der Tabelle entstanden sind.*
+
+Die Löcher verteilen sich nicht gleichmäßig. Sie sammeln sich in senkrechten Linien, den **Streifen**. Dazwischen ordnen sich die Spins abwechselnd wie im undotierten Material, und an jeder Linie kehrt sich das Muster um: Dort geht die Spinordnung durch null. So stören
+Löcher, die sich entlang der Linie bewegen, das Spinmuster nicht. Der Unterschied ist kleiner, als das Wort „Streifen“ vermuten lässt: Die Löcherdichte schwankt um etwa 30 % um ihren Mittelwert.
+
+**Gefüllt oder halb gefüllt** sagt, wie viele Löcher ein Streifen pro Platz seiner Länge trägt. Auf 12×12 sind es 0.75 (zwei Streifen, 18 Löcher), auf 16×8 genau 0.5 (vier Streifen, 16 Löcher). Die Streifen müssen in das Gitter passen; deshalb gewinnt auf jedem Gitter ein anderer.
+
+### Das Paarplateau
+
+![Paarkorrelation gegen den Abstand auf 12×12](fig/xu_paarplateau.png){width=72%}
+
+*Paarkorrelation $P_d^\mathrm{vert}$ auf 12×12: Weiß ein Paar an einem Ort von einem Paar in einigem Abstand? Homogen: Mittel über 10 Twists. Streifen: ein Twist. Graues Band: was die Paarung von Xu et al. ergäbe ($4\Delta_d^2$ mit $\Delta_d=0.017(3)$, auf unendliche Größe hochgerechnet).*
+
+In einem Supraleiter fällt diese Größe mit dem Abstand nicht auf null, sondern bleibt auf einem festen Wert stehen. Genau das sieht man: Ab Abstand 3 sind alle Kurven waagerecht, aber auf sehr verschiedener Höhe. Zwei Vorbehalte gehören dazu:
+
+- **Homogen, gepaart** liegt 2.6-mal so hoch wie bei Xu et al. Unser Ansatz überschätzt die Paarung dort vermutlich.
+- **Der Streifen hat auch ohne Paarung im Ansatz schon 0.0006.** Die Paarung hebt ihn auf 0.0013. Dass dieser Wert das Band trifft, ist also ein schwächeres Indiz, als es zunächst aussieht.
+
+### Die Zahlen
 
 | Zustand | 12×12 $E/N$ | $P_d^\mathrm{vert}$-Plateau | 16×8 $E/N$ | $P_d^\mathrm{vert}$-Plateau |
 |---|---|---|---|---|
 | homogen normal (Mittel 10 Twists) | −0.7359 | 0.00005 | −0.7343 | 0.00013 |
 | homogen BCS, projiziert (Mittel 10 Twists) | **−0.7425** | **0.00307(6)** | −0.7368 | 0.00118(12) |
-| Streifen ohne Paarung | −0.7405 (Twist (0, 0.13)) | ~0.0006 | **−0.7469** (APBC-y, halbgefüllt) | ~0.0001 |
-| Streifen plus Paarung | −0.7416 (Twist (0, 0.13)) | **~0.0013** | −0.7467 | ~0.0002 |
+| Streifen ohne Paarung | −0.7408(3) (Twist (0, 0.13)) | ~0.0006 | **−0.7469** (APBC-y, halbgefüllt) | ~0.0001 |
+| Streifen plus Paarung | −0.7416(3) (Twist (0, 0.13)) | **~0.0013** | −0.7467 | ~0.0002 |
 
-- 12×12: Paarung senkt die Energie gegenüber homogen normal an allen 10 Twists, $\Delta E/N=-0.0066(8)$. Streifen plus Paarung liegt
+- 12×12: Der gepaarte homogene Zustand liegt an allen 10 Twists unter dem ungepaarten, $\Delta E/N=-0.0066(8)$. **Dieser Vergleich ist nicht fair:** Der gepaarte wurde nach der Umrechnung noch 150 Iterationen mit allen Parametern
+  trainiert, der ungepaarte nicht. Eine Kontrolle mit gleich langem Training läuft (22.12.). Beim Streifen, wo beide gleich trainiert sind, bringt Paarung nur $-0.0008(4)$. Streifen plus Paarung liegt
   innerhalb ~0.001 gleichauf; sein Plateau entspricht $\Delta_d\approx0.018$ (Xu: 0.017(3)), aus einem Twist.
 - 16×8: Der halbgefüllte Streifen ohne Paarung ist Grundzustand (0.010 unter homogen BCS); Paarung darauf bringt nichts.
-- Kanonischer Normalzustand 12×12 PBC $E/N=-0.734465(80)$ gegen Rendes Pfaffian-NQS $-0.74425$: VAFQMC (4 Schichten, $\tau=0.5$)
+- Kanonischer Normalzustand 12×12 PBC $E/N=-0.7345(8)$ gegen Rendes Pfaffian-NQS $-0.74425$: VAFQMC (4 Schichten, $\tau=0.5$)
   liegt 1.3 % höher.
 
 ## 2. Steifigkeiten
@@ -33,7 +62,13 @@ Lokal ($d\langle J\rangle/dA$ am festen Zustand, Drude-artig, obere Schranke fü
 | Streifen ohne Paarung | 0.013 / 0.021 | −0.003 / 0.026 |
 | Streifen plus Paarung | 0.018 / 0.024 | 0.001 / 0.030 |
 
-Transversal ($\rho_T$ bei $q=2\pi/12$, 12×12, Mittel über 10 Twists; superfluider Anteil, Meißner-Antwort):
+Lokal sieht man also zwischen gepaart und ungepaart keinen Unterschied, der etwas über Supraleitung sagt. Den Unterschied macht das quer gewellte (transversale) Feld:
+
+![Transversale Antwort an zehn Twists](fig/xu_twists.png){width=82%}
+
+*Transversale Antwort des homogenen Zustands auf 12×12, Mittel aus x- und y-Richtung, an jedem der 10 Twists. Balken: statistischer Fehler. Ein Supraleiter verdrängt das Feld (positiv), ein Metall nicht.*
+
+Die beiden Punktwolken berühren sich nicht: Der schwächste gepaarte Wert (0.007) liegt über dem stärksten ungepaarten (0.002). Mittelwerte bei $q=2\pi/12$:
 
 | Zustand | $\rho_{T,x}$ | $\rho_{T,y}$ |
 |---|---|---|
@@ -61,13 +96,13 @@ Transversal auf den Streifenzuständen (22.12., je **ein** Twist, $q=2\pi/L_\per
   (nicht geprüft): Die Streifen leiten wie schwach gekoppelte Ketten, und eine Modulation quer zu ihnen wirkt auf jede Kette wie ein
   gleichförmiges Feld.
 - Vorbehalte: je ein Twist (homogen streute $\rho_T$ zwischen den Twists um ~0.007), ein $q$, und bei der kleineren Paarung des
-  Streifens ($\Delta_0=0.024$ gegen 0.059 homogen, 12×12) ist die $q$-Dämpfung vermutlich stärker. Ein kleiner superfluider Anteil ist
+  Streifens (größte Lücke der Wellenfunktion $\Delta_{\max}=0.10\,t$ gegen $0.24\,t$ homogen, 12×12) ist die $q$-Dämpfung vermutlich stärker. Ein kleiner superfluider Anteil ist
   damit nicht ausgeschlossen.
 
 ## 3. Einordnung für die $T_c$-Kette: welche Mechanismen führen zu einem vernünftigen $T_c$?
 
 Ziel ist hier keine Vorhersage für Hg1201, sondern zu zeigen, welche Mechanismen in der Nähe seiner Parameter die Steifigkeit in den
-passenden Bereich bringen. Direkter Maßstab ist die gemessene Steifigkeit von Hg1201 (aus der Eindringtiefe): $J\approx0.036\,t$ nahe 1/8 (74 K) und
+passenden Bereich bringen. Direkter Maßstab ist die gemessene Steifigkeit von Hg1201 (aus der Eindringtiefe): $J\approx0.036\,t$ unterdotiert (74 K, Dotierung etwa 0.11) und
 $0.046\,t$ optimal (97 K), also $T_c/J\approx0.39$.
 
 Zur Orientierung $T_c=c_d\,\rho\,t$ mit $t=5350$ K. Der Faktor $c_d$ für **d-Wellen-Paarung** ist keine Konstante: Er wächst, wenn die Lücke relativ zur
@@ -80,11 +115,11 @@ Lücke $\Delta_0=39$ meV. Der Wert 0.9 gilt nur für voll gegappte s-Wellen-Paar
 | Xu-Punkt, homogen gepaart, 12×12 | 0.061 | 0.41 | ~130 K |
 | Xu-Punkt, Streifen plus Paarung, 12×12 | 0.021 | 0.61 | ~70 K |
 | Xu-Punkt, Streifen plus Paarung, 16×8 (stark anisotrop) | 0.015 | 0.67 | ~55 K |
-| *Kontrolle: gemessenes $J$ nahe 1/8* | 0.036 | 0.51 | ~100 K (gemessen 74 K) |
+| *Kontrolle: gemessenes $J$, unterdotiert* | 0.036 | 0.51 | ~100 K (gemessen 74 K) |
 | *Kontrolle: gemessenes $J$, optimal* | 0.046 | 0.46 | ~115 K (gemessen 97 K) |
 
 **Lesart:** Die Kontrollzeilen zeigen, dass das effektive Modell $T_c$ um 15–35 % überschätzt. Damit gerechnet liegt der Streifen mit Paarung etwas unter dem
-Experiment nahe 1/8 (74 K), der homogene gepaarte Zustand darüber. Dasselbe sagt der direkte Vergleich der Steifigkeiten: 0.021 und 0.061 rahmen
+Experiment (74 K, unterdotiert), der homogene gepaarte Zustand darüber. Dasselbe sagt der direkte Vergleich der Steifigkeiten: 0.021 und 0.061 rahmen
 die gemessenen 0.036 ein, jeweils mit einem Faktor von etwa 1.7. Beide Zustände liegen auf 12×12 energetisch fast gleichauf. Schwächere, fluktuierende oder
 nur teilweise geordnete Streifen wären ein naheliegender Weg dazwischen; gerechnet ist das nicht. Die Annahmen des effektiven Modells verschieben die Werte um etwa ±20 %
 (Streifen 54–80 K, homogen 110–146 K), nicht aber ihre Reihenfolge. Unsicher ist außerdem, dass die Lücke für beide Zustände gleich angesetzt ist und das Modell keine Streifen kennt.
@@ -102,18 +137,13 @@ nur teilweise geordnete Streifen wären ein naheliegender Weg dazwischen; gerech
 - Gezeigt: Am Xu-Punkt gibt es zwei fast gleich tiefe Zustände mit Paarplateau, deren lokale Steifigkeiten das Experiment einrahmen. Die Kette
   gibt dafür ~70 K (Streifen) und ~130 K (homogen), gegen 74 K im Experiment.
 - Indizien für Supraleitung, nach Stärke:
-    - *Homogen gepaart, 12×12: deutlich.* Paarplateau, Energiegewinn durch Paarung an allen 10 Twists und eine transversale Antwort
-      $+0.0146(18)$, positiv an 10 von 10 Twists; ungepaart ist sie negativ wie im freien Gas.
+    - *Homogen gepaart, 12×12: deutlich.* Paarplateau und eine transversale Antwort
+      $+0.0146(18)$, positiv an 10 von 10 Twists; ungepaart ist sie negativ wie im freien Gas. Die tiefere Energie zählt nicht als Indiz, solange der Vergleich nicht fair ist (Abschnitt 1).
     - *Streifen plus Paarung, 12×12: schwächer.* Das Paarplateau entspricht dem Wert von Xu et al. In der transversalen Antwort ist der
       Unterschied zum ungepaarten Streifen klein: quer $+0.0028(9)$, entlang $-0.0011(9)$, aus einem Twist.
     - Beide Zustände liegen auf 12×12 energetisch innerhalb ~0.001 pro Platz gleichauf.
-- **Warum 25 % sichtbar nicht heißt, dass nur 25 % superfluid sind:** $\rho_T$ ist erst für $q\to0$ gleich $\rho_s$. Ein *vollständig* superfluider
-  Mean-Field-Zustand mit den trainierten Parametern ($\Delta_0=0.059$) zeigt an denselben 10 Twists bei $q=2\pi/12$ nur 22(1) % seiner lokalen
-  Steifigkeit, positiv an 10 von 10 Twists; ungepaart −4 %, an keinem positiv (`code/bdg_rhoT_protocol.py`). Gemessen sind 24(3) % bzw. −5 %.
-  Bei halbem $q$ wären es 43 %, bei einem Achtel 76 % (`code/bdg_rhoT_q.py`). Dieselbe Dämpfung sieht man
-  im attraktiven Modell, das sicher supraleitet: DQMC bei $T=0.1$ gibt transversal nur 71 % der gleichförmigen Steifigkeit auf 8×8, 88 % auf
-  16×16. Unser Ergebnis ist mit voller Superfluidität verträglich, beweist sie aber nicht:
-  Ist die wirksame Lücke relativ zum Hüpfen größer als die trainierte, wäre mehr zu erwarten (46 % bei $\Delta_0=0.156$).
+- **Warum 25 % sichtbar nicht heißt, dass nur 25 % superfluid sind:** Bei so kurzer Wellenlänge zeigt auch ein *vollständig* superfluider Zustand nur einen Teil seiner Steifigkeit. In Mean-Field mit unseren Parametern und an denselben 10 Twists sind es 22(1) %, gemessen
+  sind 24(3) %. Das ist mit voller Superfluidität verträglich, beweist sie aber nicht: Mit einer größeren wirksamen Lücke wäre mehr zu erwarten. Warum das so ist, steht in [tutorial_steifigkeit.md](tutorial_steifigkeit.md), Abschnitt 4; den Vergleich mit DQMC zeigt die Abbildung in Abschnitt 3 dort.
 - **Möglicher Test ohne größere Fläche:** 24×6 hat so viele Plätze wie 12×12, aber das halbe $q$ in der langen Richtung. In Mean-Field steigt der
   sichtbare Anteil an den vier Randbedingungen ohne Paarimpuls (PBC/APBC) von 25 % auf 44 % (`code/bdg_rhoT_elongated.py`).
 - Angenommen bleibt daher $\rho_s=D$. Die transversale Zahl ist als Schätzung für $\rho_s$ nur eine untere, die lokale eine obere.
@@ -123,4 +153,7 @@ nur teilweise geordnete Streifen wären ein naheliegender Weg dazwischen; gerech
 - Offen: Streifen plus Paarung bei weiteren Twists; zweites $q$ bzw. größere Zelle; Größenserie mit kanonischen (vorzeichengünstigen)
   Normal- und Streifenzuständen.
 
-Daten: `data/nqs/v3060t/run`, `data/nqs/v3090x/run`, `data/nqs/vtrans/run`, `data/nqs/box_ysb`. Protokoll: [projekt_hg1201.md](projekt_hg1201.md).
+Rohdaten (nicht im Repository): `data/nqs/v3060t/run`, `data/nqs/v3090x/run`, `data/nqs/vtrans/run`, `data/nqs/box_ysb`. Protokoll: [projekt_hg1201.md](projekt_hg1201.md).
+Abbildungen: [code/fig_xu.py](../code/fig_xu.py), die gezeichneten Zahlen liegen in `code/ref/xu_fig.json`.
+
+**Produktionsstand:** Alle VAFQMC-Rechnungen bis 21.12.2026 (Roth geschlossene Schale, Xu-Punkt 12×12/16×8, Streifen, transversaler Test) liefen mit dem Code von Commit `490668c` (Archiv-Historie, s. `betrieb.md`; Git-Tag `vafqmc-produktion-2026-12`; Code in `code/` identisch mit `275b45d`). Danach nur Kommentare/Hilfetexte (`b9bd64e`, `4a69186`) und eine Abbruchmeldung für `--nambu --apbcy`; Rechenweg unverändert.

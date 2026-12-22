@@ -22,6 +22,8 @@ import os, sys
 _nd = int(sys.argv[sys.argv.index("--ndev") + 1]) if "--ndev" in sys.argv else 16
 os.environ["XLA_FLAGS"] = os.environ.get("XLA_FLAGS", "") + f" --xla_force_host_platform_device_count={_nd}"
 os.environ.setdefault("JAX_PLATFORMS", "cpu")   # GPU: JAX_PLATFORMS=cuda, --ndev 1
+if "--f32" in sys.argv or "--nambu" in sys.argv: os.environ.setdefault("VAFQMC_QR", "2")   # QR every 2 layers; without it float32 gives wrong Nambu results silently (<N> 9.98 instead of 10, E off by 1 %)
+if "--f32" in sys.argv: os.environ.setdefault("JAX_DEFAULT_MATMUL_PRECISION", "highest")   # no TF32 products
 import argparse, json, time, pickle
 import optax
 import numpy as np
@@ -118,7 +120,7 @@ def main():
 
     g = ap.add_argument_group("evaluation (with --iters 0 --init run.pkl)")
     g.add_argument("--neval", type=int, default=0, help="number of sample batches (chains each) in the final evaluation; jackknife errors over chain blocks")
-    g.add_argument("--pair", action="store_true", help="d-wave pair correlations P_d(r), r = (0,2..Ly/2), (2..Lx/2,0), (2,2), co-moving with the pair winding at a twist; "
+    g.add_argument("--pair", action="store_true", help="d-wave pair correlations P_d(r) (--chains must be a multiple of 32: jackknife blocks), r = (0,2..Ly/2), (2..Lx/2,0), (2,2), co-moving with the pair winding at a twist; "
                    "Nambu also G(r) and the vertex part P_d - P_d[GG] (plateau 4 Delta_d^2); canonical: A = 0 only")
     g.add_argument("--pair_s", action="store_true", help="--nambu: on-site (s-wave) pair correlations <Delta^2> and P(r) (conventions arXiv:2610.06319)")
     g.add_argument("--corr", action="store_true", help="charge/spin structure factors N(q), S(q) and n_i, Sz_i (canonical only)")

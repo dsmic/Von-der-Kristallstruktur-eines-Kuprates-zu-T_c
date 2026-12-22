@@ -27,6 +27,6 @@ x = np.array([0, .05]); a.plot(x, .9 * x * 5350, color=TXT2, lw=1.2, ls=":"); a.
 for r, lab, c, dx, dy, ha in ((.021, "Streifen + Paarung (Xu-Punkt)", BLUE, .0025, -17, "left"), (.061, "homogen gepaart\n(Xu-Punkt)", BLUE, .0025, -17, "left"), (.12, "homogen,\nHg-Parameter", VIOLET, 0, -22, "center")):
     a.plot(r, f(r), "o", ms=10, color=c, zorder=4); a.text(r + dx, f(r) + dy, lab, fontsize=9.5, ha=ha, va="center", color=TXT)
 a.errorbar([.036, .046], [74, 97], xerr=[[.0025, .005], [.0025, .005]], fmt="D", ms=9, color=ORANGE, zorder=5, capsize=0, lw=1.6)
-a.text(.0395, 70, "Hg1201 gemessen, nahe 1/8", fontsize=9.5, va="center", color=TXT); a.text(.052, 93, "Hg1201 gemessen, optimal", fontsize=9.5, va="center", color=TXT)
+a.text(.0395, 70, "Hg1201 gemessen, unterdotiert", fontsize=9.5, va="center", color=TXT); a.text(.052, 93, "Hg1201 gemessen, optimal", fontsize=9.5, va="center", color=TXT)
 a.set_xlim(0, .138); a.set_ylim(0, 250); a.set_xlabel(r"Steifigkeit $\rho/t$"); a.set_ylabel("$T_c$ (K)"); a.grid(axis="y", color=GRID, lw=.7)
 fig.savefig(os.path.join(OUT, "kette_ergebnis.png"), bbox_inches="tight"); plt.close(fig)

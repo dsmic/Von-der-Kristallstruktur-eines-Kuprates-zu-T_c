@@ -2,6 +2,7 @@
 
 Erstes Glied der Kette „Struktur → $T_c$“ ([weg_hg1201_tc.md](weg_hg1201_tc.md)). Danach übernehmen [tutorial_vafqmc.md](tutorial_vafqmc.md) und
 [tutorial_nqs.md](tutorial_nqs.md) (Steifigkeit) und [tutorial_dqmc.md](tutorial_dqmc.md) (Faktor $c$). Alle Eingaben liegen in `hg1201/`. Stand 22.12.2026.
+Begriffe und Abkürzungen erklärt [grundbegriffe.md](grundbegriffe.md).
 
 ---
 
@@ -9,6 +10,12 @@ Erstes Glied der Kette „Struktur → $T_c$“ ([weg_hg1201_tc.md](weg_hg1201_t
 
 HgBa$_2$CuO$_{4+\delta}$ (Hg1201) hat acht Atome in der Elementarzelle und rund 250 Elektronen. Kein Verfahren behandelt sie alle mit der nötigen
 Genauigkeit. Für die Supraleitung zählt aber fast nur eine Ebene aus Kupfer und Sauerstoff und dort ein einziges Band.
+
+![Vom Kristall über die Kupferoxid-Ebene zum Modell](fig/struktur_kristall.png)
+
+*Von links nach rechts wird vereinfacht. Links die Elementarzelle: Der zusätzliche Sauerstoff $\delta$ setzt sich in die Quecksilberebene und zieht von dort Elektronen aus der Kupferoxid-Ebene ab. In der Mitte diese Ebene. Rechts, was davon übrig bleibt: ein Platz pro Kupfer. Der Sauerstoff steckt dann nur noch in der Größe von $t$.*
+
+Der Sauerstoff über dem Kupfer ist weiter weg als der in der Ebene (2.8 gegen 1.9 Å). Deshalb ist die Ebene elektronisch fast für sich. Das vollständige Modell mit allen Formelzeichen steht in [grundbegriffe.md](grundbegriffe.md), Abschnitt 2.
 
 Dieses Tutorial führt von der gemessenen Struktur zu den Zahlen, die das Modell festlegen:
 
@@ -31,12 +38,14 @@ DFT ersetzt das Problem vieler wechselwirkender Elektronen durch eines mit unabh
 Elektronendichte abhängt. Dichte und Potential werden abwechselnd berechnet, bis sie zueinander passen (SCF-Rechnung). Eingabe ist nur die Struktur: welche
 Atome, wo.
 
-Der Austausch-Korrelations-Teil des Potentials muss genähert werden, wir verwenden PBE. Für stark korrelierte Elektronen ist das zu grob: DFT macht aus
+Das klingt wie ein Trick, hat aber eine feste Grundlage: Die Energie des Grundzustands hängt nur von der Elektronendichte ab (Hohenberg und Kohn 1964). Die Dichte ist eine Funktion von drei Koordinaten statt von rund 750 (drei pro Elektron). Der Preis: Den genauen Zusammenhang kennt niemand, man muss ihn nähern.
+
+Genähert wird der sogenannte Austausch-Korrelations-Teil. Wir verwenden PBE, eine verbreitete Standardnäherung. Für stark korrelierte Elektronen ist das zu grob: DFT macht aus
 den undotierten Kupraten Metalle statt Isolatoren. Deshalb nehmen wir aus der DFT nur die *Hüpfterme* und behandeln die starke Wechselwirkung getrennt.
 
 ### 2.2 Bänder
 
-In einem Kristall hängt die Energie eines Elektrons von seinem Wellenvektor $k$ ab. Das ergibt die Bandstruktur. In Hg1201 schneidet nur ein Band die
+In einem Kristall hängt die Energie eines Elektrons von seinem Wellenvektor $k$ ab. Das ergibt die Bandstruktur. Einige Punkte haben Namen: Γ, X und M sind $(0,0)$, $(\pi,0)$ und $(\pi,\pi)$ in der Ebene. In Hg1201 schneidet nur ein Band die
 Fermi-Energie deutlich: das antibindende Band aus dem Kupferorbital $d_{x^2-y^2}$ und den Sauerstofforbitalen dazwischen.
 
 ### 2.3 Wannier-Funktionen: vom Band zum Hüpfen
@@ -53,8 +62,17 @@ $$t=-H(1,0),\qquad t'=-H(1,1),\qquad t''=-H(2,0).$$
 *Links: die drei Hüpfterme auf dem Kupfergitter. Rechts: DFT-Bänder (grau), das Wannier-Band mit richtigem und falschem Fenster (Abschnitt 5) und das Band, das aus nur
 drei Zahlen entsteht (gestrichelt).*
 
-Die gestrichelte Kurve ist die eigentliche Rechtfertigung des Modells: Drei Zahlen geben das ganze Band auf 0.16 eV genau wieder, bei einer Bandbreite von 4 eV. Den Rest
+Die gestrichelte Kurve ist die eigentliche Rechtfertigung des Modells: Drei Zahlen geben das ganze Band mit höchstens 0.16 eV Fehler wieder, bei einer Bandbreite von 4 eV. Den Rest
 machen längere Hüpfwege aus.
+
+**Was die drei Zahlen bewirken.** $t$ legt fest, wie breit das Band ist. $t'$ und $t''$ ändern vor allem die *Form* der Fermi-Linie, also der Grenze zwischen besetzten und leeren Zuständen:
+
+![Größe der Hüpfterme und Form der Fermi-Linie](fig/struktur_fermi.png)
+
+*Links: Größe aller Hüpfterme gegen den Abstand; in Klammern, wie viele Plätze man in x und y weiterspringt. Die Skala ist logarithmisch. Rechts: Fermi-Linie bei Dotierung 1/8, wenn man einen Hüpfterm nach dem anderen dazunimmt.*
+
+- **Links sieht man, warum drei Zahlen genügen:** Schon der vierte Term ist mehr als viermal kleiner als $t''$. Und das Hüpfen zur Nachbarebene ist 60-mal kleiner als $t$. Deshalb rechnen wir in zwei Dimensionen.
+- **Rechts sieht man, warum man auf $t'$ und $t''$ nicht verzichten kann:** Mit $t$ allein ist die Linie fast eine Raute, mit allen drei Termen vier Bögen. An der Fermi-Linie entscheidet sich, welche Ordnung günstig ist. Der Xu-Punkt, an dem wir gepaarte Zustände finden, liegt zwischen beiden.
 
 ---
 
@@ -148,7 +166,7 @@ Unsicherheit: $t$ auf etwa 10–20 %, $t'/t$ zwischen −0.16 und −0.26, $t''/
 
 ## 7. Gegenprobe: warum La$_2$CuO$_4$ anders ist
 
-La$_2$CuO$_4$ hat dieselben Kupfer-Sauerstoff-Ebenen, wird aber nur bei etwa 40 K supraleitend. Mit derselben Kette bekommen wir $t'/t\approx-0.06$ statt $-0.19$.
+La$_2$CuO$_4$ hat dieselben Kupfer-Sauerstoff-Ebenen, wird aber nur bei etwa 40 K supraleitend. Gemeint ist die dotierte Verbindung; die reine ist ein Isolator. Mit derselben Kette bekommen wir $t'/t\approx-0.06$ statt $-0.19$.
 
 Den Grund zeigt ein Modell mit zwei Orbitalen, $d_{x^2-y^2}$ und $d_{z^2}$:
 
@@ -156,6 +174,8 @@ Den Grund zeigt ein Modell mit zwei Orbitalen, $d_{x^2-y^2}$ und $d_{z^2}$:
 |---|---|---|---|
 | Hg1201 | 1.8–2.2 | 0.08–0.10 | −0.15 bis −0.21 |
 | La$_2$CuO$_4$ | 0.9–1.4 | 0.17–0.22 | −0.18 bis −0.20 |
+
+Der Einfluss von $d_{z^2}$ geht etwa mit Kopplung² durch Abstand. Bei La$_2$CuO$_4$ ist der Abstand gut halb so groß und die Kopplung doppelt so stark, der Einfluss also rund achtmal größer.
 
 Das reine Orbital ist in beiden Materialien praktisch gleich. In La$_2$CuO$_4$ mischt sich $d_{z^2}$ stark ein und drückt das effektive $t'$ (Mechanismus von Sakakibara et al. 2010).
 Für La$_2$CuO$_4$ ist ein Modell mit einem Band also fragwürdig. Für Hg1201 ist es gut begründet, und das ist ein Grund, warum wir mit diesem Material arbeiten.
@@ -167,7 +187,8 @@ Für La$_2$CuO$_4$ ist ein Modell mit einem Band also fragwürdig. Für Hg1201 i
 ### 8.1 Idee des cRPA
 
 Zwei nackte Elektronen im selben Wannier-Orbital stoßen sich mit 13.5 eV ab, fast $30\,t$. Im Kristall schirmen die übrigen Elektronen das ab. **cRPA** (constrained random phase approximation) berechnet
-diese Abschirmung, lässt dabei aber die Abschirmung durch das Band selbst weg: Die soll ja später das Hubbard-Modell liefern, und man würde sie sonst doppelt zählen.
+diese Abschirmung. Man kann sich das wie eine Ladung in Wasser vorstellen: Die Umgebung ordnet sich um und schwächt die Abstoßung. Unser Hubbard-Modell enthält aber selbst schon Elektronen, die abschirmen. Rechnete man
+ihren Beitrag vorab hinein, wäre er doppelt drin. Deshalb lässt cRPA genau dieses eine Band aus.
 
 ### 8.2 Unser Ergebnis
 
@@ -184,13 +205,13 @@ Gerechnet mit RESPACK, geprüft an dessen La$_2$CuO$_4$-Beispiel:
 ### 8.3 Warum wir trotzdem U = 8 nehmen
 
 Einfaches cRPA schirmt bei einem Modell mit nur einem Band erfahrungsgemäß zu stark ab. Aufwendigere Verfahren, die das korrigieren, geben $U/t$ zwischen 7.4 und 9.5. $U=8$ liegt darin, und viele
-Vergleichsrechnungen in der Literatur benutzen genau diesen Wert. Es bleibt eine Wahl und kein Ergebnis unserer Kette: Ab initio ist $U$ bei uns nur auf etwa 4–9 $t$ eingegrenzt.
+Vergleichsrechnungen in der Literatur benutzen genau diesen Wert. Es bleibt eine Wahl und kein Ergebnis unserer Kette: Ab initio ist $U$ bei uns nur auf etwa 4–9.5 $t$ eingegrenzt.
 
 ---
 
 ## 9. Was die Unsicherheiten für $\rho$ und $T_c$ bedeuten
 
-Auf 12×6 haben wir die Steifigkeit mit veränderten Parametern gerechnet (NQS, Hg-Parameter, $\rho=0.124(4)$ bei $U=8$):
+Auf 12×6 (antiperiodisch in x, 30+30) haben wir die Steifigkeit mit veränderten Parametern gerechnet (NQS, Hg-Parameter, $\rho=0.124(4)$ bei $U=8$):
 
 | Änderung | $\rho$ | relativ |
 |---|---|---|
@@ -239,13 +260,14 @@ Diese Zahlen sind Drude-Gewichte auf einem kleinen Cluster. Die *relativen* Änd
 | `hg1201/win_scan.sh`, `hr_params.py`, `hr_params.jsonl` | Fensterscan, Hüpfterme auslesen, alle Ergebnisse |
 | `hg1201/crpa/` | Eingaben und Skripte für RESPACK (eigene Umgebung mit QE 6.6) |
 | `hg1201/README.md` | ausführliches Protokoll, auch zu La$_2$CuO$_4$ |
-| `code/fig_struktur.py` | Abbildungen |
+| `code/fig_struktur.py`, `fig_kristall.py` | Abbildungen; die DFT-Bänder dafür liegen in `code/ref/struktur_baender.json` |
 
 ## Quellen
 
 Vollständige Angaben mit DOI: [literatur.md](literatur.md).
 
 - Struktur: Chmaissem et al., Physica C 212, 259 (1993). Pseudopotentiale: PseudoDojo.
+- DFT: Hohenberg und Kohn, Phys. Rev. 136, B864 (1964); PBE: Perdew, Burke, Ernzerhof (1996).
 - Hirayama, Yamaji, Misawa, Imada, arXiv:1708.07498 (2018); Ohgoe et al. 2020; Morée et al. 2022; Schmid et al. 2023: ab initio Modelle.
 - Sakakibara et al., PRL 105, 057003 (2010): Rolle von $d_{z^2}$.
 - Software: Quantum ESPRESSO, Wannier90, RESPACK.

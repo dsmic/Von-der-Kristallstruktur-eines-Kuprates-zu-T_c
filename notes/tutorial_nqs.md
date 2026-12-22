@@ -4,6 +4,7 @@ Teil der Kette „Struktur → $T_c$“ ([weg_hg1201_tc.md](weg_hg1201_tc.md)) u
 ([tutorial_vafqmc.md](tutorial_vafqmc.md)). Was offene und geschlossene Schalen sind, erklärt
 [tutorial_schaleneffekt.md](tutorial_schaleneffekt.md). Hier geht es um die Methode und ihre Anwendung; die Optionen beschreibt
 `code/nqs_sbp.py --help`. Stand 22.12.2026.
+Begriffe und Abkürzungen erklärt [grundbegriffe.md](grundbegriffe.md).
 
 ---
 
@@ -14,8 +15,10 @@ Steifigkeit. Ein NQS beschreibt die Wellenfunktion durch ein neuronales Netz und
 
 Zwei Eigenschaften machen das für uns interessant:
 
-- **Kein Vorzeichenproblem.** Gesampelt wird nach $|\psi(x)|^2$, und das ist nie negativ. Paarung und Twist verschlechtern die Statistik
-  nicht. Bei VAFQMC kostet gerade das am meisten: Dort fällt $\langle s\rangle$ für gepaarte Zustände auf 0.04–0.08.
+- **Kein Vorzeichenproblem.** Das Netz liefert für jede Elektronenanordnung $x$ gleich die fertige Amplitude $\psi(x)$. Gesampelt wird nach
+  $|\psi(x)|^2$, und das ist nie negativ. VAFQMC kennt die Amplitude dagegen nur als Summe über Hilfsfelder, deren Beiträge verschiedene
+  Vorzeichen haben und sich teilweise aufheben. Paarung und Twist verstärken das: Dort bleibt für gepaarte Zustände nur ein mittleres
+  Vorzeichen $\langle s\rangle$ von 0.04–0.08, beim NQS verschlechtern sie die Statistik nicht.
 - **Wenige Vorgaben.** Das Netz kann Korrelationen lernen, die niemand vorher eingebaut hat.
 
 Der Preis: Zehntausende Parameter, teures Training, und man sieht dem Zustand nicht an, was fehlt. Vor allem hat unser NQS auf den dotierten
@@ -57,7 +60,44 @@ man von einem Eigenzustand entfernt ist, und zwar ohne Referenzwert. Zwei Vorbeh
 - Zwischen verschiedenen Ansätzen gibt die kleinere Varianz nicht immer die tiefere Energie. Auf 10×10 hatte unser Zustand ohne Paarung die
   kleinere Varianz (7.6 gegen 10.4) und trotzdem die höhere Energie.
 
-### 2.4 Training: MinSR
+### 2.4 Zwei Plätze, alles von Hand
+
+An zwei Plätzen mit je einem Elektron pro Spin lässt sich das alles nachrechnen ($U=8$, Energien in $t$). Es gibt vier Konfigurationen:
+zwei, in denen die Elektronen getrennt sitzen, und zwei, in denen beide auf demselben Platz sind. Unsere „Netz“-Funktion hat hier einen
+einzigen Parameter $g$:
+
+$$\psi(\text{getrennt})=1,\qquad \psi(\text{zusammen})=g .$$
+
+Aus jeder Konfiguration führen zwei Hüpfer (einer pro Elektron) in die jeweils andere Sorte. Die Formel für die lokale Energie ergibt damit
+
+$$E_{\rm loc}(\text{getrennt})=-2\,\frac{g}{1}=-2g,\qquad E_{\rm loc}(\text{zusammen})=U-2\,\frac{1}{g} .$$
+
+Der Mittelwert mit den Gewichten $1$ und $g^2$ ist die Energie:
+
+| $g$ | $E_{\rm loc}$ getrennt | $E_{\rm loc}$ zusammen | Anteil „zusammen“ | Energie | Varianz |
+|---|---|---|---|---|---|
+| 1 (unabhängige Elektronen) | −2 | +6 | 50 % | +2.000 | 16 |
+| 0.5 | −1 | +4 | 20 % | 0.000 | 4 |
+| **0.236** | **−0.472** | **−0.472** | 5.3 % | **−0.472** | **0** |
+| 0.1 | −0.2 | −12 | 1 % | −0.317 | 1.4 |
+
+Bei $g=0.236$ sind beide lokalen Energien gleich. Die Varianz ist null, und das ist der exakte Grundzustand. Ist $g$ zu groß, sitzen die
+Elektronen zu oft zusammen und zahlen $U$. Ist $g$ zu klein, verschenken sie Bewegungsenergie.
+
+![Zwei Plätze](fig/nqs_zweiplatz.png)
+
+*Links: die beiden lokalen Energien; sie schneiden sich beim Grundzustand. Rechts: die Energie als Funktion des einen Parameters. Punkte: ein
+Training ab $g=1$, Energien aus je 4000 Metropolis-Schritten.*
+
+Das Training kennt die Kurve nicht. Es schätzt aus den gezogenen Konfigurationen Energie und Steigung und geht jeweils ein Stück bergab:
+$g=1.00\to0.52\to0.36\to0.29\to0.26\to0.25\to\dots\to0.236$.
+
+Beim echten NQS ist nur der Umfang anders: Statt vier sind es viele Millionen Konfigurationen oder mehr, statt eines Parameters $g$
+Tausende, und die Varianz erreicht die Null nicht mehr ganz. Zum Nachrechnen (wenige Sekunden, nur numpy und scipy): `python code/tut_klein.py`.
+
+### 2.5 Training: MinSR
+
+*Wer die Methode nur anwenden will, kann diesen Abschnitt überspringen.*
 
 Der einfache Gradientenabstieg behandelt alle Parameter gleich, obwohl manche den Zustand stark ändern und andere kaum. Die **stochastische
 Rekonfiguration** (SR) misst Schritte daran, wie stark sich der *Zustand* ändert. Dafür löst man in jedem Schritt ein lineares
@@ -87,9 +127,12 @@ f_{ij}(x)=f_0(i-j)+e^{-\lambda|i-j|}\sum_a W_{i-j,a}\;y^{\uparrow}_{ia}(x)\,y^{\
 
 - **$f_0(i-j)$ ist eine feste Paarfunktion**: die Amplitude dafür, dass ein Elektron mit Spin auf an $i$ mit einem mit Spin ab an $j$ ein Paar bildet. Allein
   wäre das ein BCS-Zustand mit fester Teilchenzahl. Freie Fermionen sind darin als Spezialfall enthalten.
-- **Der Backflow** macht $f$ davon abhängig, wo *alle anderen* Elektronen sitzen. So kommen die starken Korrelationen hinein, etwa dass
-  Doppelbesetzung bei großem $U$ vermieden wird.
-- **Der Transformer** liefert dafür die Merkmale $y$: ein Token pro Platz und Spin, der Einfluss zwischen zwei Token hängt nur von ihrem Abstand
+- **Der Backflow** macht $f$ davon abhängig, wo *alle anderen* Elektronen sitzen. Man kann es sich wie einen vollen Raum vorstellen: Welchen Weg jemand
+  nimmt, hängt davon ab, wo die anderen gerade stehen. So kommen die starken Korrelationen hinein, etwa dass
+  Doppelbesetzung bei großem $U$ vermieden wird. Im Beispiel mit zwei Plätzen leistet das der Parameter $g$.
+- **Der Transformer** liefert dafür die Merkmale $y$. Das ist dieselbe Art Netz wie in Sprachmodellen. Dort gewichtet es, welche Wörter
+  eines Satzes füreinander wichtig sind; hier sind die „Wörter“ (Token) die Gitterplätze, je einer pro Platz und Spin. Jede Schicht lässt die Token
+  Information austauschen, mehrere Schichten erfassen auch Zusammenhänge über Dritte. Der Einfluss zwischen zwei Token hängt nur von ihrem Abstand
   ab. Damit ist der Zustand translationsinvariant.
 - **Komplexer Backflow** (`--cy`) ist nötig, sobald ein Twist anliegt. Ohne ihn kann sich der Zustand dem Twist nicht anpassen.
 
@@ -131,7 +174,7 @@ Es entstehen `ex_A0.json` (Ergebnisse), `ex_A0.mpack` (Parameter, Eingabe für `
 
 **Schritt 2: Gegenprobe ohne Paarteil.** Dieselbe Zeile mit `--slater` statt `--current --eloc`.
 
-**Schritt 3: Twist anlegen**, vom fertigen Zustand aus:
+**Schritt 3: Twist anlegen**, vom fertigen Zustand aus (wer Schritt 1 überspringen will, nimmt `--init code/ref/params/ex_A0.mpack`):
 
 ```bash
 python code/nqs_sbp.py 4 4 5 5 8 0.1 ex_A0.1 --d 16 --layers 2 --heads 2 --cy \
@@ -209,7 +252,7 @@ den Schaleneffekten: [tutorial_steifigkeit.md](tutorial_steifigkeit.md).
   Zustand.
 - Der gepaarte Zustand liegt tiefer, auf 12×12 um etwa 0.01 $t$ pro Platz. Das ist aber 10- bis 50-mal mehr als eine plausible
   Kondensationsenergie. Der Abstand misst wahrscheinlich vor allem, wie ausdrucksstark die beiden Ansätze sind.
-- Die Steifigkeit ist mit und ohne Paarteil gleich: auf 12×6 0.146(3) gegen 0.145(4). Sie hängt also nicht an der Paarung, wie man es von einem
+- Die Steifigkeit ist mit und ohne Paarteil gleich: auf 12×6 (periodisch, 31+31) 0.146(3) gegen 0.145(4). Sie hängt also nicht an der Paarung, wie man es von einem
   Drude-Gewicht erwartet.
 
 ---
@@ -266,17 +309,17 @@ landet leicht im falschen Symmetriesektor. Gründe und Zahlen: [ansatz_grenzen.m
 Bemerkenswert ist das, weil VAFQMC mit einem bis einigen Dutzend Parametern gegen Zehntausende gewinnt. Auf 16×16 ist der Grund bekannt: Der tiefere
 Zustand hat Streifen, und die stellt unser translationsinvarianter Ansatz schlecht dar.
 
-Entscheidend ist die Größenordnung: Pro Platz liegt das NQS auf den vier größeren Clustern um 0.001–0.008 $t$ zu hoch. Die Paarung senkt die Energie am
-Xu-Punkt auf 12×12 um 0.0066(8) $t$. Der Rückstand ist also meist so groß wie der Effekt, über den man entscheiden möchte. Auch der Aufwand
+Entscheidend ist die Größenordnung: Pro Platz liegt das NQS auf den vier größeren Clustern um 0.001–0.008 $t$ zu hoch. Am Xu-Punkt auf 12×12 liegen gepaarter
+und ungepaarter Zustand höchstens 0.0066(8) $t$ auseinander. Der Rückstand ist also meist so groß wie der Effekt, über den man entscheiden möchte. Auch der Aufwand
 spricht für VAFQMC: 16×8 kostete dort 13 s pro Schritt auf einer RTX 3090, das NQS 28 s auf einer RTX 5090.
 
 **Das ist kein Urteil über NQS allgemein.** Der Vergleich mit der Literatur geht in beide Richtungen:
 
 - Am Punkt von Roth et al. ($U=4$, 12×12) liegt unser VAFQMC mit $E/N=-1.0781(2)$ unter deren NQS (−1.0751(1)).
-- Am Punkt von Rende et al. ($U=8$, $t'=-0.2$, 12×12) liegt deren NQS mit −0.74425(1) klar unter unserem VAFQMC (−0.7345(1), gleiche Ränder). Es
+- Am Punkt von Rende et al. ($U=8$, $t'=-0.2$, 12×12) liegt deren NQS mit −0.74425(1) klar unter unserem VAFQMC (−0.7345(8), gleiche Ränder). Es
   ist derselbe Ansatztyp wie unserer, aber mit Symmetrieprojektion, viel längerem Training und rund 7000 GPU-Stunden auf H200-Karten.
 
-Bei den lokalen Steifigkeiten stimmen beide Methoden auf 10 % überein, solange der Zustand derselbe ist: 12×6 0.121(3) gegen 0.111(1), 16×8 0.101(2)
+Bei den lokalen Steifigkeiten stimmen beide Methoden auf 10 % überein, solange der Zustand derselbe ist: 12×6 (antiperiodisch, 30+30) 0.121(3) gegen 0.111(1), 16×8 0.101(2)
 gegen 0.110(1). Auf 8×6 weicht VAFQMC mit antiferromagnetischer Ordnung stärker ab (0.079 gegen 0.103).
 
 ---
@@ -300,7 +343,8 @@ gegen 0.110(1). Auf 8×6 weicht VAFQMC mit antiferromagnetischer Ordnung stärke
 | `code/nqs_sbp_qp.py` | Quasiteilchen ($N_\uparrow=N_\downarrow+1$), Schutz gegen NaN |
 | `code/nqs_sbp_loc.py`, `nqs_sbp_joint.py`, `transfer_*.py` | Versuche mit größenunabhängigen Parametern (nicht in Produktion) |
 | `code/nqs_sym_ana.py`, `shell_check.py`, `struct_fac.py` | Symmetrien, Schalen, Strukturfaktoren |
-| `code/fig_nqs.py`, `code/runs/i9/run_tut44.sh` | Abbildungen und Beispiel dieses Tutorials |
+| `code/tut_klein.py` | Beispiel mit zwei Plätzen (Abschnitt 2.4) |
+| `code/fig_nqs.py`, `code/runs/i9/run_tut44.sh` | Abbildungen und Beispiel dieses Tutorials; Zahlen in `code/ref/nqs_4x4.json`, trainierter Zustand in `code/ref/params/` |
 
 Alle Läufe: [laeufe_index.md](laeufe_index.md), Namen: [laeufe_namen.md](laeufe_namen.md), Rechner: [betrieb.md](betrieb.md), Umgebung: `code/environment.yml`.
 

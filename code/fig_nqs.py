@@ -1,6 +1,6 @@
-"""Figures for notes/tutorial_nqs.md: (1) schematic of the SBP ansatz, (2) 4x4 example (data/nqs/tut44, code/runs/i9/run_tut44.sh): training
+"""Figures for notes/tutorial_nqs.md: (1) schematic of the SBP ansatz, (2) 4x4 example (numbers in code/ref/nqs_4x4.json, from code/runs/i9/run_tut44.sh): training
 curve against ED and E(A) with the slopes from the current. Usage: python code/fig_nqs.py -> notes/fig/nqs_*.png"""
-import os, json, re
+import os, json
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Circle
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-OUT, DAT = os.path.join(ROOT, "notes", "fig"), os.path.join(ROOT, "data", "nqs", "tut44")
+OUT = os.path.join(ROOT, "notes", "fig")
 BLUE, ORANGE, AQUA, VIOLET = "#257de0", "#f47230", "#00b894", "#6a4ce2"
 TXT, TXT2, GRID = "#1f1f1f", "#6b6b6b", "#e6e6e6"
 plt.rcParams.update({"font.size": 10, "axes.edgecolor": TXT2, "axes.labelcolor": TXT, "xtick.color": TXT2, "ytick.color": TXT2,
@@ -38,19 +38,17 @@ box(18.2, 3.0, 2.6, 2.2, "$\\psi(x)=$\n$\\det f_{ij}(x)$\nbesetzte $i,j$", "#e6f
 fig.savefig(os.path.join(OUT, "nqs_schema.png"), bbox_inches="tight"); plt.close(fig)
 
 # ---------------- Fig 2: 4x4 example ----------------
-if os.path.exists(os.path.join(DAT, "ex_A0.2.json")):
-    J = {t: json.load(open(os.path.join(DAT, f"ex_{t}.json"))) for t in ("A0", "slater", "A0.1", "A0.2")}
-    ED = {0: -17.5103666949, .1: -17.4672214855, .2: -17.3402974922, .3: -17.1382019934}
-    cur = lambda t: float(re.search(r"current <dH/dA_x> = (\S+)", open(os.path.join(DAT, f"ex_{t}.out")).read()).group(1))
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.5, 3.7), gridspec_kw={"wspace": .3})
-    for t, c, l in (("A0", BLUE, "mit Paarteil (SBP)"), ("slater", ORANGE, "ohne Paarteil (Slater)")):
-        h = np.array(J[t]["hist"]); a1.plot(5 * np.arange(len(h)) + 1, h, color=c, lw=1.6, label=l)
-    a1.axhline(ED[0], color=TXT, lw=1, ls="--", label="exakt (ED)"); a1.axvspan(400, 600, color="#f4f4f4", zorder=0)
-    a1.text(500, -17.27, "Lernrate\nfällt", ha="center", fontsize=9, color=TXT2)
-    a1.set_ylim(-17.54, -17.2); a1.set_xlabel("Trainingsschritt"); a1.set_ylabel("Energie ($t$)"); a1.legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(.12, 1.0)); a1.grid(axis="y", color=GRID, lw=.7)
-    x = np.linspace(0, .25, 60); p = np.polyfit(np.array(list(ED)) ** 2, list(ED.values()), 2); a2.plot(x, np.polyval(p, x ** 2), color=TXT, lw=1, ls="--", label="exakt (ED)")
-    for t, A in (("A0", 0.), ("A0.1", .1), ("A0.2", .2)):
-        e, s = J[t]["E"], cur(t); a2.errorbar(A, e, yerr=J[t]["dE"], fmt="o", color=BLUE, ms=6, label="NQS: Energie" if A == 0 else None)
-        a2.plot([A - .025, A + .025], [e - .025 * s, e + .025 * s], color=AQUA, lw=2.4, label="NQS: Steigung aus dem Strom" if A == 0 else None, zorder=3)
-    a2.set_xlabel("Twist $A$ (Phase pro Bindung)"); a2.set_ylabel("Energie ($t$)"); a2.legend(frameon=False, fontsize=9); a2.grid(axis="y", color=GRID, lw=.7)
-    fig.savefig(os.path.join(OUT, "nqs_beispiel44.png"), bbox_inches="tight"); plt.close(fig)
+J = json.load(open(os.path.join(ROOT, "code", "ref", "nqs_4x4.json")))
+ED = {0: -17.5103666949, .1: -17.4672214855, .2: -17.3402974922, .3: -17.1382019934}
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.5, 3.7), gridspec_kw={"wspace": .3})
+for t, c, l in (("A0", BLUE, "mit Paarteil (SBP)"), ("slater", ORANGE, "ohne Paarteil (Slater)")):
+    h = np.array(J[t]["hist"]); a1.plot(5 * np.arange(len(h)) + 1, h, color=c, lw=1.6, label=l)
+a1.axhline(ED[0], color=TXT, lw=1, ls="--", label="exakt (ED)"); a1.axvspan(400, 600, color="#f4f4f4", zorder=0)
+a1.text(500, -17.27, "Lernrate\nfällt", ha="center", fontsize=9, color=TXT2)
+a1.set_ylim(-17.54, -17.2); a1.set_xlabel("Trainingsschritt"); a1.set_ylabel("Energie ($t$)"); a1.legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(.12, 1.0)); a1.grid(axis="y", color=GRID, lw=.7)
+x = np.linspace(0, .25, 60); p = np.polyfit(np.array(list(ED)) ** 2, list(ED.values()), 2); a2.plot(x, np.polyval(p, x ** 2), color=TXT, lw=1, ls="--", label="exakt (ED)")
+for t, A in (("A0", 0.), ("A0.1", .1), ("A0.2", .2)):
+    e, s = J[t]["E"], J[t]["current"]; a2.errorbar(A, e, yerr=J[t]["dE"], fmt="o", color=BLUE, ms=6, label="NQS: Energie" if A == 0 else None)
+    a2.plot([A - .025, A + .025], [e - .025 * s, e + .025 * s], color=AQUA, lw=2.4, label="NQS: Steigung aus dem Strom" if A == 0 else None, zorder=3)
+a2.set_xlabel("Twist $A$ (Phase pro Bindung)"); a2.set_ylabel("Energie ($t$)"); a2.legend(frameon=False, fontsize=9); a2.grid(axis="y", color=GRID, lw=.7)
+fig.savefig(os.path.join(OUT, "nqs_beispiel44.png"), bbox_inches="tight"); plt.close(fig)

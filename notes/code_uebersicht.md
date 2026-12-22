@@ -55,7 +55,9 @@ und die Modulköpfe; Läufe: `laeufe_vafqmc.md`. Produktionsstand bis 21.12.: Gi
 | `can2nambu.py`, `mu_twists.py` | kanonischen Zustand in den Nambu-Ansatz umrechnen (`TWIST`, `STRIPE_DIR`); μ0 je Twist |
 | `test_*.py` | exakte Tests (U = 0, Fock-Raum, Aufzählung, finite Differenzen); vor Änderungen am Kern laufen lassen |
 | `diag_sectors.py`, `time_sweep.py` | Teilchenzahl-Sektoren eines BCS-Zustands; Zeitmessung der Sweeps |
-| `fig_vafqmc.py`, `fig_schalen.py`, `fig_pd_limes.py` | Abbildungen der Tutorials |
+| `fig_*.py` | Abbildungen der Tutorials; laufen ohne Rohdaten (Zahlen aus `ref/`) |
+| `ref/`, `make_ref.py` | kleine öffentliche Datendateien (gezeichnete Zahlen, trainierte Zustände) und das Skript, das sie aus den Rohdaten sammelt |
+| `tut_klein.py`, `tut_steifigkeit.py`, `tut_dqmc_compare.py` | Beispiele der Tutorials |
 
 ## ED (exakt, i9)
 

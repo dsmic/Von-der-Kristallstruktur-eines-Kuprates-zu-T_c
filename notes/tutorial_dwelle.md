@@ -2,6 +2,7 @@
 
 Letztes Glied der Kette „Struktur → $T_c$“ ([weg_hg1201_tc.md](weg_hg1201_tc.md)). Setzt voraus, was Steifigkeit ist ([tutorial_steifigkeit.md](tutorial_steifigkeit.md)); den einfacheren Fall der s-Welle behandelt
 [tutorial_dqmc.md](tutorial_dqmc.md). Stand 22.12.2026.
+Begriffe und Abkürzungen erklärt [grundbegriffe.md](grundbegriffe.md).
 
 ---
 
@@ -19,11 +20,16 @@ Direkt im Hubbard-Modell können wir ihn nicht berechnen. DQMC scheitert bei $U>
 
 ## 2. Zwei Wege, einen Supraleiter zu zerstören
 
-**1. Aufgebrochene Paare (Quasiteilchen).** In der d-Welle verschwindet die Lücke in vier Richtungen, den *Knoten*. Dort kostet es fast keine Energie, ein Paar aufzubrechen. Schon bei kleiner Temperatur gibt es ungepaarte Elektronen, und die Steifigkeit fällt **linear** ab. Bei der s-Welle ist die Lücke überall
+**1. Aufgebrochene Paare (Quasiteilchen).** In der d-Welle verschwindet die Lücke in vier Richtungen, den *Knoten*. Dort kostet es fast keine Energie, ein Paar aufzubrechen. Schon bei kleiner Temperatur gibt es ungepaarte Elektronen, die *Quasiteilchen*, und die Steifigkeit fällt **linear** ab. Bei der s-Welle ist die Lücke überall
 offen; dort passiert bei tiefen Temperaturen fast nichts.
 
+![Lücke entlang der Fermi-Linie bei s- und d-Welle](fig/gb_luecke.png){width=88%}
+
+*Links: die Fermi-Linie von Hg1201, die Grenze zwischen besetzten und leeren Wellenvektoren. Liniendicke: Größe der Lücke. Farbe: Vorzeichen der Paar-Wellenfunktion. Kreise: die vier Knoten. Rechts: die Lücke entlang eines Viertels der Linie. Wo die Kurve unter der gepunkteten Linie liegt,
+reicht die Wärmeenergie bei 97 K, um Paare aufzubrechen. Bei tieferer Temperatur sinkt diese Linie, und der Bereich um die Knoten schrumpft im gleichen Verhältnis. Deshalb ist der Abfall der Steifigkeit linear.*
+
 **2. Wirbel.** Die Phase der Paare kann sich um einen Punkt herumwinden. Solche Wirbel kosten umso mehr Energie, je steifer der Supraleiter ist. Unterhalb der Temperatur $T_c$ treten sie nur in gebundenen Paaren auf, darüber frei, und dann ist die Phase ungeordnet. Der Übergang (Kosterlitz–Thouless) liegt dort, wo die Steifigkeit auf
-$2T/\pi$ gefallen ist.
+$2T/\pi$ gefallen ist. Mehr über Wirbel: [tutorial_dqmc.md](tutorial_dqmc.md), Abschnitt 3.
 
 Bei der s-Welle zählt fast nur der zweite Weg. Bei der d-Welle arbeiten beide zusammen: Die Quasiteilchen machen den Supraleiter weicher, und dadurch haben die Wirbel leichteres Spiel.
 
@@ -35,8 +41,10 @@ Bei der s-Welle zählt fast nur der zweite Weg. Bei der d-Welle arbeiten beide z
 |---|---|---|
 | Elektronen | freie Elektronen mit verkleinertem Hüpfen $t_{\rm eff}$ | so gewählt, dass $\rho(0)$ stimmt |
 | Band | Form von Hg1201 ($t'/t$, $t''/t$), Füllung 0.86 | [tutorial_struktur.md](tutorial_struktur.md) |
-| Lücke | d-Welle, $\Delta_0=39$ meV $=0.085\,t$, **bis $T_c$ unverändert** | gemessen (ARPES, Vishik et al. 2014) |
+| Lücke | d-Welle, größte Lücke $\Delta_0=39$ meV $=0.085\,t$, **bis $T_c$ unverändert** | gemessen (ARPES, Vishik et al. 2014) |
 | Phase | Wirbel nach Kosterlitz und Thouless | Energie eines Wirbelkerns so geeicht, dass eine konstante Steifigkeit den bekannten XY-Wert 0.893 ergibt |
+
+**Warum „verkleinertes Hüpfen“?** Freie Elektronen wären viel zu steif: 0.25 $t$ statt der gemessenen 0.046 $t$. Die Abstoßung macht die Elektronen träge. Das Modell steckt diese Trägheit in ein einziges kleineres Hüpfen, hier 0.185 $t$. Die Lücke bleibt dabei, wie sie gemessen ist.
 
 Gerechnet wird in zwei Schritten:
 
@@ -45,7 +53,20 @@ Gerechnet wird in zwei Schritten:
 
 $$\frac{dK}{dl}=-4\pi^3K^2y^2,\qquad \frac{dy}{dl}=(2-\pi K)\,y,\qquad K=\rho/T .$$
 
-$y$ misst, wie häufig Wirbel sind. Wächst $y$, gewinnt die Unordnung. Schrumpft es, bleibt der Supraleiter bestehen. $T_c$ ist die Grenze dazwischen.
+Dabei ist $l$ der Logarithmus der Länge und $y$ ein Maß dafür, wie häufig Wirbel sind.
+
+**So liest man $T_c$ ab.** Das Bild zeigt beide Schritte für die gemessene Steifigkeit von Hg1201 bei optimaler Dotierung ($\rho=0.046\,t$, das sind 246 K, Lücke 39 meV):
+
+![Steifigkeit gegen Temperatur mit dem Sprung bei Tc, und Steifigkeit gegen die Größe der Wirbelpaare](fig/dwelle_sprung.png)
+
+*Links: Steifigkeit gegen Temperatur, gestrichelt nur mit aufgebrochenen Paaren (Schritt 1), durchgezogen mit Wirbeln (Schritt 2). Rechts: was Schritt 2 tut. Man nimmt nach und nach größere Wirbelpaare hinzu und verfolgt die Steifigkeit, einmal knapp unter und einmal knapp über $T_c$.*
+
+- **Bis etwa 80 K** spielen Wirbel keine Rolle. Die Steifigkeit fällt nur, weil Paare aufbrechen.
+- **Darüber** drücken Wirbelpaare sie zusätzlich. Bei 113 K wäre ohne sie noch 51 % der Steifigkeit übrig, mit ihnen sind es 29 %. Genau dort liegt die Gerade $2T/\pi$.
+- **Dann springt sie auf null.** Weniger als $2T/\pi$ gibt es nicht: Ist der Supraleiter weicher, lösen sich die Wirbelpaare auf, und mit ihnen verschwindet der Gleichtakt der Paare. Ohne Wirbel läge der Schnittpunkt erst bei 150 K.
+
+Rechts sieht man, warum es ein Sprung ist und kein sanftes Auslaufen. Knapp unter $T_c$ schwächen nur kleine Wirbelpaare die Steifigkeit, größere kommen kaum vor, und sie bleibt bei 0.41 stehen. Nur 6 % wärmer hört das Abschwächen nicht mehr auf: Je weicher das
+System auf einer Länge ist, desto mehr Wirbel gibt es auf der nächsten. Auf kurzen Längen sehen beide Fälle fast gleich aus. Deshalb kann man $T_c$ nicht an einem kleinen Ausschnitt ablesen.
 
 ---
 
@@ -70,16 +91,18 @@ Das ist die *gemessene* Steifigkeit von Hg1201 bei optimaler Dotierung. Herausko
 
 ![Mechanismus und Ergebnis](fig/dwelle.png)
 
-*Links: Steifigkeit gegen Temperatur für drei Verhältnisse von Lücke zu Hüpfen. Durchgezogen: nur Quasiteilchen, bis zum Übergang (Punkt); dort zerstören Wirbel die Supraleitung. Rauten: unabhängiges Monte Carlo der Phasen für den orangen Fall, das den Abfall durch
-Phasenschwankungen mitnimmt. Rechts: $T_c$ gegen Steifigkeit bei der gemessenen Lücke; der Streifen zeigt den Einfluss der Annahmen (Abschnitt 6).*
+*Links: Steifigkeit gegen Temperatur für drei Verhältnisse von Lücke zu Hüpfen. Gestrichelt: nur Quasiteilchen. Durchgezogen: mit Wirbeln; der Punkt auf der Geraden $2T/\pi$ ist der Übergang. Rauten: unabhängiges Monte Carlo der Phasen für den orangen Fall. Es schneidet die Gerade an derselben Stelle.
+Weil sein Gitter endlich ist, läuft es darüber sanft aus, statt zu springen. Rechts: $T_c$ gegen Steifigkeit bei der gemessenen Lücke; der Streifen zeigt den Einfluss der Annahmen (Abschnitt 6).*
 
 | Zustand | $\rho/t$ | $\Delta_0/t_{\rm eff}$ | nur Quasiteilchen | $c_d$ | $T_c$ |
 |---|---|---|---|---|---|
 | Xu-Punkt, Streifen mit Paarung | 0.021 | 0.95 | 0.87 | **0.61** | ~70 K |
-| Hg1201 gemessen, nahe 1/8 | 0.036 | 0.58 | 0.68 | **0.51** | ~100 K (gemessen 74 K) |
+| Hg1201 gemessen, unterdotiert | 0.036 | 0.58 | 0.68 | **0.51** | ~100 K (gemessen 74 K) |
 | Hg1201 gemessen, optimal | 0.046 | 0.46 | 0.61 | **0.46** | ~115 K (gemessen 97 K) |
-| Xu-Punkt, homogen gepaart | 0.060 | 0.35 | 0.53 | **0.41** | ~130 K |
+| Xu-Punkt, homogen gepaart | 0.061 | 0.35 | 0.53 | **0.41** | ~130 K |
 | Hg-Parameter, homogen | 0.12 | 0.18 | 0.36 | **0.28** | ~180 K |
+
+(„Nur Quasiteilchen“ ist der Wert, den $c_d$ hätte, wenn es keine Wirbel gäbe.)
 
 **Was man daran lernt:**
 
@@ -93,11 +116,11 @@ Phasenschwankungen mitnimmt. Rechts: $T_c$ gegen Steifigkeit bei der gemessenen 
 
 **Kontrolle 1: eine unabhängige Rechnung.** Statt der Renormierungsformeln kann man die Phase als klassisches Feld auf einem Gitter simulieren, mit den Elektronen exakt darin (`code/dwave_block_mc.py`, bis 48×48). Bei $\Delta_0/t_{\rm eff}=0.2$ gibt das $c_d=0.30$, genau wie der schnelle Weg.
 
-**Kontrolle 2: das Experiment.** Mit gemessener Steifigkeit *und* gemessener Lücke kommt $T_c$ um 15–35 % zu hoch heraus. Das ist ein echter Test, denn kein Parameter ist an $T_c$ angepasst.
+**Kontrolle 2: das Experiment.** Mit gemessener Steifigkeit *und* gemessener Lücke kommt $T_c$ um 15–35 % zu hoch heraus. Das ist ein echter Test, denn kein Parameter ist an $T_c$ angepasst. Er prüft aber nur dieses letzte Glied, nicht unsere berechneten Steifigkeiten. Und weil beide Punkte zu hoch liegen, ist es eine Tendenz und kein Zufallsfehler.
 
 **Kontrolle 3: die Annahmen ändern.**
 
-| Änderung | Streifen (0.021) | gemessen (0.036) | homogen (0.060) |
+| Änderung | Streifen (0.021) | gemessen (0.036) | homogen (0.061) |
 |---|---|---|---|
 | Standard | 69 K | 98 K | 130 K |
 | Lücke 30 statt 39 meV | 63 K | 88 K | 115 K |
@@ -112,7 +135,8 @@ Am meisten zählt die Energie der Wirbelkerne, und gerade die ist nur vom XY-Mod
 
 - Die Lücke bleibt bis $T_c$ gleich groß. In Wirklichkeit wird sie kleiner, das würde $T_c$ senken.
 - Quasiteilchen tragen ihre volle Ladung zum Strom bei. In Kupraten ist ihr Beitrag vermutlich kleiner, das würde $T_c$ heben.
-- Beide Zustände bekommen dieselbe gemessene Lücke, nicht ihre eigene.
+- Beide Zustände bekommen dieselbe gemessene Lücke, nicht ihre eigene. Nähme man die Lückenparameter der Wellenfunktionen wörtlich (0.24 $t$ homogen, 0.10 $t$ Streifen), kämen rund 200 K und 72 K heraus. Diese Parameter sind aber keine gemessenen Anregungslücken.
+  (Achtung bei Zahlen aus VAFQMC: Dessen $\Delta_0$ ist ein *Viertel* der größten Lücke, hier ist $\Delta_0$ die größte Lücke selbst.)
 - Es kennt keine Streifen: Steifigkeit und Lücke sind überall gleich.
 - Die Kopplung zwischen den Ebenen fehlt; sie hebt $T_c$ um höchstens etwa 10 %.
 
@@ -142,8 +166,8 @@ Am meisten zählt die Energie der Wirbelkerne, und gerade die ist nur vom XY-Mod
 | Datei | Zweck |
 |---|---|
 | `code/kt_rg_qp.py` | das Modell: Quasiteilchen und Renormierung |
-| `code/dwave_block_mc.py` | unabhängige Kontrolle durch Monte Carlo der Phasen (Tage auf dem i9; Daten `data/dwmc/`) |
-| `code/fig_dwelle.py` | Abbildung |
+| `code/dwave_block_mc.py` | unabhängige Kontrolle durch Monte Carlo der Phasen (Tage auf dem i9; Ergebnisse in `code/ref/dwave_mc.json`) |
+| `code/fig_dwelle.py` | beide Abbildungen; die langsamen Zahlen liegen in `code/ref/dwelle_fig.json` |
 
 ## Quellen
 
