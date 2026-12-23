@@ -14,10 +14,13 @@ Iteration: nsub x (Metropolis sweep over the Ising fields -> per-sample E_L, pha
 Evaluation (--iters 0 --init run.pkl --neval M): energy (and <H> at N0 if projected) with jackknife error and <s>;
   --pair: d-wave P_d(r), for Nambu also G(r) and the vertex part P_d - P_d[GG]; --corr: S(q), N(q) (canonical only);
   --rho_a: stiffness d<J>/dA at fixed parameters (x and y, around the base twist), --rho_q m: transverse modes, --rho_q_only;
+  --phase: sample |<U^+ e^{i phi N} U>| and reweight (against outliers from weights ~ 0 at PBC/APBC boundaries, no extra cost; preferred to --flipavg: one-flip partner),
+  --sectors K: unprojected and fixed-N results from the same samples;
   --pair_s, --h2: s-wave pairs, energy variance.
 Precision: --f32 propagation with full-precision matmuls, parameters/gradient/SR float64. Memory: --chunk (estimators).
 Output: <tag>.out (log), <tag>.json (results, history), <tag>.pkl (parameters, input for --init).
 """
+import collections
 import os, sys
 _nd = int(sys.argv[sys.argv.index("--ndev") + 1]) if "--ndev" in sys.argv else 16
 os.environ["XLA_FLAGS"] = os.environ.get("XLA_FLAGS", "") + f" --xla_force_host_platform_device_count={_nd}"
@@ -132,6 +135,13 @@ def main():
                    "--tsx/--tsy (incl. the persistent-current term); local curvature = upper bound for D_s, not the superfluid weight")
     g.add_argument("--rho_q", default="", help="with --rho_a: transverse modes m (comma list), A_dir(r_perp) = A cos(2 pi m r_perp/L_perp) -> rho_T(q); m=0 is the uniform rho_a")
     g.add_argument("--rho_dir", default="xy", choices=["xy", "x", "y"], help="with --rho_a: measure only this current direction (saves time on elongated cells)")
+    g.add_argument("--flipavg", action="store_true", help="evaluation: average every sample with a partner that differs by one random field flip, weights |w|/(|w| + |w'|). Same expectation value, "
+                   "but a sample with w ~ 0 (estimators ~ 1/w, heavy tails) no longer gives an outlier; doubles the measuring time. E, <N>, --rho_a only")
+    g.add_argument("--phase", type=float, default=0.0, help="evaluation, --nambu: sample |<U^+ e^{i phi N} U>| instead of |<U^+ U>| (phi about 0.3) and reweight. Exact; the sampled weight stays finite where the "
+                   "real weight at PBC/APBC boundaries is zero: such configurations are visited more often and count less, no outliers. No extra cost")
+    g.add_argument("--dump", action="store_true", help="evaluation: write the single measurements (weights, E_L, N_L, --rho_a) to <tag>_smp.npz")
+    g.add_argument("--sectors", type=int, default=0, help="with --rho_a, unprojected runs: additionally E and stiffness at fixed N = n0 - 2K ... n0 + 2K from the same samples "
+                   "(needs --n0; 16 phase points per measurement, slower); 0: only the fast unprojected measurement")
     g.add_argument("--rho_q_only", action="store_true", help="with --rho_a --rho_q: skip the uniform mode m=0 (transverse modes only)")
     a = ap.parse_args()
 
@@ -170,6 +180,9 @@ def main():
     lw1 = (lambda p, x: logdens_n(p, x)) if a.nambu else (lambda p, x: logdens(p, x) + 0.5 * jnp.sum(x ** 2))   # log|O|
     assert not a.psample or (a.nambu and a.nproj), "--psample needs --nambu --nproj"
     if a.psample: lw1 = lambda p, x: eloc_fn(p, x)[2]   # sampling density = projected |w_proj| -> all reweighting factors are 1
+    if a.phase:
+        assert a.nambu and not a.psample and a.iters == 0, "--phase: evaluation of Nambu states only"
+        lw1 = vn.make_logdens_phase(a.Lx * a.Ly, a.phase)
     Bld = lambda p: p
     if a.nambu:
         params, Bld = vn.nambu_builder(a.Lx, a.Ly, a.Nup + a.Ndn, a.U, a.mf, a.tau, a.tp, a.tpp, a.apbcx, (TW[0] if (a.tsx or a.tsy or a.wind) else a.A), mu0=a.mu0, d0=a.dd0,
@@ -224,7 +237,7 @@ def main():
         return ov if any(x < u.shape[1] - 0.5 for x, u in zip(ov, o1)) else None
     nrej = 0
     if a.phi_guard > 0 and pdiag is not None and pbad(params): print(f"WARNING: phi_guard already violated by the start parameters: {pdiag(params)}", flush=True)
-    sweep = (vn.make_sweep_proj(a.n0, a.nproj, a.cchunk, a.kdelay) if a.psample else vn.make_sweep()) if a.nambu else make_sweep()
+    sweep = (vn.make_sweep_proj(a.n0, a.nproj, a.cchunk, a.kdelay) if a.psample else vn.make_sweep(a.phase)) if a.nambu else make_sweep()
 
     def local_parts(params, xs, lws):
         params = cast(Bld(params))
@@ -405,16 +418,21 @@ def main():
             assert a.nambu or not (a.tsx or a.tsy or a.wind)
             from vafqmc_rho import hop_derivs, make_rho_local
             ctype = jnp.complex64 if a.f32 else jnp.complex128
-            rho_f, rho_dp, rho_acc = {}, {}, {}
+            rho_f, rho_dp, rho_acc = {}, {}, {}; sec_acc = collections.defaultdict(list); sec_bl = {}
             rho_modes = ([] if a.rho_q_only else [0]) + [int(t) for t in a.rho_q.split(",") if t.strip()]
             for dd, mm in [(d_, m_) for d_ in a.rho_dir for m_ in rho_modes]:
                 _, dh0_, d2h0_ = hop_derivs(a.Lx, a.Ly, a.tp, a.tpp, a.apbcx, a.apbcy, dd, mm, *(TW if (a.tsx or a.tsy or a.wind) else (0.0, 0.0)))
-                if a.nambu:
+                if a.sectors:
+                    assert a.nambu and not a.nproj and a.n0 % 2 == 0 and a.n0 > 0 and a.sectors < 8, "--sectors: unprojected Nambu run with --n0 (even)"
+                    secN = [a.n0 + 2 * k_ for k_ in range(-a.sectors, a.sectors + 1)]
+                    rl_ = vn.make_rho_local_n(dh0_.astype(ctype), d2h0_.astype(ctype), sectors=(secN, 16, h, a.U))
+                elif a.nambu:
                     rl_ = vn.make_rho_local_n(dh0_.astype(ctype), d2h0_.astype(ctype), (a.n0, a.nproj) if a.nproj else None)
                 else:
                     rl_ = make_rho_local(dh0_.astype(ctype), d2h0_.astype(ctype))
                 def _rl(p, dp, x, rl_=rl_):   # per sample (X = l' J_L + J_L', J_L, l'): base twist != 0 needs <J> and <l'> too
                     n_ = x.shape[0]; ch = min(a.chunk, n_)
+                    if a.sectors: return jax.lax.map(lambda xc: jax.vmap(lambda xx: rl_(p, dp, xx))(xc), x.reshape(n_ // ch, ch, *x.shape[1:])).reshape(n_, len(secN) + 1, 5)
                     X = jax.lax.map(lambda xc: jax.vmap(lambda xx: jnp.stack(rl_(p, dp, xx)).astype(jnp.complex128))(xc), x.reshape(n_ // ch, ch, *x.shape[1:]))
                     return X.reshape(n_, 3)
                 rho_f[(dd, mm)] = jax.jit(jax.shard_map(_rl, mesh=mesh, in_specs=(P(), P(), P("d")), out_specs=P("d"), check_vma=False))
@@ -469,15 +487,28 @@ def main():
             h2f = jax.jit(jax.shard_map(_h2, mesh=mesh, in_specs=(P(), P("d"), P("d")), out_specs=(P("d"), P("d"), P("d")), check_vma=False))
             lwh = jax.jit(lwv)
             h2e, h2h, h2w = [], [], []
+        assert not (a.flipavg and (a.A or a.pair or a.pair_s or a.corr or a.h2 or a.psample)), "--flipavg: only E, <N> and --rho_a"
+        lw_s = jax.jit(lwv); lws_ = []
         for _ in range(a.neval):
             for _ in range(a.sweeps):
                 key, k = jax.random.split(key); xs, acc = sweep(k, cast(Bld(params)), xs)
-            el, sg = batch_eval(params, xs)
-            els.append(np.asarray(el)); sgs.append(np.asarray(sg))
+            if a.flipavg:   # partner = one random flip of bra or ket (symmetric proposal), both enter as separate measurements with weights 2 |w|/(|w| + |w'|)
+                key, k = jax.random.split(key); sh = xs.shape; c_ = np.arange(sh[0]); f_ = np.asarray(jax.random.randint(k, (sh[0],), 0, int(np.prod(sh[1:]))))
+                y_ = np.array(xs).reshape(sh[0], -1); y_[c_, f_] *= -1; ys = jax.device_put(jnp.asarray(y_.reshape(sh), xs.dtype), xs.sharding)
+                pc = cast(Bld(params)); l1, l2 = (np.asarray(lw_s(pc, z)).astype(float) for z in (xs, ys)); lam = 1 / (1 + np.exp(np.clip(l1 - l2, -700, 700)))
+                pts = ((xs, 2 * (1 - lam)), (ys, 2 * lam))
+            else: pts = ((xs, 1.0),)
+            for z, fac in pts:
+                el, sg = batch_eval(params, z)
+                els.append(np.asarray(el)); sgs.append(np.asarray(sg) * fac)
+                if a.flipavg or a.dump: lws_.append((l1 if z is xs else l2) if a.flipavg else np.asarray(lw_s(cast(Bld(params)), z)).astype(float))
+                if a.rho_a:
+                    for kk in rho_f:
+                        Fz = np.asarray(rho_f[kk](cast(Bld(params)), rho_dp[kk], z))
+                        if a.sectors: sec_acc[kk].append(Fz * np.reshape(np.abs(np.asarray(sg)) * fac, (-1, 1, 1))); Fz = Fz[:, 0, [3, 1, 2]] / Fz[:, 0, :1]   # unprojected channel as (X, J, l')
+                        rho_acc[kk].append(Fz)
+                if a.nambu and not a.nproj: nls.append(np.asarray(nlf(cast(Bld(params)), z)))
             if a.A: jls.append(np.asarray(jloc(cast(Bld(params)), xs)))
-            if a.rho_a:
-                for kk in rho_f: rho_acc[kk].append(np.asarray(rho_f[kk](cast(Bld(params)), rho_dp[kk], xs)))
-            if a.nambu and not a.nproj: nls.append(np.asarray(nlf(cast(Bld(params)), xs)))
             if a.pair:
                 pc = cast(Bld(params))
                 lw0_ = lwp(pc, xs)
@@ -495,7 +526,9 @@ def main():
                 sacc = sacc + np.real(np.asarray(sg))
         el, sg = np.stack(els).T.reshape(-1), np.stack(sgs).T.reshape(-1)   # blocks over chain groups
         E, err, s = stats(el, sg, nblk=32)
-        res.update(E=E, dE=err, sign=s, nsamp=len(el))
+        res.update(E=E, dE=err, sign=s, nsamp=len(el) // (2 if a.flipavg else 1), flipavg=a.flipavg)
+        if a.dump: np.savez_compressed(a.tag + "_smp.npz", lw=np.stack(lws_).T, sg=np.stack(sgs).T, el=np.stack(els).T, **({"nl": np.stack(nls).T} if a.nambu and not a.nproj else {}),
+                                       **({f"X_{k[0]}{k[1]}": np.transpose(np.stack(v), (1, 0, 2)) for k, v in rho_acc.items()} if a.rho_a else {}))   # (chains, rounds[, 3])
         if a.nproj:
             res.update(E_H=E, N=a.n0, projected=a.nproj)
             print(f"number-projected: <H> at N = {a.n0} = {E:.5f} +- {err:.5f} (average reweighting sign {s:.3f})", flush=True)
@@ -527,6 +560,19 @@ def main():
                 nf = 4 * N * (1.0 if mm == 0 else 0.5)   # <cos^2> = 1/2 for the transverse modes
                 key = f"rho_a_{dd}" if mm == 0 else f"rho_T_{dd}_m{mm}"
                 res[key] = Xm / nf; res["d" + key] = dX / nf
+                if a.sectors:   # jackknife over the same 32 blocks; channels: unprojected, then the sectors
+                    B_ = np.real(np.transpose(np.stack(sec_acc[(dd, mm)]), (1, 0, 2, 3)).reshape(-1, len(secN) + 1, 5)[:n_]).reshape(nbk, -1, len(secN) + 1, 5).sum(1); sec_bl[f"sec_{dd}{mm}"] = B_
+                    np.savez(a.tag + "_sec.npz", N=secN, **sec_bl); dN_ = np.array(secN) - a.n0   # block sums (32, channels, 5), to combine runs
+                    ok = B_[..., 0].sum(0)[1:] > 0.02 * B_[..., 0].sum(0)[0]   # fits and printout: only sectors with weight p_N > 0.02
+                    def g_(S):   # weights p_N, rho_N, E_N, rho at N0 from a straight line / parabola through rho_N (weights p_N)
+                        r_ = (S[:, 3] / S[:, 0] - S[:, 1] * S[:, 2] / S[:, 0] ** 2) / nf; p_ = S[1:, 0] / S[0, 0]; q_ = np.sqrt(np.clip(p_[ok], 1e-6, None))
+                        ft = [np.polyfit(dN_[ok], r_[1:][ok], d_, w=q_)[-1] if ok.sum() > d_ else np.nan for d_ in (1, 2)]
+                        return np.concatenate([p_, r_[1:], S[1:, 4] / S[1:, 0], ft, [r_[a.sectors + 1] - r_[0]]])
+                    v_ = g_(B_.sum(0)); jv = np.array([g_(B_.sum(0) - B_[k]) for k in range(nbk)]); dv = np.sqrt((nbk - 1) * np.mean((jv - jv.mean(0)) ** 2, axis=0)); m_ = len(secN)
+                    res[key + "_N"] = dict(N=secN, p=v_[:m_].tolist(), rho=v_[m_:2 * m_].tolist(), drho=dv[m_:2 * m_].tolist(), E=v_[2 * m_:3 * m_].tolist(), dE=dv[2 * m_:3 * m_].tolist(),
+                                           fit1=[float(v_[-3]), float(dv[-3])], fit2=[float(v_[-2]), float(dv[-2])], proj_minus_unproj=[float(v_[-1]), float(dv[-1])])
+                    print(f"{key} at fixed N: " + "  ".join(f"N={n}: p {v_[i]:.3f} rho {v_[m_ + i]:.4f}({dv[m_ + i]:.4f})" for i, n in enumerate(secN) if ok[i]), flush=True)
+                    print(f"   N0 = {a.n0}: from a line {v_[-3]:.4f}({dv[-3]:.4f}), parabola {v_[-2]:.4f}({dv[-2]:.4f}) through the sectors;  fixed N0 - unprojected {v_[-1]:+.4f}({dv[-1]:.4f});  E(N0) {v_[2 * m_ + a.sectors]:.4f}({dv[2 * m_ + a.sectors]:.4f})", flush=True)
                 lab = ("(d<J>/dA at fixed theta, base twist " + (f"2pi({a.tsx},{a.tsy})" if (a.tsx or a.tsy) else "0") + ")") if mm == 0 else f"(transverse, q = 2pi*{mm}/L_perp)"
                 print(f"{key} {lab} = {Xm/nf:.4f} +- {dX/nf:.4f}   (max |Im X|/|X| {imx:.1e})", flush=True)
         if a.pair_s:

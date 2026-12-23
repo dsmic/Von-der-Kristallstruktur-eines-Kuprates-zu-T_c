@@ -1,7 +1,7 @@
 """Figures for notes/ergebnisse_xu_punkt.md (Xu point, VAFQMC): (1) stripe map, holes and staggered spin per column, 12x12 and 16x8 (canonical stripe states
-xs12t, ys8); (2) vertex part of the d-wave pair correlation against distance, 12x12; (3) transverse response at the 10 twists, 12x12.
+xs12t, ys8); (2) vertex part of the d-wave pair correlation against distance, 12x12; (3) transverse response at the 10 twists, 12x12; (4) energy against local stiffness of the four 12x12 states with the measured stiffness.
 The plotted numbers are in code/ref/xu_fig.json (public); `--collect` rebuilds that file from data/nqs (not public).
-Usage: python code/fig_xu.py [--collect] -> notes/fig/xu_{streifen,paarplateau,twists}.png"""
+Usage: python code/fig_xu.py [--collect] -> notes/fig/xu_{streifen,paarplateau,twists,energie_rho}.png"""
 import os, sys, json, glob
 import numpy as np
 import matplotlib
@@ -32,6 +32,18 @@ def collect():
         for f in G(f"vtrans/run/{p}*.json"):
             d = json.load(open(f)); T.append(r4([d["tsx"], d["tsy"], (d["rho_T_x_m1"] + d["rho_T_y_m1"]) / 2, np.hypot(d["drho_T_x_m1"], d["drho_T_y_m1"]) / 2]))
         D["trans"][name] = T
+    # energy per site and local stiffness (mean of x and y) of the 12x12 states: all evaluations of a twist pooled, then mean over the twists; "one": a single twist
+    TW = [f"{a[0]}_{a[1]}" for a in (l.split() for l in open(os.path.join(ROOT, "code", "ref", "xu_twists.txt")))]
+    def en(ps):
+        d = [J(p) for p in ps]; e, w = np.array([x.get("E_H", x["E"]) for x in d]) / 144, np.array([144 / x["dE"] for x in d])**2; return (e * w).sum() / w.sum(), w.sum()**-.5
+    def rho(ps): d = [J(p) for p in ps]; v = np.array([(x["rho_a_x"] + x["rho_a_y"]) / 2 for x in d]); return v.mean(), np.sqrt(sum(x["drho_a_x"]**2 + x["drho_a_y"]**2 for x in d)) / 2 / len(d)
+    def st(E, R):                                         # E, R: per twist the list of files; error of the mean from the statistical errors or the scatter, the larger one
+        e = np.array([en(p) for p in E]); s = np.sqrt((e[:, 1]**2).sum()) / len(e); s = max(s, e[:, 0].std(ddof=1) / np.sqrt(len(e))) if len(e) > 1 else s
+        return dict(E=round(e[:, 0].mean(), 5), dE=round(s, 5), twists=len(e), **(dict(zip(("rho", "drho"), np.round(rho(R), 5).tolist())) if R else {}))
+    V, Z = "v3060t/run/", "v3060d/run/"; T4 = ("0.222_0.062", "0.25_0.167", "0.333_0.125", "0.375_0.056")
+    D["energy"] = dict(hom_n=st([[f"{Z}xcA_{t}.json"] for t in TW], [f"{Z}xcAr_{t}.json" for t in T4]), hom_n_low=st([[f"{Z}xcB_{t}.json"] for t in TW], None),
+                       hom_bcs=st([[f"{V}xb_{t}.json", f"{V}xbr_{t}.json", f"vtrans/run/xbT_{t}.json"] for t in TW], [f"{V}xbr_{t}.json" for t in TW]),
+                       str_n=st([["v3090x/run/xsn_ev.json", "box_ysb/xsnT.json"]], ["v3090x/run/xsr.json"]), str_bcs=st([["v3090x/run/xsb_ev.json", "v3090x/run/xsbr.json", "box_ysb/xsbT.json"]], ["v3090x/run/xsbr.json"]))
     json.dump(D, open(REF, "w"))
 if "--collect" in sys.argv: collect()
 D = json.load(open(REF))
@@ -69,3 +81,11 @@ for T, col, mk, lab, sh in ((B, BLUE, "o", "gepaart", -.09), (N, ORANGE, "D", "u
     a.text(9.55, m, f"{lab}\nMittel {'+' if m > 0 else '−'}{abs(m):.4f}", color=TXT, fontsize=9.5, va="center"); print(lab, m, T[:, 2].std(ddof=1) / np.sqrt(len(T)), T[:, 2].min(), T[:, 2].max())
 a.axhline(0, color=TXT, lw=1); a.set_xlim(-.5, 9.4); a.set_xticks(o); a.set_xticklabels([f"{x:.2f}\n{y:.2f}" for x, y in B[:, :2]], fontsize=9); a.set_xlabel("Twist: oben $x$-, unten $y$-Richtung (Einheit $2\\pi$)"); a.set_ylabel(r"transversale Antwort $\rho_T/t$"); a.grid(axis="y", color=GRID, lw=.7); a.set_axisbelow(True)
 save(fig, "xu_twists.png")
+
+# ---- (4) energy against local stiffness, with the measured superfluid stiffness of Hg1201 (0.036 t at 74 K, 0.046 t at 97 K)
+fig, a = plt.subplots(figsize=(7.6, 4.3)); R = D["energy"]; a.axvspan(.036, .046, color="#ececec", lw=0, zorder=0); a.text(.041, -.7362, "gemessen\n(Hg1201)", fontsize=9.5, color=TXT2, ha="center", va="top")
+for k, col, mk, mfc, lab, dy in (("hom_n", ORANGE, "D", ORANGE, "homogen, ungepaart", .00055), ("hom_bcs", BLUE, "o", BLUE, "homogen, gepaart", -.00085), ("str_n", AQUA, "s", "white", "Streifen, ungepaart", .0004), ("str_bcs", AQUA, "s", AQUA, "Streifen, gepaart", -.0007)):
+    d = R[k]; a.errorbar(d["rho"], d["E"], d["dE"], d["drho"], fmt=mk, color=col, mfc=mfc, mec=col, ms=8, lw=1.6, mew=1.6, zorder=3); a.text(d["rho"], d["E"] + dy, lab, fontsize=9.5, color=TXT, ha="center", va="bottom"); print(k, d)
+u, l = R["hom_n"], R["hom_n_low"]; a.plot([u["rho"]] * 2, [u["E"], l["E"]], ":", color=ORANGE, lw=1.5, zorder=2); a.errorbar(u["rho"], l["E"], l["dE"], fmt="D", color=ORANGE, mfc="white", mec=ORANGE, ms=7, lw=1.4, mew=1.4, zorder=3); print("lowest unpaired", l)
+a.set_xlim(0, .085); a.set_ylim(-.7428, -.7360); a.set_xlabel(r"lokale Steifigkeit $\rho/t$ (Mittel aus $x$ und $y$)"); a.set_ylabel("Energie pro Platz ($t$)"); a.grid(axis="y", color=GRID, lw=.7); a.set_axisbelow(True)
+save(fig, "xu_energie_rho.png")

@@ -310,7 +310,7 @@ Bemerkenswert ist das, weil VAFQMC mit einem bis einigen Dutzend Parametern gege
 Zustand hat Streifen, und die stellt unser translationsinvarianter Ansatz schlecht dar.
 
 Entscheidend ist die Größenordnung: Pro Platz liegt das NQS auf den vier größeren Clustern um 0.001–0.008 $t$ zu hoch. Am Xu-Punkt auf 12×12 liegen gepaarter
-und ungepaarter Zustand 0.0041(6) $t$ auseinander. Der Rückstand ist also meist so groß wie der Effekt, über den man entscheiden möchte. Auch der Aufwand
+und ungepaarter Zustand 0.0026(7) $t$ auseinander. Der Rückstand ist also meist so groß wie der Effekt, über den man entscheiden möchte. Auch der Aufwand
 spricht für VAFQMC: 16×8 kostete dort 13 s pro Schritt auf einer RTX 3090, das NQS 28 s auf einer RTX 5090.
 
 **Das ist kein Urteil über NQS allgemein.** Der Vergleich mit der Literatur geht in beide Richtungen:

@@ -160,6 +160,19 @@ def propagate(params, x):
     return R, la, -jnp.sum(0.5 * (a + ad) * x) + field_lw(params, x)
 
 
+def phase_diag(phi, N):   # e^{i phi (N_op - N)} in the Nambu basis: up rows e^{i phi}, d rows (down holes) e^{-i phi}
+    return jnp.concatenate([jnp.full((N,), jnp.exp(1j * phi)), jnp.full((N,), jnp.exp(-1j * phi))])
+
+
+def make_logdens_phase(N, phi):
+    """log|w_phi(x)|, w_phi = <BCS|U^+ e^{i phi N_op} U|BCS>: sampling weight of --phase. Where a real w has a zero, |w_phi| ~ phi |(N_L - N) w| stays finite, so near
+    the nodes the configurations are visited more often and weighted with w / |w_phi| (elsewhere |w_phi| can be smaller than |w|). phi ~ 0.6 / sqrt(Var N): 0.25 on 24x8, 0.22 on 16x16."""
+    def ld(params, xx):
+        R, lr, sr = propagate(params, xx[1]); Lm, ll, sl = propagate(params, xx[0])
+        return jnp.linalg.slogdet(Lm.conj().T @ (phase_diag(phi, N).astype(R.dtype)[:, None] * R))[1] + lr + ll + sr + sl
+    return ld
+
+
 def make_funcs(h, U, mu_meas=0.0, dh=None):
     """Local energy of H (and particle number); h: N x N hopping (complex with twist). Returns eloc(params, xx) ->
     (E_L, phase, log|w|), nloc, jloc, logdens."""
@@ -378,8 +391,8 @@ def make_proj(h, U, N0, Nq):
     return eloc_proj
 
 
-def make_sweep():
-    """Metropolis over all Ising fields (bra layers, ket layers) with rank-2 updates (rows i and N+i)."""
+def make_sweep(phase=0.0):
+    """Metropolis over all Ising fields (bra layers, ket layers) with rank-2 updates (rows i and N+i). phase: sample |w_phi| (make_logdens_phase) instead of |w|."""
     def one_chain(key, params, F, xx):
         a = params["a"]; ad = params.get("a_d", a); L, N = a.shape
         lam = jnp.concatenate([a, a[::-1]]); lamd = jnp.concatenate([ad, ad[::-1]]); z = jnp.concatenate([xx[1], xx[0][::-1]])
@@ -427,7 +440,7 @@ def make_sweep():
     @jax.jit
     def sweep(key, params, xs):
         E = _E(params); L = E.shape[0] - 1
-        F = jnp.stack([E[0]] + [E[k] for k in range(1, L)] + [E[L] @ E[L]] + [E[2 * L - k] for k in range(L + 1, 2 * L)] + [E[0]])
+        F = jnp.stack([E[0]] + [E[k] for k in range(1, L)] + [E[L] @ E[L] if not phase else E[L] @ (phase_diag(phase, E.shape[-1] // 2).astype(E.dtype)[:, None] * E[L])] + [E[2 * L - k] for k in range(L + 1, 2 * L)] + [E[0]])
         keys = jax.random.split(key, xs.shape[0])
         xs, acc = jax.vmap(one_chain, in_axes=(0, None, None, 0))(keys, params, F, xs)
         return xs, acc.mean()
@@ -555,9 +568,11 @@ def make_sweep_proj(N0, Nq, cchunk=32, K=0):
     return sweep
 
 
-def make_rho_local_n(dh0, d2h0, proj=None):
+def make_rho_local_n(dh0, d2h0, proj=None, sectors=None):
     """Nambu version of vafqmc_rho.make_rho_local: X = l' J_L + J_L' at A = 0 (l = log w, projected if proj = (N0, Nq)),
-    J_L = sum dh M_uu^T + tr dh - sum dh M_dd (physical current, down spins as holes). dp = build.dA(theta, ddir, m)."""
+    J_L = sum dh M_uu^T + tr dh - sum dh M_dd (physical current, down spins as holes). dp = build.dA(theta, ddir, m).
+    sectors = (list of N, Nq, h, U): both measurements from one sample. Returns F (1 + number of N, 5) = w_c / |w| * (1, J, l', l' J + J', E) for the
+    channels c = unprojected (phase point 0), N_1, N_2, ... (w_N = 1/Nq sum_q e^{i phi_q (Ns - N)} w_q is linear in the phase points, so all N cost the same)."""
     dh0 = jnp.asarray(dh0); d2h0 = jnp.asarray(d2h0); Ns = dh0.shape[0]
 
     def lin(p0, dp, A):
@@ -589,4 +604,22 @@ def make_rho_local_n(dh0, d2h0, proj=None):
         A0 = jnp.zeros((), jnp.real(p0["T"]).dtype)
         (ell, J), (dl, dJ) = jax.jvp(f, (A0,), (jnp.ones_like(A0),))
         return dl * J + dJ, J, dl
-    return rl
+    if sectors is None: return rl
+
+    Nl, Nq, h, U = sectors; h = jnp.asarray(h); phis = np.pi * np.arange(Nq) / Nq
+    F = np.concatenate([(np.arange(Nq) == 0)[None], np.exp(1j * phis[None] * (Ns - np.asarray(Nl)[:, None])) / Nq])      # channels x phase points
+
+    def rs(p0, dp, xx):
+        def f(A):
+            p = lin(p0, dp, A); R, lr, sr = propagate(p, xx[1]); Lm, ll, sl = propagate(p, xx[0]); Lh = Lm.conj().T; hA = (dh0 + A * d2h0).astype(R.dtype)
+            def one(phi):
+                dq = jnp.concatenate([jnp.full((Ns,), jnp.exp(1j * phi)), jnp.full((Ns,), jnp.exp(-1j * phi))]).astype(R.dtype)
+                Rq = dq[:, None] * R; O = Lh @ Rq; ph, ld = jnp.linalg.slogdet(O); M = Rq @ jnp.linalg.solve(O, Lh)
+                nu, nd = jnp.diag(M[:Ns, :Ns]), jnp.diag(M[Ns:, Ns:]); e = jl(M, h.astype(R.dtype)) + U * jnp.sum(nu - (nu * nd - jnp.diag(M[Ns:, :Ns]) * jnp.diag(M[:Ns, Ns:])))
+                return ld + jnp.log(ph) + lr + ll + sr + sl, jl(M, hA), e
+            return jax.vmap(one)(jnp.asarray(phis, A.dtype))
+        A0 = jnp.zeros((), jnp.real(p0["T"]).dtype)
+        (l, J, e), (dl, dJ, _) = jax.jvp(f, (A0,), (jnp.ones_like(A0),))
+        l, J, e, dl, dJ = (t.astype(jnp.complex128) for t in (l, J, e, dl, dJ)); w = jnp.exp(l - jnp.real(l[0]))
+        return jnp.asarray(F) @ (w[:, None] * jnp.stack([jnp.ones_like(J), J, dl, dl * J + dJ, e], 1))
+    return rs

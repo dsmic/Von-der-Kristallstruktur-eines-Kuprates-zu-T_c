@@ -288,8 +288,9 @@ python vafqmc_par.py $C --init xc2n_n.pkl --set alpha0:3=$mu --tsx $sx --tsy $sy
 
 **Schritt 5: Steifigkeiten** an denselben Twists: `--rho_a` (lokal, x und y), `--rho_a --rho_q 1 --rho_q_only` (transversal).
 
-**Für einen fairen Energievergleich** müssen beide Zustände gleich lange trainiert sein. In diesem Ablauf ist nur der gepaarte nachtrainiert, und der Gewinn durch
-Paarung sieht mit 0.006 zu groß aus. Mit denselben 150 Schritten für den ungepaarten Zustand (Schritt 1 mit `--init xc.pkl` und den Trainingsoptionen aus Schritt 3) bleiben 0.0041(6). Das mittlere Vorzeichen des ungepaarten Zustands sinkt durch das
+**Für einen fairen Energievergleich** braucht man den *tiefsten* ungepaarten Zustand. In diesem Ablauf ist nur der gepaarte nachtrainiert, und der Gewinn durch
+Paarung sieht mit 0.006 zu groß aus. Mit denselben 150 Schritten für den ungepaarten Zustand (Schritt 1 mit `--init xc.pkl` und den Trainingsoptionen aus Schritt 3) bleiben 0.0041(6).
+Noch tiefer liegt der ungepaarte Zustand, wenn man die Parameter des gepaarten übernimmt und nur die Paarung entfernt: Dann bleiben 0.0026(7). Gleich langes Training genügt also nicht. Man sollte mehrere Startpunkte probieren, darunter immer diesen. Das mittlere Vorzeichen des ungepaarten Zustands sinkt durch das
 Training von 0.39 auf 0.18: Eine bessere Energie kostet hier Vorzeichen.
 
 **Genauigkeit:** Mit `--f32` oder `--nambu` stabilisiert das Programm die Rechnung von selbst (`VAFQMC_QR=2`). Schaltet man das ab, werden gepaarte Zustände in einfacher Genauigkeit unbemerkt falsch, im Test um 1 % in der Energie.
@@ -333,6 +334,21 @@ $\rho_a=0.164$ aus dem Gradienten und 0.157(4) aus DQMC.
 Bei d-Wellen-Paarung schließt der Doppler-Effekt die Quasiteilchenlücke schon vor $\pi/2$ (12×12, $U=8$: bei $\theta/2\pi\approx0.16$).
 Dort bleibt für die Frage „superfluid oder Drude“ die transversale Antwort; am Xu-Punkt trennt sie gepaart und ungepaart klar (Abschnitt 9).
 
+### Gepaarte Zustände schneller messen: ohne feste Teilchenzahl
+
+Beim Training projizieren wir auf $N_0$ Elektronen. Für die Auswertung geht es auch ohne: `--nproj` weglassen und das Propagator-$\mu$ (`--set alpha:4=`) so einstellen, dass $\langle N\rangle\approx N_0$ ist. Dann misst man das Mittel über die Teilchenzahlen
+$N_0, N_0\pm2,\dots$, gewichtet mit ihrer Wahrscheinlichkeit.
+
+- **Vorteil:** $N_0$ selbst hat nur etwa ein Drittel des Gewichts. Ohne Projektion zählen alle Stichproben, und die 16 Phasenpunkte entfallen. Auf 24×6 waren acht Blöcke genauer als zwölf projizierte.
+- **Nicht identisch, aber gleichwertig:** Das Mittel weicht vom Wert bei genau $N_0$ etwas ab. Mean-Field-artig gerechnet sind es für die Steifigkeit auf 24×6 und 24×8 unter 0.001. Der direkte Vergleich auf 24×6: +0.0265(21) ohne, +0.0263(28) mit Projektion.
+- **Nur an Rändern ohne Strom:** Bei periodischem oder antiperiodischem Rand ist das Mittel exakt. An allgemeinen Twists fließt schon ohne Feld ein Strom, und es kommt ein Zusatzterm dazu. Dort weiter projizieren.
+- **Energien** muss man auf genau $N_0$ umrechnen: Ein Teilchen daneben verschiebt $E$ um etwa 1.7 $t$.
+- `--sectors K` gibt beides aus denselben Stichproben: das Mittel und die Werte bei fester Teilchenzahl.
+
+**Ausreißer und `--phase`.** An periodischen und antiperiodischen Rändern ist das Gewicht einer Konfiguration reell und wechselt das Vorzeichen, geht also durch null. Die Messwerte wachsen dort wie eins durch das Gewicht, und ein einzelner kann einen ganzen Block verderben. `--phase 0.25` hilft: Man zieht die
+Stichproben nach einem Gewicht, bei dem die Beiträge der Teilchenzahlen gegeneinander gedreht sind. Es wird nur null, wenn Real- und Imaginärteil zugleich verschwinden. Beim Mitteln gewichtet man auf das ursprüngliche Gewicht zurück, das Ergebnis bleibt exakt. Es kostet nichts, und auf 24×8 sank die Varianz der Steifigkeiten
+an denselben Stichproben mindestens um das 3.7-Fache. Der Winkel sollte mit wachsendem Gitter kleiner werden (0.25 auf 24×8, 0.22 auf 16×16). Bei ungepaarten Zuständen und an allgemeinen Twists bringt es nichts.
+
 ---
 
 ## 8. Fallstricke
@@ -363,10 +379,12 @@ $U=8$, $t'=-0.2$, Dotierung 1/8. Xu et al. (Science 2024) finden dort Supraleitu
 
 | Messgröße | homogen, ungepaart → gepaart | Streifen, ungepaart → gepaart | was man daran lernt |
 |---|---|---|---|
-| Energie pro Platz | −0.7375(4) → −0.7416(4) | −0.7408(3) → −0.7416(3) | Unterschiede von 0.001 entscheiden; nur bei gleich langem Training und gleichen Twists vergleichbar |
+| Energie pro Platz | −0.7390(6) → −0.7416(4) | −0.7408(3) → −0.7416(3) | Unterschiede von 0.001 entscheiden; nur gegen den tiefsten ungepaarten Zustand und an gleichen Twists vergleichbar |
 | Paarplateau | 0.00005 → 0.0031 | 0.0006 → 0.0013 | trennt homogen klar; beim Streifen ist schon ohne Paarung etwas da |
-| lokale Steifigkeit | 0.067 → 0.061 | 0.017 → 0.021 | misst Streifen, nicht Paarung |
+| lokale Steifigkeit | 0.063 → 0.060 | 0.017 → 0.021 | misst Streifen, nicht Paarung |
 | transversale Antwort | −0.003 → +0.015 | Änderung höchstens 0.003 | trennt Metall und Supraleiter, wo die lokale Steifigkeit es nicht kann |
+
+(„Homogen, ungepaart“ fasst drei verwandte Zustände zusammen: die Energie vom tiefsten, die lokale Steifigkeit vom gleich lang trainierten, Plateau und transversale Antwort von einem kürzer trainierten. Bei der transversalen Antwort macht das keinen Unterschied: −0.003(2) gegen −0.003(1) an vier und zehn Twists.)
 
 Drei Regeln, die sich daran gezeigt haben:
 

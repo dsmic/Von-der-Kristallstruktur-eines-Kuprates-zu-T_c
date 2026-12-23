@@ -98,18 +98,18 @@ Dotierung nur durch das fehlende $t''$. Auf 12×12 gibt es dort **zwei fast glei
 
 | Zustand | $E/N$ | Paarplateau | $\rho$ lokal | $\rho$ transversal |
 |---|---|---|---|---|
-| homogen, ungepaart | −0.7375 | 0.00005 | 0.067 | −0.003(1) |
+| homogen, ungepaart | −0.7390 | 0.00005 | 0.063 | −0.003(1) |
 | **homogen, gepaart** | **−0.7416** | 0.0031 | **0.061** | **+0.015(2)** |
 | Streifen, ungepaart | −0.7408 | ~0.0006 | 0.017 | siehe Text |
 | **Streifen, gepaart** | **−0.7416** | 0.0013 | **0.021** | siehe Text |
 
-(homogen: Mittel über 10 Twists, lokal ungepaart über 4; Streifen: ein Twist, Mittel aller Auswertungen; $\rho$: Mittel aus x und y. Die Energien sind auf etwa 0.0004 genau, dazu kommt der Fehler des Ansatzes von mehreren Tausendsteln. Die beiden gepaarten Zustände lassen sich also nicht ordnen. Auch viel genauere Rechnungen finden Streifen und einen fast homogenen gepaarten Zustand nur etwa 0.0016 auseinander (24×24; Chen et al. 2026, arXiv:2610.30321).)
+(homogen: Mittel über 10 Twists, lokal ungepaart über 4; „ungepaart“ fasst drei verwandte Zustände zusammen: die Energie vom tiefsten, die lokale Steifigkeit vom gleich lang trainierten, Plateau und transversale Antwort von einem kürzer trainierten; Streifen: ein Twist, Mittel aller Auswertungen; $\rho$: Mittel aus x und y. Die Energien sind auf etwa 0.0004 genau, dazu kommt der Fehler des Ansatzes von mehreren Tausendsteln. Die beiden gepaarten Zustände lassen sich also nicht ordnen. Auch viel genauere Rechnungen finden Streifen und einen fast homogenen gepaarten Zustand nur etwa 0.0016 auseinander (24×24; Chen et al. 2026, arXiv:2610.30321).)
 
 **Wie sicher ist die Supraleitung?**
 
-- *Homogen, gepaart:* deutliche Indizien. Das stärkste ist die transversale Antwort: Nur der gepaarte Zustand verdrängt ein quer gewelltes Feld, und zwar an allen 10 Twists. Dazu kommt das Paarplateau.
-- *Die Energie spricht ebenfalls dafür, aber schwächer.* Bei gleich langem Training liegt der gepaarte Zustand 0.0041(6) $t$ pro Platz tiefer, an allen 10 Twists. Unser Ansatz liegt allerdings insgesamt mehrere Tausendstel über der besten bekannten Energie; ein besserer Ansatz könnte den Unterschied verändern. Beim Streifen sind es nur 0.0008(4) $t$.
-- Von der lokalen Steifigkeit sind transversal nur 24 % sichtbar. Das spricht nicht gegen volle Superfluidität: Auf 12×12 sieht man auch bei einem vollständig superfluiden Zustand nicht mehr. Mit doppelter Wellenlänge (24×6) steigt der Anteil auf 41(5) %, erwartet wären 44 % ([tutorial_steifigkeit.md](tutorial_steifigkeit.md), Abschnitt 4).
+- *Homogen, gepaart:* Dieser Zustand ist supraleitend. Er verdrängt ein quer gewelltes Feld an allen 10 Twists und hat ein Paarplateau. Das zeigt aber zunächst nur, dass unsere Rechnung die Paarung nicht zerstört, denn wir haben sie in den Ansatz hineingeschrieben. Ob das *Modell* supraleitet, entscheidet die Energie.
+- *Die Energie spricht dafür, aber nicht zwingend.* Der gepaarte Zustand liegt 0.0026(7) $t$ pro Platz unter dem tiefsten ungepaarten, den wir gefunden haben, an 9 von 10 Twists. Unser Ansatz liegt allerdings insgesamt mehrere Tausendstel über der besten bekannten Energie; ein besserer Ansatz könnte den Unterschied verändern. Beim Streifen sind es nur 0.0008(4) $t$.
+- Von der lokalen Steifigkeit sind transversal nur 24 % sichtbar. Das spricht nicht gegen volle Superfluidität: Auf 12×12 sieht man auch bei einem vollständig superfluiden Zustand mit der Lücke unseres Ansatzes nicht mehr. Mit doppelter Wellenlänge steigt der Anteil auf 42(3) % (24×6) und 40(4) % (24×8), erwartet wären 44 %. Lässt man die Lücke offen, passen auch superfluide Anteile ab etwa der Hälfte ([tutorial_steifigkeit.md](tutorial_steifigkeit.md), Abschnitt 4).
 - *Streifen, gepaart:* schwächere Indizien. Das Paarplateau trifft den Wert von Xu et al., die transversale Antwort ändert sich durch die Paarung kaum.
 
 Auf dem kleineren 16×8 gewinnt ein halb gefüllter Streifen ohne nennenswerte Paarung. Welche Streifen überhaupt passen, hängt vom Gitter ab. Das ist eine echte Schwäche endlicher Zellen.
@@ -153,10 +153,10 @@ Der belastbarste Vergleich braucht $c$ gar nicht: Die berechneten Steifigkeiten 
 
 | Mechanismus | Wirkung auf $\rho$ | Beleg |
 |---|---|---|
-| **Streifen** | 0.067 → 0.017 (Faktor 4 ohne, Faktor 3 mit Paarung) | Xu-Punkt, 12×12 |
+| **Streifen** | 0.063 → 0.017 (Faktor 4 ohne, Faktor 3 mit Paarung) | Xu-Punkt, 12×12 |
 | Antiferromagnetische Ordnung | 0.120 → 0.079 (−35 %) | Hg-Parameter, 8×6 |
 | Stärkeres $U$ | etwa −11 % pro $t$ | Hg-Parameter, 12×6 |
-| Paarung | ändert $\rho$ kaum (−10 %, der ungepaarte Zustand dafür war kürzer trainiert), macht es aber superfluid | Xu-Punkt, 12×12 |
+| Paarung | ändert $\rho$ kaum (gepaart 8(3) % weicher, was auch am doppelt so starken Schachbrettfeld dieses Zustands liegen kann), macht es aber superfluid | Xu-Punkt, 12×12 |
 
 Ein naheliegendes Bild ist, dass reales Hg1201 zwischen unseren beiden Zuständen liegt: mit schwächeren, schwankenden oder nur stellenweise geordneten Streifen. Das ist eine Vermutung, gerechnet haben
 wir es nicht.
@@ -198,7 +198,7 @@ wir es nicht.
 
 ## 10. Offen
 
-1. **Superfluider Anteil bei kleinerem $q$:** auf 24×6 bestätigt (41(5) % statt 24(3) % auf 12×12); offen ist dieselbe Messung auf einem breiteren Gitter (24×8).
+1. **Superfluider Anteil bei kleinerem $q$:** Der sichtbare Anteil steigt wie erwartet, von 24(3) % auf 12×12 auf 42(3) % (24×6) und 40(4) % (24×8). Belegt ist damit mindestens etwa die Hälfte; mehr zeigen erst noch längere Wellen.
 2. **Streifen mit Paarung** bei weiteren Twists und auf größeren Zellen.
 3. **Hg-Parameter bei Dotierung 1/8:** Überlebt der Streifen mit $t''=0.18$? Zurückgestellt.
 4. **Zwischenzustände:** schwache oder schwankende Streifen.

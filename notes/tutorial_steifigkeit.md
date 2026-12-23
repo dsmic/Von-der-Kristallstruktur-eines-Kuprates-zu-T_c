@@ -116,10 +116,17 @@ auf 8×8 sind 71 % sichtbar ([tutorial_dqmc.md](tutorial_dqmc.md), Abschnitt 5).
 | Gitter | Wellenlänge | $\rho_T$ gepaart | sichtbar | Mean-Field, voll superfluid | $\rho_T$ ungepaart |
 |---|---|---|---|---|---|
 | 12×12 (10 Twists) | 12 | +0.0146(18) | 24(3) % | 22(1) % | −0.003(1) |
-| 24×6 (4 Ränder) | 24 | +0.026(3) | 41(5) % | 44 % | −0.001(3) (10 Twists) |
+| 24×6 (4 Ränder) | 24 | +0.026(2) | 42(3) % | 44 % | −0.001(3) (10 Twists) |
+| 24×8 (4 Ränder) | 24 | +0.026(2) | 40(4) % | 44 % | +0.002(2) (5 Twists) |
 
-Der Anteil steigt, und zwar so weit wie bei einem vollständigen Supraleiter. Die Deutung hatten wir vor der Messung festgelegt: um 44 % passt, um 25 % spricht dagegen, 30–40 % entscheidet nichts. Der Wert liegt nur knapp außerhalb des unentschiedenen Bereichs, aber etwa 3σ über 25 %.
-Vorbehalte: Die vier Ränder streuen etwas stärker als ihre Fehlerbalken (daraus geschätzt wären es ±6 statt ±5 Prozentpunkte), und Breite 6 ist schmal.
+Der Anteil steigt, und zwar so weit wie bei einem vollständigen Supraleiter mit der Lücke unseres Ansatzes. Die Deutung hatten wir vor der Messung festgelegt: um 44 % passt, um 25 % spricht dagegen, 30–40 % entscheidet nichts. 24×6 passt zu 44 %, 24×8 liegt genau an der Grenze zum unentschiedenen Bereich. Beide liegen weit über 25 % (6σ und 4σ). Die Breite 6 oder 8 macht im Rahmen der Fehler keinen Unterschied.
+
+Zum Messverfahren: Die Werte fassen Rechnungen mit und ohne feste Teilchenzahl zusammen; beide stimmen überein ([tutorial_vafqmc.md](tutorial_vafqmc.md), Abschnitt 7). Auf 24×8 ist ein Block weggelassen, den ein einzelner Ausreißer unbrauchbar gemacht hat. Mit ihm wären es 39(7) %.
+
+**Was die Probe nicht zeigt.** Zwei Einschränkungen sind wichtig:
+
+- *Die 44 % hängen von der angenommenen Lücke ab.* Bei größerer Lücke sind die Paare kleiner, und man sähe von einem vollständigen Supraleiter mehr. Lässt man die Lücke offen, passen superfluide Anteile von 100 % bis hinunter zu etwa der Hälfte gleich gut zu allen drei Gittern. Belegt ist also: mindestens etwa die Hälfte.
+- *Ein gepaarter Ansatz muss das Feld verdrängen.* Die Messung zeigt, dass unser Zustand supraleitet. Ob das Hubbard-Modell diesen Zustand bevorzugt, sagt nur die Energie.
 
 ---
 
@@ -212,10 +219,12 @@ Zur Umrechnung in $T_c$ gilt am Übergang $\rho_s(T_c)=2T_c/\pi$. Wie weit $\rho
 | Hg-Parameter, 12×6 (antiperiodisch in x, 30+30) | homogen | 0.121(3) NQS, 0.111(1) VAFQMC | – |
 | Hg-Parameter, 16×8 x / y | homogen | 0.101(2) / 0.133(2) NQS | – |
 | Hg-Parameter, 16×16 | homogen | 0.120 | 0.05, das sind rund 40 % von $D$, derselbe Anteil wie bei freien Elektronen dort |
-| Xu-Punkt, 12×12 | homogen, ungepaart | 0.067 | −0.003(1) |
+| Xu-Punkt, 12×12 | homogen, ungepaart | 0.063 | −0.003(1) |
 | Xu-Punkt, 12×12 | **homogen, gepaart** | 0.061 | **+0.015(2)** |
-| Xu-Punkt, 24×6 | homogen, gepaart (lange Welle) | 0.065(2) | **+0.026(3)** |
+| Xu-Punkt, 24×6 | homogen, gepaart (lange Welle) | 0.063(1) | **+0.026(2)** |
 | Xu-Punkt, 24×6 | homogen, ungepaart (lange Welle) | 0.067(2) | −0.001(3) |
+| Xu-Punkt, 24×8 | homogen, gepaart (lange Welle) | 0.066(1) | **+0.026(2)** |
+| Xu-Punkt, 24×8 | homogen, ungepaart (lange Welle) | 0.067(3) | +0.002(2) |
 | Xu-Punkt, 12×12 | Streifen, ungepaart (quer / entlang) | 0.013 / 0.021 | −0.004(1) / 0.006(1) |
 | Xu-Punkt, 12×12 | Streifen, gepaart (quer / entlang) | 0.018 / 0.024 | −0.001(1) / 0.005(1) |
 | attraktiv, 8×8, $n=7/8$ | s-Welle | 0.157(4) DQMC, 0.163(5) NQS | |
@@ -226,7 +235,7 @@ Zur Umrechnung in $T_c$ gilt am Übergang $\rho_s(T_c)=2T_c/\pi$. Wie weit $\rho
 
 - **Hg-Parameter, homogen:** ein guter Leiter, kein erkennbarer Supraleiter.
 - **Xu-Punkt, homogen, gepaart:** Die transversale Antwort hat das richtige Vorzeichen an allen 10 Twists, ohne Paarung an fast keinem. Sichtbar sind 24(3) % von $D$, ein vollständig superfluider Mean-Field-Zustand zeigt unter denselben Bedingungen
-  22(1) %. Mit doppelter Wellenlänge (24×6) steigt der Anteil auf 41(5) %, erwartet sind 44 %. Beides passt zu voller Superfluidität auf diesen Gittern.
+  22(1) %. Mit doppelter Wellenlänge steigt der Anteil auf 42(3) % (24×6) und 40(4) % (24×8), erwartet sind 44 %. Beides ist mit voller Superfluidität verträglich, belegt aber nur mindestens etwa die Hälfte (Abschnitt 4).
 - **Streifen:** Die Paarung ändert die transversale Antwort um höchstens 0.003. Bei der kleineren Lücke dort ist auch nicht viel mehr zu erwarten.
 
 ---
@@ -234,8 +243,7 @@ Zur Umrechnung in $T_c$ gilt am Übergang $\rho_s(T_c)=2T_c/\pi$. Wie weit $\rho
 ## 10. Was in die Kette eingeht, und was offen ist
 
 - **Eingegangen:** die gleichförmige Steifigkeit als obere, die transversale als untere Schätzung für $\rho_s$. In der Kette rechnen wir mit der gleichförmigen, nehmen also $\rho_s=D$ an.
-- **Geprüft:** 24×6 gegen 12×12 am Xu-Punkt. Der sichtbare Anteil steigt von 24(3) auf 41(5) %, wie bei voller Superfluidität (Abschnitt 4). Das stützt die Annahme $\rho_s=D$ für den homogenen gepaarten Zustand.
-- **Offen:** dieselbe Messung auf einem breiteren Gitter (24×8).
+- **Geprüft:** 24×6 und 24×8 gegen 12×12 am Xu-Punkt. Der sichtbare Anteil steigt von 24(3) auf 42(3) und 40(4) %, wie bei voller Superfluidität mit der Lücke des Ansatzes (Abschnitt 4). Die Annahme $\rho_s=D$ ist für den homogenen gepaarten Zustand damit verträglich, aber nicht bewiesen.
 - **Offen:** Streifen mit Paarung bei weiteren Twists und längeren Wellen.
 
 ---

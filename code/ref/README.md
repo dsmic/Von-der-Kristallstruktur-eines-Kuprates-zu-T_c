@@ -16,7 +16,7 @@ an entry `dX` or `drho` is the statistical error of `X` or `rho`.
 | `dwelle_fig.json` | T_c and renormalised stiffness curves of `kt_rg_qp.py` | `fig_dwelle.py` |
 | `nqs_4x4.json` | NQS example 4×4, 5+5, U = 8: energy, current, training curve (every 5th step) | `fig_nqs.py` |
 | `vafqmc_control.json` | attractive 8×8, U = −4, 28+28: E against twist (`tsx` = θ/2π) and pair winding | `fig_vafqmc.py` |
-| `xu_fig.json`, `xu_twists.txt` | Xu point: stripe densities, pair correlations, transverse response; the 10 twists of the 12×12 cluster | `fig_xu.py`, `mu_twists.py` |
+| `xu_fig.json`, `xu_twists.txt` | Xu point: stripe densities, pair correlations, transverse response, energy and local stiffness; the 10 twists of the 12×12 cluster | `fig_xu.py`, `mu_twists.py` |
 | `struktur_baender.json` | HgBa₂CuO₄: DFT bands and one-band Wannier functions (window A wrong, B right) along Γ–X–M–Γ, eV relative to E_F | `fig_struktur.py` |
 
 ## Trained states (`params/`)
@@ -28,7 +28,7 @@ Without a GPU set `JAX_PLATFORMS=cpu` and leave out `--ndev 1` (`--chains` must 
 | File | State | E in our evaluation |
 |---|---|---|
 | `xc.pkl` | Xu point 12×12, 63+63, U = 8, t′ = −0.2, canonical, no pairing, periodic | −105.76(11) |
-| `xcA.pkl` | `xc` after 150 more steps (as long as `xb`): the fair partner of `xb` | −106.26(16) periodic |
+| `xcA.pkl` | `xc` after 150 more steps (as long as `xb`): same training as `xb` | −106.26(16) periodic |
 | `xc2n_n.pkl` | the same state converted to the Nambu form | −105.65(8) at twist (0.222, 0.062) |
 | `xb.pkl` | homogeneous d-wave pairing, projected to 126 electrons | −106.63(25) at twist (0.222, 0.062) |
 | `xsn.pkl` | stripe, spin period 12, no pairing | −106.64(6) at twist (0, 0.13) |
@@ -37,6 +37,7 @@ Without a GPU set `JAX_PLATFORMS=cpu` and leave out `--ndev 1` (`--chains` must 
 | `ex_A0.mpack` | NQS, 4×4, 5+5, U = 8 | −17.4936(14) (exact: −17.5104) |
 
 `xb` had 150 more training steps than `xc` / `xc2n_n`; compare its energy with `xcA`. Averaged over the 10 twists pairing gains 0.0041(6) per site.
+Against the lowest unpaired state we found (parameters of `xb`, pairing removed) the gain is 0.0026(7).
 
 ```bash
 export JAX_PLATFORMS=cuda

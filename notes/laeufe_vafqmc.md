@@ -94,6 +94,11 @@ BCS-Zuständen ist E = ⟨H⟩ bei N0. „kan.“ = kanonischer Slater-Ansatz `-
 | `v3090x/run` | `ysb(_ev)` | 16×8 Streifen P 8 + Paarung | −0.74668(42), Plateau ≈ 0.0002 | kein Paarungsgewinn |
 | `box_ysb` | `ysbr`, `ysnr` | 16×8 Streifen P 8 mit / ohne Paarung, lokal + transversal | −0.74734(39) / −0.74693(31), ρ 0.001/0.030 bzw. −0.003/0.026, ρ_T 0.0006/0.0292 bzw. −0.0011/0.0272 | gültig, 22.12. |
 | `box_ysb` | `xsbT`, `xsnT` | 12×12 Streifen P 12 mit / ohne Paarung, transversal, Twist (0, 0.13) | ρ_T −0.0011(5)/0.0046(8) bzw. −0.0039(7)/0.0057(5) | gültig, 22.12. |
+| `box_elong`, `v3060c/run` | `el_24x6_*`, `el2_24x6_*` (12 Blöcke), `en_24x6_*` | 24×6, xb projiziert / ungepaart, Strom entlang y, q = 2π/24 | ρ_T +0.0263(28), ρ 0.0647(23) / −0.0005(29), 0.0665(23) | gültig, 22.12. |
+| `box_gc` | `gr_24x6_*` (8 Blöcke) | dasselbe ohne Teilchenzahlprojektion (`gc_rho.sh`) | ρ_T +0.0265(21), ρ 0.0626(11) | gültig, 23.12. |
+| `v3060c/run` | `el_24x8_*` (10 Blöcke), `en_24x8_*` (5 Twists) | 24×8, xb projiziert / ungepaart | ρ_T +0.0254(41), ρ 0.0658(21) / +0.0024(22), 0.0671(33) | gültig, 23.12. |
+| `v3060d/run` | `gr_24x8_*` (8 Blöcke) | ohne Projektion; Runde 2: Block (0, 0) mit `--flipavg`, die anderen mit `--phase 0.25` | ρ_T +0.0267(28), ρ 0.0653(14) ohne `gr_24x8_-0.5_-0.5_1` | gültig; dieser eine Block durch Ausreißer unbrauchbar |
+| `v3060d/run` | `xcA*`, `xcB*`, `xcC*` | 12×12 ungepaarte Kontrollzustände, 10 Twists, xcA auch `--rho_a` (4 Twists) | −0.7375(4) / −0.7390(6) / −0.7381(24), ρ 0.0631(9) | gültig, 23.12. |
 
 Startskripte jeweils im Verzeichnis (`job*.sh`, `next*.sh`, `run*.sh`), versioniert als Kopie in `code/runs/<Verzeichnis>/`; Hilfsskripte `code/can2nambu.py` (kan. → Nambu, `TWIST`-Umgebungsvariable)
 und `code/mu_twists.py` (μ0 je Twist).

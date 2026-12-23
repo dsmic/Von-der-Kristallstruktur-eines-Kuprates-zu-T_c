@@ -101,7 +101,7 @@ Ein Supraleiter braucht also zweierlei: Paare *und* Gleichtakt.
 
 ## 5. Kleine Gitter, Ränder und Twist
 
-Wir rechnen auf Gittern von 4×4 bis 24×6 Plätzen. Damit kein Rand stört, schließt man das Gitter in beiden Richtungen: Wer rechts hinausläuft, kommt links wieder herein. Das ist ein **periodischer Rand** (PBC).
+Wir rechnen auf Gittern von 4×4 bis 16×16 und 24×8 Plätzen. Damit kein Rand stört, schließt man das Gitter in beiden Richtungen: Wer rechts hinausläuft, kommt links wieder herein. Das ist ein **periodischer Rand** (PBC).
 
 Man kann verlangen, dass ein Elektron bei jedem Umlauf eine Phase $\theta$ bekommt, einen **Twist**. Bei $\theta=\pi$ wechselt es das Vorzeichen; das ist der **antiperiodische Rand** (APBC). „APBC-x“ heißt: nur in x-Richtung.
 

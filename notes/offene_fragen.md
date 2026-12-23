@@ -19,7 +19,7 @@ für das Ergebnis $T_c$ sortiert. Erledigte Fragen nach unten in „Geklärt“ 
 - **Stand 21.12. (VAFQMC, `ergebnisse_xu_punkt.md`):**
   - Hg-Parameter: ρ ≈ 0,12 (16×16) ist ein Drude-Gewicht; starke BCS-Paarung wird variationell nicht bevorzugt, schwache ist nicht entschieden (12×6, `vafqmc_bcs_12x6.md`).
   - Roth-Modell: Das „SC“-Signal ist ein Schaleneffekt; auf der geschlossenen Schale kein Paarungsgewinn.
-  - Xu-Punkt 12×12 (10 Twists): gepaart 0,0041(6) tiefer als ungepaart (gleich lang trainiert; die früheren 0,0066 waren nicht fair verglichen), $P_d^\mathrm{vert}$-Plateau 0,00307(6). Die lokale Steifigkeit ist
+  - Xu-Punkt 12×12 (10 Twists): gepaart 0,0026(7) tiefer als der tiefste gefundene ungepaarte Zustand (0,0041(6) gegen den gleich lang trainierten; die früheren 0,0066 waren nicht fair verglichen), $P_d^\mathrm{vert}$-Plateau 0,00307(6). Die lokale Steifigkeit ist
     gepaart und ungepaart gleich (≈ 0,06), trennt also nicht. **Die transversale Antwort trennt:** gepaart $\rho_T=+0{,}015(2)$,
     ungepaart $-0{,}003(1)$ (freies Gas $-0{,}006/-0{,}003$) → erstes Meißner-artiges Signal.
   - Der alte Einwand „transversal unmöglich“ (oben) gilt nur für den NQS-Ansatz; VAFQMC misst $\rho_T(q=2\pi/L)$ direkt.
