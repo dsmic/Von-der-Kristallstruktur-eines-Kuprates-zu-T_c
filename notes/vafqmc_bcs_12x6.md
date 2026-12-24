@@ -2,6 +2,8 @@
 
 Stand 19.12.2026. Daten: `data/nqs/box1219/` (`nbs_d*.out/json/pkl`, `nb126.*`).
 
+**Nachtrag:** Mit fester Teilchenzahl (projiziert, 60 Elektronen) ist schwache Paarung energetisch neutral: −61.918(67), −61.916(56), −61.884(99), −61.397(134) für $\Delta_0=0$, 0.05, 0.1, 0.2. Der Nachteil bei kleinem $\Delta_0$ in den Tabellen unten stammt also von der schwankenden Teilchenzahl.
+
 ## Frage
 
 Will das Hg-Modell auf 12×6 eine d-Wellen-Paarung? Sowohl unser VAFQMC-Zustand ohne Paarung als auch NQS ergeben ρ ≈ 0.11–0.12. Der transversale Test und die Paarkorrelationen zeigen dagegen ein Metall: ρ_T/D ist gleich dem Wert des freien Gases, und P_d liegt unter dem freien Gas. Um das zu prüfen, braucht man einen Ansatz, der Paarung darstellen kann.

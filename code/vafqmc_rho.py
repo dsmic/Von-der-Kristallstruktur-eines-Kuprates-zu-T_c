@@ -43,6 +43,10 @@ def hop_derivs(Lx, Ly, tp, tpp, apbcx=False, apbcy=False, ddir="x", m=0, A=0.0, 
     DX = np.where(nz, np.imag(dh0 / np.where(nz, h0, 1.0)), 0.0)        # bond displacement along ddir (antisymmetric)
     d2h0 = -(DX ** 2) * h0
     d = 1e-3; tw = {"A": A + d, "Ay": Ay} if ddir == "x" else {"A": A, "Ay": Ay + d}
+    if tpp and 4 in (Lx, Ly):   # +2 and -2 along the axis reach the same site: no unique bond displacement, second derivative by central differences (uniform mode only)
+        assert m == 0, "transverse modes: not for t'' on clusters of length 4"
+        tm = {"A": A - d, "Ay": Ay} if ddir == "x" else {"A": A, "Ay": Ay - d}; h2 = lambda t: hopping(Lx, Ly, tp, tpp, apbcx=apbcx, apbcy=apbcy, **t)
+        d2h0 = (h2(tw) - 2 * h0 + h2(tm)) / d ** 2
     hd = hopping(Lx, Ly, tp, tpp, apbcx=apbcx, apbcy=apbcy, **tw)
     err = np.max(np.abs(hd - (h0 + d * dh0 + 0.5 * d * d * d2h0)))
     assert err < 1e-7, f"hop_derivs: hopping(A) not reproduced ({err:.2e}); bonds that map onto the same site pair?"

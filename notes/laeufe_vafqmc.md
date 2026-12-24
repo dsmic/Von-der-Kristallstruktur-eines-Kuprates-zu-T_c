@@ -99,6 +99,20 @@ BCS-Zuständen ist E = ⟨H⟩ bei N0. „kan.“ = kanonischer Slater-Ansatz `-
 | `v3060c/run` | `el_24x8_*` (10 Blöcke), `en_24x8_*` (5 Twists) | 24×8, xb projiziert / ungepaart | ρ_T +0.0254(41), ρ 0.0658(21) / +0.0024(22), 0.0671(33) | gültig, 23.12. |
 | `v3060d/run` | `gr_24x8_*` (8 Blöcke) | ohne Projektion; Runde 2: Block (0, 0) mit `--flipavg`, die anderen mit `--phase 0.25` | ρ_T +0.0267(28), ρ 0.0653(14) ohne `gr_24x8_-0.5_-0.5_1` | gültig; dieser eine Block durch Ausreißer unbrauchbar |
 | `v3060d/run` | `xcA*`, `xcB*`, `xcC*` | 12×12 ungepaarte Kontrollzustände, 10 Twists, xcA auch `--rho_a` (4 Twists) | −0.7375(4) / −0.7390(6) / −0.7381(24), ρ 0.0631(9) | gültig, 23.12. |
+| `v3060d/run` | `xsbn` | 12×12 Streifen, gepaarte Parameter `xsb`, Paarung entfernt, Twist (0, 0.13) | −0.74180(23) gegen gepaart −0.74159(28) | kein Paarungsgewinn, 24.12. |
+| `v3060d/run` | `xb_013` | 12×12 homogen gepaart am Twist des Streifens | −0.7435(12) | gültig, 24.12. |
+| `v3060d/run` | `s16_sn`, `s16_sb`, `s16_p8`, `s16_p16`, `s16_b`, `s16_hA`, `s16_hC` | 16×16 112+112 APBC/APBC, übernommene Parameter: Streifen ungepaart / gepaart, Streifenperioden, homogen gepaart / ungepaart | halb gefüllter Streifen −0.7438(2) / −0.7434(4), gefüllt −0.7384(2), homogen gepaart −0.744(3) (⟨s⟩ 0.10, auf N 224 korrigiert), ungepaart −0.7358(13) | Bestandsaufnahme, 24.12. |
+| `v3060d/run` | `tx025`, `tx0375(b)`, `tx050(b)` (+`_ev`) | 12×12 Xu PBC ungepaart, ρ gegen τ | 0.0745(5) / 0.0765(3) / 0.074(2) | gültig; `tx0625*`, `tx075*` sind Platzhalter (kein Vorzeichen) |
+| `box_tau` | `th025`, `th0375`, `th050(b)`; `t8x025`, `t8x0375`, `t8x050(b)` | 12×12 Hg 63+63 PBC; 8×8 Xu 28+28 APBC/APBC, ρ gegen τ | 0.089(1) / 0.092(1) / 0.084(3); 0.0580(3) / 0.0530(3) / 0.0516(4) | gültig, 24.12. |
+
+## Exakter Vergleich 4×4 (7+7, U 8), 23./24.12. — `tutorial_steifigkeit.md`, Abschnitt 11
+
+| Verzeichnis | Läufe | Zustand | Ergebnis | Status |
+|---|---|---|---|---|
+| `data/ed/hg44` | `tw_*`, `xu77_*`, `hg77_*`, `cur_*` | exakt, Xu- und Hg-Hüpfterme, mehrere Twists; Stromspektrum | `code/ref/check44.json` | Referenz |
+| `i9_hg44` | `v<s>_t<τ>*` | VAFQMC ungepaart, bei PBC trainiert, auf die Twists übernommen | ρ im Mittel 9–81 % zu hoch | gültig |
+| `i9_hg44`, `box_v44` | `r<s>_t<τ>_<tw>` | an jedem Twist nachtrainiert (Box: nur τ 1.0, zur Kontrolle) | ρ im Mittel 15–62 % zu hoch | gültig |
+| `box_hg44` | NQS | PBC und Feld A 0.1 | ρ +50 % (Xu), +4 % (Hg) | gültig |
 
 Startskripte jeweils im Verzeichnis (`job*.sh`, `next*.sh`, `run*.sh`), versioniert als Kopie in `code/runs/<Verzeichnis>/`; Hilfsskripte `code/can2nambu.py` (kan. → Nambu, `TWIST`-Umgebungsvariable)
 und `code/mu_twists.py` (μ0 je Twist).

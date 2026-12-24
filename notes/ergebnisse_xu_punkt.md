@@ -1,4 +1,4 @@
-# Xu-Punkt mit VAFQMC: Ergebnisse 20./21.12.2026
+# Xu-Punkt mit VAFQMC: Ergebnisse 20.–24.12.2026
 
 **Worum es geht.** Xu et al. (Science 2024) fanden im Hubbard-Modell einen Punkt, an dem Supraleitung und Streifen zusammen auftreten: $U=8$, $t'=-0.2$, $t''=0$, ein fehlendes Elektron auf acht Plätze. Wir haben ihn nachgerechnet, weil er nahe an
 Hg1201 liegt. Unsere Frage: Wie steif sind die Zustände dort, und passt das zum Experiment?
@@ -41,7 +41,7 @@ In einem Supraleiter fällt diese Größe mit dem Abstand nicht auf null, sonder
 |---|---|---|---|---|
 | homogen, ungepaart (Mittel 10 Twists) | −0.7390(6) | 0.00005 | −0.7343 | 0.00013 |
 | homogen, gepaart (Mittel 10 Twists) | **−0.7416(4)** | **0.00307(6)** | −0.7368 | 0.00118(12) |
-| Streifen, ungepaart | −0.7408(3) (Twist (0, 0.13)) | ~0.0006 | **−0.7469** (antiperiodisch in y, halb gefüllt) | ~0.0001 |
+| Streifen, ungepaart | −0.7418(2) (Twist (0, 0.13)) | ~0.0006 | **−0.7469** (antiperiodisch in y, halb gefüllt) | ~0.0001 |
 | Streifen, gepaart | −0.7416(3) (Twist (0, 0.13)) | **~0.0013** | −0.7467 | ~0.0002 |
 
 - **Homogen bringt Paarung 0.0026(7)**, an 9 von 10 Twists. Verglichen ist mit dem tiefsten ungepaarten Zustand, den wir gefunden haben. Wie viel der Vergleichszustand ausmacht, zeigt diese Übersicht:
@@ -54,10 +54,21 @@ In einem Supraleiter fällt diese Größe mit dem Abstand nicht auf null, sonder
   | Propagator des gepaarten, Anfangszustand des ungepaarten, 150 Schritte trainiert (kleines Vorzeichen, großer Fehler) | −0.7381(24) | 0.0035(22) |
 
   Das Training findet den besten ungepaarten Zustand also nicht von selbst. Ein noch tieferer würde den Gewinn weiter verkleinern, ein besser trainierter gepaarter ihn vergrößern.
-- **Auf dem Streifen bringt Paarung nur 0.0008(4).** Verglichen ist mit dem gleich lang trainierten Zustand; die strengere Kontrolle (gepaarte Parameter, Paarung entfernt) rechnen wir gerade nach. Ohne Paarung liegt der Streifen 0.002 unter dem homogenen Zustand, mit Paarung liegen beide gleichauf. Das Plateau des gepaarten Streifens entspricht $\Delta_d\approx0.018$ (Xu: 0.017(3)), aus einem Twist.
+- **Auf dem Streifen bringt Paarung nichts Nachweisbares.** Gegen den gleich lang trainierten Zustand waren es 0.0008(4). Nimmt man dagegen die gepaarten Parameter und entfernt nur die Paarung, liegt der Zustand bei −0.7418(2), also gleichauf: Gewinn −0.0002(4). Ohne Paarung liegt der Streifen 0.003 unter dem homogenen Zustand, mit Paarung liegen beide gleichauf. Das Plateau des gepaarten Streifens entspricht $\Delta_d\approx0.018$ (Xu: 0.017(3)), aus einem Twist.
 - **Homogen gegen Streifen ist keine Rangfolge:** Homogen ist über 10 Twists gemittelt, der Streifen nur an einem gerechnet. Von Twist zu Twist schwankt die Energie um 0.001–0.002. Dazu kommt der Fehler des Ansatzes, der
   größer ist als alle diese Abstände (letzter Punkt).
 - 16×8: Der halb gefüllte, ungepaarte Streifen ist der tiefste gefundene Zustand (0.010 unter dem homogenen gepaarten); Paarung darauf bringt nichts. Die homogenen Energien sind hier noch mit ungleich langem Training gerechnet, der Unterschied zwischen ihnen ist also zu groß.
+- **16×16 (beide Richtungen antiperiodisch, 112+112, Parameter von 12×12 und 16×8 übernommen, nicht nachtrainiert):**
+
+  | Zustand | $E/N$ | Paarplateau |
+  |---|---|---|
+  | Streifen, halb gefüllt, ungepaart | −0.7438(2) | ~0.0001 |
+  | Streifen, halb gefüllt, gepaart | −0.7434(4) | ~0.0006 |
+  | homogen, gepaart | −0.744(3) | ~0.004 |
+  | Streifen, gefüllt | −0.7384(2) | – |
+  | homogen, ungepaart | −0.7358(13) | – |
+
+  Auch hier liegen der halb gefüllte Streifen und der homogene gepaarte Zustand gleichauf, und Paarung auf dem Streifen bringt nichts. Der große Fehler beim homogenen gepaarten Zustand kommt vom Vorzeichen (0.10). Mehr als eine Bestandsaufnahme ist das nicht: ein Rand, kein Nachtraining.
 - Vergleich mit der besten bekannten variationellen Energie (12×12, periodisch): $-0.74583(2)$ bei Chen et al. 2026, $-0.74425(1)$ bei Rende et al. Unser tiefster ungepaarter Zustand hat dort $-0.7388(11)$, also 0.9 % mehr.
 - Dieselbe Konkurrenz finden auch Chen et al. mit viel genaueren Zuständen: Auf 24×24 liegen Streifen und ein fast homogener gepaarter Zustand nur etwa 0.0016 auseinander.
 
@@ -67,7 +78,7 @@ In einem Supraleiter fällt diese Größe mit dem Abstand nicht auf null, sonder
 
 ### Lokal: Streifen machen weich, Paarung ändert kaum etwas
 
-Die lokale Steifigkeit (gleichförmiges Feld, Drude-Gewicht) ist eine obere Schranke für die superfluide. x ist quer zu den Streifen, y entlang:
+Die lokale Steifigkeit (gleichförmiges Feld, Drude-Gewicht) ist eine obere Schranke für die superfluide. Die Fehler unten sind nur statistisch: Gegen exakte Werte auf 4×4 liegt derselbe Ansatz im Mittel 30–60 % zu hoch, auf 12×12 ist der Fehler unbekannt ([tutorial_steifigkeit.md](tutorial_steifigkeit.md), Abschnitt 11). x ist quer zu den Streifen, y entlang:
 
 | Zustand | 12×12 $\rho_x$ / $\rho_y$ | 16×8 $\rho_x$ / $\rho_y$ |
 |---|---|---|
@@ -131,7 +142,7 @@ Zur Umrechnung dient $T_c=c_d\,\rho\,t$ mit $t=5350$ K. Den Faktor $c_d$ berechn
 
 (Für Wirbel zählt bei verschiedenen Richtungen das geometrische Mittel $\sqrt{\rho_x\rho_y}$, nicht das gewöhnliche. Auf 12×12 ist beides fast gleich; auf 16×8 ist der Wert klein und unsicher, weil $\rho_x=0.0010(4)$ fast null ist. In Klammern: der Bereich, wenn man Lücke und Wirbelenergie plausibel verändert. Die Kontrollzeilen zeigen, dass das effektive Modell $T_c$ um 15–35 % überschätzt.)
 
-Die beiden gepaarten 12×12-Zustände rahmen das Experiment ein: 0.021 und 0.061 gegen gemessene 0.036, jeweils ein Faktor von etwa 1.7. Schwächere, schwankende oder nur stellenweise geordnete Streifen wären ein naheliegender Weg dazwischen. Gerechnet ist das nicht.
+Die beiden gepaarten 12×12-Zustände rahmen das Experiment ein: 0.021 und 0.061 gegen gemessene 0.036, jeweils ein Faktor von etwa 1.7. Schwächere, schwankende oder nur stellenweise geordnete Streifen wären ein naheliegender Weg dazwischen. Gerechnet ist das nicht. Feste Streifen zeigt Hg1201 im Experiment nicht, nur eine kurzreichweitige Ladungsordnung unterhalb der optimalen Dotierung ([weg_hg1201_tc.md](weg_hg1201_tc.md), Abschnitt 7).
 
 ![Energie gegen lokale Steifigkeit der vier Zustände auf 12×12](fig/xu_energie_rho.png){width=78%}
 
@@ -142,7 +153,7 @@ Das Bild zeigt beides: Die gepaarten Zustände links und rechts des Bandes liege
 **Die Mechanismen:**
 
 1. **Streifen** senken die Steifigkeit am stärksten, auf 12×12 von 0.063 auf 0.013–0.024. Das liegt an der Ordnung von Ladung und Spin, nicht an der Paarung.
-2. **Antiferromagnetische Ordnung** wirkt in dieselbe Richtung: bei Hg-Parametern auf 8×6 0.079 statt 0.120 (−35 %).
+2. **Antiferromagnetische Ordnung** wirkt in dieselbe Richtung: bei Hg-Parametern auf 8×6 im Mittel 0.085 statt 0.111 (−23 %; in x −35 %, in y −8 %).
 3. **Paarung** macht aus dem Drude-Gewicht eine superfluide Steifigkeit, ohne ihre Größe viel zu ändern. Das ist in einem sauberen Supraleiter bei $T=0$ auch so zu erwarten.
 
 **Wie sicher ist die Supraleitung?**
@@ -150,13 +161,13 @@ Das Bild zeigt beides: Die gepaarten Zustände links und rechts des Bandes liege
 | Zustand | Paarplateau | transversale Antwort | Einschätzung |
 |---|---|---|---|
 | homogen, gepaart | in der Größe der besten 12×12-Rechnungen (0.0031 gegen 0.0043) | positiv an 10 von 10 Twists, wächst mit der Wellenlänge wie erwartet | der Zustand supraleitet; für das Modell spricht der Energiegewinn, der kleiner ist als der Fehler des Ansatzes |
-| Streifen, gepaart | wie Xu et al., aber halb davon schon ohne Paarung | Unterschied klein, ein Twist | schwache Indizien |
+| Streifen, gepaart | wie Xu et al., aber halb davon schon ohne Paarung | Unterschied klein, ein Twist | schwache Indizien, kein Energiegewinn durch die Paarung |
 
 **Was wir annehmen:** dass die ganze lokale Steifigkeit superfluid ist ($\rho_s=D$). Die lokale Zahl ist eine obere Schätzung, die transversale eine untere. Für den homogenen Zustand sind die Messungen auf 24×6 und 24×8 damit verträglich (mindestens etwa die Hälfte ist superfluid), für den Streifen ist die Annahme ungeprüft.
 
 **Was sich nicht übertragen lässt:** Hg1201 hat $t''=0.18$ statt 0. Bei Dotierung 0.16 lagen die Streifen dort (16×16, ungepaart) über dem homogenen Zustand und hatten Steifigkeiten von 0.06–0.11. Bei Dotierung 1/8 haben wir Hg nicht gerechnet.
 
-**Offen:** der gepaarte Streifen an weiteren Twists, größere Gitter (16×16 läuft).
+**Offen:** der gepaarte Streifen an weiteren Twists, 16×16 mit Nachtraining, und wie viel der Ansatz zur Steifigkeit beiträgt.
 
 ---
 

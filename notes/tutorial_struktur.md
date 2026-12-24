@@ -247,7 +247,7 @@ Diese Zahlen sind Drude-Gewichte auf einem kleinen Cluster. Die *relativen* Änd
 - **Eingegangen:** $t=0.461$ eV, $t'/t=-0.19$, $t''/t=0.18$ aus eigener Rechnung; $U=8$ als Wahl; Füllung nahe optimal.
 - **Nicht im Modell:** Nachbarterme $V_n$, zweites Orbital, Sauerstoffplätze, Phononen, Unordnung.
 - **Offen:** ein ab initio $U$ für das Einbandmodell, das wir selbst bestimmen können. Das bräuchte die Korrekturen der MACE-Verfahren.
-- **Zum Xu-Punkt:** Die Rechnungen dort benutzen $t'=-0.2$, $t''=0$. Das ist nahe an Hg1201, aber $t''$ fehlt. Dass $t''$ zählt, zeigt die Tabelle in Abschnitt 9.
+- **Zum Xu-Punkt:** Die Rechnungen dort benutzen $t'=-0.2$, $t''=0$. $t'$ ist fast gleich, aber $t''$ fehlt, und damit ist die Fermi-Linie eine andere: Auf der Diagonalen liegt sie bei 0.434 statt 0.378 $\pi/a$. ARPES misst an Hg1201 0.374(6) (Lee et al. 2006); unsere Hüpfterme treffen das, der Xu-Punkt nicht. Wie viel $t''$ bei der Steifigkeit ausmacht, zeigt die Tabelle in Abschnitt 9.
 
 ---
 

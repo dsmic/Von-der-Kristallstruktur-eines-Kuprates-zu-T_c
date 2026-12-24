@@ -1,6 +1,6 @@
 # Von der Kristallstruktur eines Kuprates zu $T_c$
 
-Gesamttext des Projekts, Stand 22.12.2026. Er führt einmal durch die ganze Kette und verweist für jedes Glied auf ein eigenes Tutorial. Was schiefging, steht in Abschnitt 8.
+Gesamttext des Projekts, Stand 24.12.2026. Er führt einmal durch die ganze Kette und verweist für jedes Glied auf ein eigenes Tutorial. Was schiefging, steht in Abschnitt 8.
 Die frühere Fassung (Weg bis 21.12., nur NQS, $T_c\approx175$ K) steht in der git-Historie, Commit `6d115ed`.
 Material, Modell und Fachwörter erklärt [grundbegriffe.md](grundbegriffe.md); wer neu im Thema ist, liest das am besten nach der Kurzfassung.
 
@@ -16,7 +16,8 @@ Kristallstruktur über ein Hubbard-Modell zur Steifigkeit des Supraleiters und v
 2. **In der Nachbarschaft liegen zwei gepaarte Zustände, die das Experiment einrahmen.** Am Punkt $U=8$, $t'=-0.2$, Dotierung 1/8 sind ein homogener und ein gestreifter Zustand
    energetisch fast gleichauf. Ihre Steifigkeiten, 0.061 und 0.021, liegen über und unter dem gemessenen Wert 0.036.
 3. **Der stärkste Hebel ist die Ordnung des Grundzustands,** nicht die Feinheiten der Bandstruktur. Streifen senken die Steifigkeit um den Faktor drei.
-4. **Für $T_c$ heißt das** grob 70 K (Streifen) bis 130 K (homogen) gegen gemessene 74 K an einer unterdotierten Probe.
+4. **Für $T_c$ heißt das** grob 70 K (Streifen) bis 130 K (homogen). Rechnet man heraus, dass unser Modell für $T_c$ schon mit den gemessenen Steifigkeiten zu hoch liegt, sind es etwa 50 bis 110 K, gegen gemessene 74 K (unterdotiert) und 97 K (optimal). Unsere Steifigkeiten sind eher zu hoch: Auf 4×4, wo wir exakt vergleichen können, im Mittel um 30–60 % (Abschnitt 9).
+5. **Das Experiment zeigt in Hg1201 keine festen Streifen,** nur eine schwache, kurzreichweitige Ladungsordnung, und nahe optimaler Dotierung nicht einmal die. Dort passt am ehesten ein homogener gepaarter Zustand, unserer ist aber zu steif (Abschnitt 7).
 
 ![Übergangstemperatur gegen Steifigkeit](fig/kette_ergebnis.png){width=82%}
 
@@ -79,7 +80,7 @@ Das ist 2.6-mal so viel wie gemessen. Und es kommt schlimmer: **Nichts deutet da
 
 - Ein Twist misst zunächst das *Drude-Gewicht*. Auch ein perfektes Metall hat eines.
 - Mit und ohne Paarung im Ansatz kommt derselbe Wert heraus.
-- Zwingt man dem VAFQMC-Zustand auf 12×6 eine starke Paarung auf, steigt die Energie. Über *schwache* Paarung sagt diese Rechnung nichts: Dort ist der Nachteil nicht größer als ein bekannter Fehler des Verfahrens ([vafqmc_bcs_12x6.md](vafqmc_bcs_12x6.md)).
+- Zwingt man dem VAFQMC-Zustand auf 12×6 eine starke Paarung auf, steigt die Energie. Über *schwache* Paarung sagt diese Rechnung nichts: Dort ist der Nachteil nicht größer als ein bekannter Fehler des Verfahrens ([vafqmc_bcs_12x6.md](vafqmc_bcs_12x6.md)). Mit fester Teilchenzahl nachgerechnet ist schwache Paarung energetisch neutral.
 
 Auch das gemessene Drude-Gewicht im normalen Zustand (Optik, 300 K) ist mit 0.064 $t$ schon halb so groß wie unseres. Der homogene Zustand des Modells ist also zu gut leitend, noch bevor Supraleitung
 ins Spiel kommt.
@@ -93,8 +94,8 @@ ins Spiel kommt.
 Um die Steifigkeit eines *Supraleiters* zu messen, braucht man erst einen. Ein naheliegender Kandidat aus der Literatur (Roth et al., $U=4$, 12×12) erwies sich als Schaleneffekt: Bei offener Schale paart fast jede
 Kleinigkeit, bei geschlossener bleibt nichts übrig.
 
-Fündig wurden wir an dem Punkt, für den Xu et al. (Science 2024) Supraleitung zusammen mit Streifen berichten: $U=8$, $t'=-0.2$, $t''=0$, Dotierung 1/8. Er unterscheidet sich von Hg1201 bei gleicher
-Dotierung nur durch das fehlende $t''$. Auf 12×12 gibt es dort **zwei fast gleich tiefe gepaarte Zustände** (wie ein Streifen aussieht, zeigt [ergebnisse_xu_punkt.md](ergebnisse_xu_punkt.md), Abschnitt 1):
+Fündig wurden wir an dem Punkt, für den Xu et al. (Science 2024) Supraleitung zusammen mit Streifen berichten: $U=8$, $t'=-0.2$, $t''=0$, Dotierung 1/8. Er unterscheidet sich von unserem Hg-Modell bei gleicher
+Dotierung nur durch das fehlende $t''$. Das macht aber mehr aus, als es klingt (Abschnitt 7). Auf 12×12 gibt es dort **zwei fast gleich tiefe gepaarte Zustände** (wie ein Streifen aussieht, zeigt [ergebnisse_xu_punkt.md](ergebnisse_xu_punkt.md), Abschnitt 1):
 
 | Zustand | $E/N$ | Paarplateau | $\rho$ lokal | $\rho$ transversal |
 |---|---|---|---|---|
@@ -108,7 +109,7 @@ Dotierung nur durch das fehlende $t''$. Auf 12×12 gibt es dort **zwei fast glei
 **Wie sicher ist die Supraleitung?**
 
 - *Homogen, gepaart:* Dieser Zustand ist supraleitend. Er verdrängt ein quer gewelltes Feld an allen 10 Twists und hat ein Paarplateau. Das zeigt aber zunächst nur, dass unsere Rechnung die Paarung nicht zerstört, denn wir haben sie in den Ansatz hineingeschrieben. Ob das *Modell* supraleitet, entscheidet die Energie.
-- *Die Energie spricht dafür, aber nicht zwingend.* Der gepaarte Zustand liegt 0.0026(7) $t$ pro Platz unter dem tiefsten ungepaarten, den wir gefunden haben, an 9 von 10 Twists. Unser Ansatz liegt allerdings insgesamt mehrere Tausendstel über der besten bekannten Energie; ein besserer Ansatz könnte den Unterschied verändern. Beim Streifen sind es nur 0.0008(4) $t$.
+- *Die Energie spricht dafür, aber nicht zwingend.* Der gepaarte Zustand liegt 0.0026(7) $t$ pro Platz unter dem tiefsten ungepaarten, den wir gefunden haben, an 9 von 10 Twists. Unser Ansatz liegt allerdings insgesamt mehrere Tausendstel über der besten bekannten Energie; ein besserer Ansatz könnte den Unterschied verändern. Beim Streifen ist kein Gewinn nachweisbar: −0.0002(4) $t$.
 - Von der lokalen Steifigkeit sind transversal nur 24 % sichtbar. Das spricht nicht gegen volle Superfluidität: Auf 12×12 sieht man auch bei einem vollständig superfluiden Zustand mit der Lücke unseres Ansatzes nicht mehr. Mit doppelter Wellenlänge steigt der Anteil auf 42(3) % (24×6) und 40(4) % (24×8), erwartet wären 44 %. Lässt man die Lücke offen, passen auch superfluide Anteile ab etwa der Hälfte ([tutorial_steifigkeit.md](tutorial_steifigkeit.md), Abschnitt 4).
 - *Streifen, gepaart:* schwächere Indizien. Das Paarplateau trifft den Wert von Xu et al., die transversale Antwort ändert sich durch die Paarung kaum.
 
@@ -130,15 +131,20 @@ Mit der *gemessenen* Steifigkeit gibt das effektive Modell 100 K statt 74 K und 
 
 ## 6. Ergebnis
 
-| Zustand | $\rho/t$ | $c_d$ | $T_c$ |
-|---|---|---|---|
-| Hg-Parameter, homogen | 0.12 | 0.28 | ~180 K, *falls* er supraleiten würde |
-| Xu-Punkt, homogen gepaart | 0.061 | 0.41 | ~130 K (110–146 K) |
-| Xu-Punkt, Streifen mit Paarung | 0.021 | 0.61 | ~70 K (54–80 K) |
-| **Hg1201 gemessen, unterdotiert** | **0.036** | | **74 K** |
-| **Hg1201 gemessen, optimal** | **0.046** | | **97 K** |
+| Zustand | $\rho/t$ | $c_d$ | $T_c$ | $T_c$, am Experiment geeicht |
+|---|---|---|---|---|
+| Hg-Parameter, homogen | 0.12 | 0.28 | ~180 K, *falls* er supraleiten würde | ~155 K |
+| Xu-Punkt, homogen gepaart | 0.061 | 0.41 | ~130 K (110–146 K) | **~110 K** |
+| Xu-Punkt, Streifen mit Paarung | 0.021 | 0.61 | ~70 K (54–80 K) | ~50 K |
+| **Hg1201 gemessen, optimal** | **0.046** | 0.46 | 113 K | **97 K** |
+| **Hg1201 gemessen, unterdotiert** | **0.036** | 0.51 | 98 K | **74 K** |
 
 (In Klammern: der Bereich, wenn man Lücke und Wirbelenergie im effektiven Modell plausibel verändert.)
+
+**Geeicht heißt:** Das Modell überschätzt $T_c$ schon dann, wenn man die *gemessenen* Steifigkeiten einsetzt (letzte zwei Zeilen). Diesen Faktor teilen wir heraus, für die homogenen Zustände den der optimalen Probe (0.86), für den Streifen den der unterdotierten (0.76). Die geeichte Spalte prüft also
+nur noch die Steifigkeit, nicht mehr die ganze Kette.
+
+**Vorsicht beim Vergleich:** Der Xu-Punkt hat Dotierung 0.125. Dort ist die gemessene Steifigkeit eher kleiner als 0.046 (bei etwa 0.11 sind es 0.036). Der homogene Zustand liegt also weiter daneben, als der Vergleich mit der optimalen Probe zeigt.
 
 Der belastbarste Vergleich braucht $c$ gar nicht: Die berechneten Steifigkeiten 0.061 und 0.021 rahmen die gemessene 0.036 ein, jeweils mit einem Faktor von etwa 1.7.
 
@@ -154,12 +160,39 @@ Der belastbarste Vergleich braucht $c$ gar nicht: Die berechneten Steifigkeiten 
 | Mechanismus | Wirkung auf $\rho$ | Beleg |
 |---|---|---|
 | **Streifen** | 0.063 → 0.017 (Faktor 4 ohne, Faktor 3 mit Paarung) | Xu-Punkt, 12×12 |
-| Antiferromagnetische Ordnung | 0.120 → 0.079 (−35 %) | Hg-Parameter, 8×6 |
+| Antiferromagnetische Ordnung | 0.111 → 0.085 (−23 %; in x −35 %, in y −8 %) | Hg-Parameter, 8×6; auf 16×16 hat der Hg-Zustand allerdings kaum ein Moment |
 | Stärkeres $U$ | etwa −11 % pro $t$ | Hg-Parameter, 12×6 |
 | Paarung | ändert $\rho$ kaum (gepaart 8(3) % weicher, was auch am doppelt so starken Schachbrettfeld dieses Zustands liegen kann), macht es aber superfluid | Xu-Punkt, 12×12 |
 
-Ein naheliegendes Bild ist, dass reales Hg1201 zwischen unseren beiden Zuständen liegt: mit schwächeren, schwankenden oder nur stellenweise geordneten Streifen. Das ist eine Vermutung, gerechnet haben
-wir es nicht.
+### Was zeigt das Experiment?
+
+Feste Streifen aus Ladung *und* Spin, wie wir sie rechnen, sind in La$_{2-x}$Ba$_x$CuO$_4$ gut nachgewiesen, am stärksten bei Dotierung 1/8. Genau dort bricht $T_c$ ein (Hücker et al. 2011). Das passt zu unserem Befund, dass Streifen die Steifigkeit stark senken. Hg1201 sieht anders aus:
+
+| | unsere Streifen | Hg1201 |
+|---|---|---|
+| Ladungsmuster | Periode 6 auf 12×12 (daher stammt die Steifigkeit 0.021), Periode 4 auf 16×8 und 16×16 | Periode 3.4 bis 3.8 |
+| Reichweite | ganzes Gitter | 5 bis 8 Gitterplätze |
+| Form | Streifen | nicht bestimmt; die Autoren halten ein Karomuster für wahrscheinlicher |
+| Spins | feste Ordnung, die sich an jedem Streifen umkehrt | antiferromagnetische Schwankungen ohne Streifenmuster, mit einer Lücke von 27 meV |
+| nahe optimaler Dotierung ($T_c=94$ K) | – | **keine Ladungsordnung gefunden** |
+
+(Röntgen: Tabis et al. 2017; Neutronen, Probe mit $T_c=71$ K: Chan et al. 2016. Eine NMR-Arbeit deutet ihre Daten dagegen als gemeinsame statische Ladungs- und Spinwelle: Lee et al. 2017. Ganz einig ist das Bild also nicht.)
+
+### Was daraus folgen könnte
+
+**Nahe optimaler Dotierung** sieht man keine Ladungsordnung. Als Bild kommt dort am ehesten ein homogener gepaarter Zustand in Frage, wie wir ihn am Xu-Punkt haben. Er ist zu steif: 0.061 gegen gemessene 0.046, und bei gleicher Dotierung wäre der Abstand eher größer.
+
+**Unterdotiert** ist die gemessene Steifigkeit kleiner. Zwei Erklärungen sind möglich, und wir können sie nicht unterscheiden:
+
+- *Kurzreichweitige Ladungsordnung* schwächt den homogenen Zustand. Sie ist dort nachgewiesen, und unsere Streifen zeigen, dass Ordnung die Steifigkeit senkt. Einen Zustand mit schwacher oder kurzer Ordnung haben wir aber nicht gerechnet.
+- *Die Dotierung allein.* Mit weniger Löchern gibt es weniger bewegliche Ladung. Eine Faustformel (Steifigkeit des freien Bands mal $2x/(1+x)$, geeicht an unserem einzigen gerechneten Punkt) gibt 0.055 bei Dotierung 0.11 und 0.073 bei 0.16, also einen ähnlichen Verlauf wie gemessen, nur insgesamt zu hoch.
+  Das ist eine grobe Abschätzung und kein Ergebnis.
+
+**Warum der homogene Zustand zu steif ist, wissen wir nicht.** Es kann am Modell liegen (ein Band, gewähltes $U$, keine Nachbarabstoßung) oder an unseren Ansätzen. Dass die Ansätze einen Teil beitragen, ist inzwischen wahrscheinlich: Auf 4×4 bei Dotierung 1/8 liegen sie im Mittel 30–60 % über den exakten Steifigkeiten. Sie geben dem Feld zu wenig nach, vor allem bei den niedrigen Anregungen ([tutorial_steifigkeit.md](tutorial_steifigkeit.md),
+Abschnitt 11). Wie groß der Anteil auf 12×12 ist, wissen wir nicht.
+
+**Der Xu-Punkt ist nicht Hg1201.** $t'$ ist fast gleich, aber ohne $t''$ hat er eine andere Fermi-Linie. Auf der Diagonalen liegt sie bei 0.434 $\pi/a$, mit unseren Hg-Parametern bei 0.378. ARPES misst an Hg1201 0.374(6) (Lee et al. 2006). Mit den Hg-Parametern ist der homogene Zustand mit 0.12 noch
+2.6-mal so steif wie gemessen, und Paarung haben wir dort nicht gefunden.
 
 ---
 
@@ -185,12 +218,15 @@ wir es nicht.
 |---|---|---|
 | Hüpfterme | hoch | stabil, reproduzierbar, im Bereich der Literatur |
 | $U$ | niedrig | eine Wahl; ab initio nur auf 4–9.5 $t$ eingegrenzt |
-| Steifigkeit eines *gegebenen* Zustands | gut | zwei Methoden stimmen auf etwa 10 % überein; Test gegen ED +5 % |
+| Steifigkeit eines *gegebenen* Zustands | mittel, eher zu hoch | auf 4×4 bei Dotierung 1/8 im Mittel 30–60 % über dem exakten Wert, obwohl die Energie auf rund 1 % stimmt; auf großen Gittern ist der Fehler unbekannt. Dass NQS und VAFQMC auf etwa 10 % übereinstimmen, hilft wenig: Auf 4×4 haben beide denselben Fehler ([tutorial_steifigkeit.md](tutorial_steifigkeit.md), Abschnitt 11) |
 | *welcher* Zustand gewinnt | niedrig | Abstände um 0.001 $t$ pro Platz, stark vom Gitter abhängig |
-| Supraleitung, homogen | mittel | mehrere Indizien, ein $q$, ein Gitter |
+| Supraleitung, homogen | mittel | der Zustand supraleitet auf drei Gittern; dass das Modell ihn bevorzugt, stützt nur ein kleiner Energiegewinn |
 | Supraleitung, Streifen | niedrig bis mittel | Paarplateau, sonst wenig |
 | Faktor $c$, s-Welle | hoch | exakt, zwei Dichten |
 | Faktor $c_d$, d-Welle | mittel | Modell, etwa ±20 %; Kontrolle liegt 15–35 % zu hoch |
+
+**Was das für $T_c$ heißt:** $T_c$ wächst mit der Steifigkeit. Sind unsere Steifigkeiten zu hoch, dann auch die Werte in Abschnitt 6; sie sind eher obere Schätzungen. Ein Teil des Abstands zum Experiment, beim homogenen Zustand am Xu-Punkt ein Faktor 1.7, kann also am Ansatz liegen. Den Fehler vom 4×4 einfach
+abzuziehen wäre falsch: Er schwankt dort von Rand zu Rand stark und hängt von den Hüpftermen ab.
 
 **Systematisch fehlt dem Modell:** Wechselwirkung zwischen Nachbarn, Unordnung, Gitterschwingungen, Kopplung zwischen den Ebenen (hebt $T_c$ um höchstens etwa 10 %).
 
@@ -201,8 +237,9 @@ wir es nicht.
 1. **Superfluider Anteil bei kleinerem $q$:** Der sichtbare Anteil steigt wie erwartet, von 24(3) % auf 12×12 auf 42(3) % (24×6) und 40(4) % (24×8). Belegt ist damit mindestens etwa die Hälfte; mehr zeigen erst noch längere Wellen.
 2. **Streifen mit Paarung** bei weiteren Twists und auf größeren Zellen.
 3. **Hg-Parameter bei Dotierung 1/8:** Überlebt der Streifen mit $t''=0.18$? Zurückgestellt.
-4. **Zwischenzustände:** schwache oder schwankende Streifen.
+4. **Zwischenzustände:** schwache oder kurzreichweitige Ladungsordnung, wie man sie in unterdotiertem Hg1201 sieht.
 5. **$c_d$ für gestreifte Zustände,** mit der Lücke des jeweiligen Zustands.
+6. **Genauere Steifigkeiten:** ein Ansatz, der auf das Feld richtig reagiert, zuerst gegen das exakte 4×4.
 
 Ausführliche Liste: [offene_fragen.md](offene_fragen.md).
 
@@ -245,6 +282,7 @@ Ohne ED, aber exakt: Stromoperator bei $U=0$ (4×4, 3,09705), Quasiteilchenansat
 | Prüfung | Unser Wert | Referenz | Urteil |
 |---|---|---|---|
 | 4×4, 5+5, $U=8$ | −17,489(13) | ED −17,510 | bestanden |
+| 4×4, 7+7, $U=8$, Steifigkeit, Mittel über Twists, $\tau=0{,}5$ | Xu 0,072; Hg 0,120 | ED 0,044; 0,092 | **zu hoch**, +62 % und +30 % (Energie +0,9 % und +0,5 %) |
 | 16×16, $t'=0$, Streifen | −0,75803(9) pro Platz | Sorella −0,75865 | 0,08 % darüber |
 | 8×8, $U=-4$, $n=7/8$, BCS projiziert | −166,41(3) | AFQMC −166,479(5) | 0,04 % darüber |
 | Flussperiode $h/2e$, attraktiv 8×8 | zwei Zweige, Kreuzung bei $\pi/2$ | exakt erwartet | bestanden |

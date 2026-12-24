@@ -53,6 +53,7 @@ und die Modulköpfe; Läufe: `laeufe_vafqmc.md`. Produktionsstand bis 21.12.: Gi
 | `vafqmc_rho.py` | Steifigkeit d⟨J⟩/dA bei festen Parametern, auch getwistete Basis und transversale Moden |
 | `vafqmc_ising.py`, `vafqmc.py` | Ising-HS-Sweep; gemeinsame Bausteine (Hüpfmatrix, P_d-Spezifikation, Statistik) |
 | `can2nambu.py`, `mu_twists.py` | kanonischen Zustand in den Nambu-Ansatz umrechnen (`TWIST`, `STRIPE_DIR`); μ0 je Twist |
+| `init_layers.py`, `extrap_params.py` | Startparameter für andere Schichtzahl bzw. Projektionszeit |
 | `test_*.py` | exakte Tests (U = 0, Fock-Raum, Aufzählung, finite Differenzen); vor Änderungen am Kern laufen lassen |
 | `diag_sectors.py`, `time_sweep.py` | Teilchenzahl-Sektoren eines BCS-Zustands; Zeitmessung der Sweeps |
 | `fig_*.py` | Abbildungen der Tutorials; laufen ohne Rohdaten (Zahlen aus `ref/`) |
@@ -70,6 +71,7 @@ und die Modulköpfe; Läufe: `laeufe_vafqmc.md`. Produktionsstand bis 21.12.: Gi
 | `ed_ksector.py` | Sektoren $K\in\{0,\pi\}^2$ |
 | `ed_ksym.py` | wie `ed_ksector.py`, mit Eigenvektor (`--save`) und Symmetrie-Eigenwerten; `--irrep A1|A2|B1|B2` projiziert auf einen C4v-Sektor (nur Lx = Ly); Ergebnis `data/ed/ed_ksym.jsonl` |
 | `ed_flux.py`, `ed_ahm.py` | attraktives Modell mit Twist; großkanonisch bei endlichem $T$ |
+| `ed_current_bound.py` | Steifigkeit aus Stromfluktuationen des exakten Grundzustands: Schranken $\rho_n$, Anregungsspektrum des Stroms (`tutorial_steifigkeit.md`, Abschnitt 11) |
 
 ## DQMC (attraktiv, i9)
 

@@ -379,9 +379,9 @@ $U=8$, $t'=-0.2$, Dotierung 1/8. Xu et al. (Science 2024) finden dort Supraleitu
 
 | Messgröße | homogen, ungepaart → gepaart | Streifen, ungepaart → gepaart | was man daran lernt |
 |---|---|---|---|
-| Energie pro Platz | −0.7390(6) → −0.7416(4) | −0.7408(3) → −0.7416(3) | Unterschiede von 0.001 entscheiden; nur gegen den tiefsten ungepaarten Zustand und an gleichen Twists vergleichbar |
+| Energie pro Platz | −0.7390(6) → −0.7416(4) | −0.7418(2) → −0.7416(3) | Unterschiede von 0.001 entscheiden; nur gegen den tiefsten ungepaarten Zustand und an gleichen Twists vergleichbar |
 | Paarplateau | 0.00005 → 0.0031 | 0.0006 → 0.0013 | trennt homogen klar; beim Streifen ist schon ohne Paarung etwas da |
-| lokale Steifigkeit | 0.063 → 0.060 | 0.017 → 0.021 | misst Streifen, nicht Paarung |
+| lokale Steifigkeit | 0.063 → 0.060 | 0.017 → 0.021 | misst Streifen, nicht Paarung; Absolutwert eher zu hoch ([Vergleich mit exakt](tutorial_steifigkeit.md), Abschnitt 11) |
 | transversale Antwort | −0.003 → +0.015 | Änderung höchstens 0.003 | trennt Metall und Supraleiter, wo die lokale Steifigkeit es nicht kann |
 
 („Homogen, ungepaart“ fasst drei verwandte Zustände zusammen: die Energie vom tiefsten, die lokale Steifigkeit vom gleich lang trainierten, Plateau und transversale Antwort von einem kürzer trainierten. Bei der transversalen Antwort macht das keinen Unterschied: −0.003(2) gegen −0.003(1) an vier und zehn Twists.)

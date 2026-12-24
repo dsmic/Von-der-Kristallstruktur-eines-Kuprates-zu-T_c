@@ -1,7 +1,7 @@
 # Steifigkeit: was sie ist, wie man sie misst und wann sie superfluid ist
 
 Der zentrale Begriff der Kette „Struktur → $T_c$“ ([weg_hg1201_tc.md](weg_hg1201_tc.md)). Dieses Tutorial erklärt den Begriff und die Messung für alle Methoden gemeinsam. Die Methoden selbst: [tutorial_vafqmc.md](tutorial_vafqmc.md),
-[tutorial_nqs.md](tutorial_nqs.md), [tutorial_dqmc.md](tutorial_dqmc.md). Es ersetzt das frühere Tutorial zur Hg1201-Steifigkeit vom 8.12. (git-Historie, Commit `6d115ed`). Stand 22.12.2026.
+[tutorial_nqs.md](tutorial_nqs.md), [tutorial_dqmc.md](tutorial_dqmc.md). Es ersetzt das frühere Tutorial zur Hg1201-Steifigkeit vom 8.12. (git-Historie, Commit `6d115ed`). Stand 24.12.2026.
 Begriffe und Abkürzungen erklärt [grundbegriffe.md](grundbegriffe.md).
 
 ---
@@ -147,7 +147,7 @@ Zum Messverfahren: Die Werte fassen Rechnungen mit und ohne feste Teilchenzahl z
 **Die Einfrier-Schranke zur Kontrolle.** Verbietet man dem Zustand jede Anpassung, bleibt der diamagnetische Term. Jeder Messwert muss darunter liegen. Für Hg-Parameter auf 12×6 (periodisch, 31+31) ist die Schranke 0.206, mit dem Strom gemessen 0.146. Liegt ein Wert *genau* auf der Schranke, ist der Ansatz nicht
 in der Lage zu reagieren (Abschnitt 8).
 
-**Das variationelle Risiko.** Für die Energie gilt: Der wahre Wert liegt nie höher. Für die Steifigkeit gilt nichts dergleichen. Ein zu einfacher Zustand reagiert zu wenig und gibt eine zu *große* Steifigkeit. Auf 4×4 liegt unser NQS 5 % über dem exakten Wert.
+**Das variationelle Risiko.** Für die Energie gilt: Der wahre Wert liegt nie höher. Für die Steifigkeit gilt nichts dergleichen. Ein zu einfacher Zustand reagiert zu wenig und gibt eine zu *große* Steifigkeit. Auf 4×4 liegt unser NQS bei 5+5 Elektronen 5 % über dem exakten Wert, bei 7+7 sind es bis zu 50 % (Abschnitt 11).
 
 ---
 
@@ -231,6 +231,8 @@ Zur Umrechnung in $T_c$ gilt am Übergang $\rho_s(T_c)=2T_c/\pi$. Wie weit $\rho
 | Mott-Isolator, 4×4 | halb gefüllt | −0.017(4) NQS, −0.019 exakt | |
 | **Hg1201 gemessen** | unterdotiert / optimal | **0.036 / 0.046** | |
 
+Die Fehler in Klammern sind nur statistisch. Wie weit die Werte durch den Ansatz zu hoch liegen können, steht in Abschnitt 11.
+
 **Lesart:**
 
 - **Hg-Parameter, homogen:** ein guter Leiter, kein erkennbarer Supraleiter.
@@ -248,6 +250,111 @@ Zur Umrechnung in $T_c$ gilt am Übergang $\rho_s(T_c)=2T_c/\pi$. Wie weit $\rho
 
 ---
 
+## 11. Wie genau sind unsere Steifigkeiten? Der Vergleich mit dem exakten 4×4
+
+**Kurz:** Auf 4×4 ist die Energie unserer Zustände auf rund 1 % genau, die Steifigkeit im Mittel aber um 30–60 % zu groß (bei den Projektionszeiten, die wir auch auf großen Gittern verwenden). Das ist kein Messfehler. Es liegt daran, dass Energie und Steifigkeit verschiedene Teile des Zustands prüfen.
+
+### Was wir verglichen haben
+
+4×4 ist das größte Gitter, auf dem wir den Grundzustand bei dieser Dotierung ohne jede Näherung ausrechnen können. Wir nehmen 7+7 Elektronen (Dotierung 1/8) und $U=8$, einmal mit den Hüpftermen des Xu-Punkts ($t'=-0.2$), einmal mit denen von Hg1201 ($t'=-0.19$, $t''=0.18$). Gemessen wird die
+lokale Ableitung $d\langle J_x\rangle/dA$ aus Abschnitt 5, ohne Paarung, am periodischen Rand und an mehreren Twists.
+
+![Energie und Steifigkeit gegen die exakten Werte](fig/check44.png)
+
+*Links die Energie, in der Mitte die Steifigkeit, rechts beide Fehler gegeneinander. Unter der Achse steht der Twist in Einheiten von $2\pi$. Offene Symbole: Parameter vom periodischen Rand übernommen. Gefüllte: an jedem Twist nachtrainiert. Schwarz: exakt.*
+
+Im Mittel über die Ränder:
+
+| | $\tau$ | Energiefehler, übernommen | Energiefehler, nachtrainiert | $\rho$ übernommen | $\rho$ nachtrainiert | $\rho$ exakt |
+|---|---|---|---|---|---|---|
+| Xu | 0.25 | 1.8 % | 1.1 % | 0.080 (+81 %) | 0.069 (+57 %) | **0.044** |
+| Xu | 0.5 | 1.4 % | 0.9 % | 0.077 (+75 %) | 0.072 (+62 %) | |
+| Xu | 1.0 | 0.6 % | 0.5 % | 0.051 (+16 %) | 0.056 (+26 %) | |
+| Hg | 0.25 | 1.1 % | 0.6 % | 0.137 (+48 %) | 0.124 (+34 %) | **0.092** |
+| Hg | 0.5 | 0.7 % | 0.5 % | 0.128 (+39 %) | 0.120 (+30 %) | |
+| Hg | 1.0 | 0.3 % | 0.4 % | 0.101 (+9 %) | 0.106 (+15 %) | |
+
+$\tau$ ist die Projektionszeit in VAFQMC. Die statistischen Fehler von $\rho$ sind meist kleiner als 0.001. Zwei unabhängige Trainings desselben Twists unterscheiden sich aber um bis zu 0.007.
+
+**Was man abliest:**
+
+- **$\rho$ ist fast immer zu groß**, an einzelnen Twists um mehr als das Doppelte. Unter dem exakten Wert liegt nur der Twist (0.222, 0.062).
+- **Nachtrainieren hilft der Energie mehr als der Steifigkeit.** Bei $\tau=0.25$ und 0.5 sinkt der Energiefehler um 30 bis 45 %, der Fehler von $\rho$ um ein Sechstel bis knapp ein Drittel. Bei $\tau=1$ ändert es im Mittel nichts zum Guten. Die besonders kleinen Fehler der übernommenen Zustände dort waren zum Teil Zufall.
+- **Am meisten hilft eine längere Projektion.** Sie kostet aber Vorzeichen: Auf 4×4 fällt es bei $\tau=1$ auf 0.2–0.4 (Twists), auf 12×12 ist schon bei $\tau\ge 0.625$ kaum noch etwas übrig (0.03).
+- **Eine gute Energie garantiert nichts.** Am periodischen Rand (Xu) liegt die Energie bei $\tau=0.5$ nur 0.3 % zu hoch, $\rho$ aber 52 %. Bei Hg gehören dort 0.04 % zu 3 %.
+- **NQS steht ähnlich da.** Am periodischen Rand (über die endliche Feldstärke $A=0.1$ gemessen) liegt $\rho$ um 50 % (Xu) und 4 % (Hg) zu hoch, bei Energiefehlern von 0.6 und 0.2 %.
+
+### Warum die Energie den Fehler nicht zeigt
+
+Die Steifigkeit ist die Differenz zweier Terme:
+
+$$ \rho = \frac{1}{4N}\Big[\,\langle K\rangle - \Lambda\,\Big],\qquad \Lambda = 2\sum_n \frac{|\langle n|J|0\rangle|^2}{E_n-E_0}. $$
+
+Der erste Term ist der diamagnetische aus Abschnitt 5: die Steifigkeit eines Zustands, der starr bleibt. Der zweite sagt, wie viel der Zustand nachgibt, wenn das Feld an ihm zieht. Das Feld mischt dabei angeregte Zustände bei. Angeregt wird nichts wirklich: Mit Feld gibt es einfach einen neuen
+Grundzustand, und in den Zuständen ohne Feld ausgedrückt enthält er etwas von den angeregten.
+
+Man kann sich jede Anregung als Feder denken. Hohe Anregungen sind harte Federn, niedrige sind weiche.
+
+- **Die Energie straft Fehler an harten Federn.** Eine falsche Beimischung mit Gewicht $\varepsilon^2$ kostet $\varepsilon^2(E_n-E_0)$. Bei einer niedrigen Anregung ist das fast nichts.
+- **Die Steifigkeit hängt an den weichen Federn.** Sie geben am meisten nach, wegen $1/(E_n-E_0)$.
+
+Ein Zustand, der nur auf Energie trainiert ist, lernt also gerade die Teile am schlechtesten, von denen $\rho$ am stärksten abhängt.
+
+Es kommt noch etwas hinzu. Auch der *exakte* Grundzustand gibt ein falsches $\rho$, wenn man ihn festhält: 0.142 statt 0.059 (Xu, periodisch). Ein Ansatz muss deshalb zweimal gut sein, ohne Feld und mit Feld. Trainiert und geprüft haben wir nur das erste. Am periodischen Rand hilft auch Nachtrainieren
+unter dem Feld nicht: Die Parameter reagieren dort aus Symmetriegründen erst in zweiter Ordnung. Ein Versuch bestätigt das (0.088 statt 0.090).
+
+### Wie viel der Ansatz nachgibt
+
+Eine Schranke hilft beim Einordnen. Erlaubt man dem exakten Grundzustand nur eine einzige Art nachzugeben, nämlich durch Beimischen von $J|0\rangle$, so folgt
+
+$$ \rho \;\le\; \rho_1 = \frac{1}{4N}\Big[\langle K\rangle - \frac{2\,\langle J^2\rangle^2}{\langle J\,(H-E_0)\,J\rangle}\Big]. $$
+
+| periodisch, 4×4 | starr | $\rho_1$ | VAFQMC, $\tau=0.5$ | NQS | exakt |
+|---|---|---|---|---|---|
+| 7+7, Xu | 0.142 | 0.092 | 0.090 | 0.088 | **0.059** |
+| 7+7, Hg | 0.243 | 0.208 | 0.206 | 0.207 | **0.200** |
+| 5+5, $t'=0$ | 0.159 | 0.142 | – | 0.142 | **0.136** |
+
+VAFQMC und NQS sind ganz verschieden gebaut und landen beide innerhalb von 4 % bei $\rho_1$. Sie geben also etwa so viel nach wie ein guter Grundzustand mit einer einzigen, mittleren Feder. Den Rest, die weichen Federn einzeln, erfassen sie kaum. Das ist eine Beobachtung an fünf Werten, kein Beweis.
+
+### Die Probe: Wo liegen die weichen Federn?
+
+Wenn das Bild stimmt, müssen bei Xu mehr weiche Federn zu $\Lambda$ beitragen als bei Hg, denn dort ist der Fehler größer. Vor der Rechnung hatten wir für Xu rund 40 % unterhalb von 2–3 $t$ erwartet, für Hg etwa die Hälfte davon. Exakt gerechnet:
+
+| Anregungen unterhalb von | 2 $t$ | 3 $t$ | 4 $t$ | 8 $t$ | alle |
+|---|---|---|---|---|---|
+| Xu: Anteil am Strom $\langle J^2\rangle$ | 7 % | 18 % | 27 % | 50 % | 100 % |
+| Xu: Anteil an $\Lambda$ | 32 % | 50 % | 62 % | 78 % | 100 % (0.083) |
+| Hg: Anteil am Strom $\langle J^2\rangle$ | 0 % | 5 % | 9 % | 35 % | 100 % |
+| Hg: Anteil an $\Lambda$ | 0 % | 11 % | 20 % | 56 % | 100 % (0.043) |
+
+- **Xu wie erwartet:** Unter 3 $t$ liegt nur knapp ein Fünftel des Stroms, aber die Hälfte von $\Lambda$.
+- **Bei Hg ist der Unterschied noch größer als erwartet:** Dort fehlen die weichen Federn fast ganz. Der größte Teil von $\Lambda$ kommt aus Anregungen oberhalb von 4 $t$, und die erfasst der Ansatz. Deshalb stimmt $\rho$ für Hg am periodischen Rand auf 3 %.
+- **Das erklärt auch die Projektionszeit.** Nach der Zeit $\tau$ sind Anregungen oberhalb von etwa $1/\tau$ eingeschwungen. Bei $\tau=0.5$ ist das alles oberhalb von rund 2 $t$. Fehlt nur der Rest darunter, erwartet man für Xu 0.086, gemessen sind 0.090. Bei $\tau=1$ läge die Grenze bei 1 $t$, und darunter liegt auf diesem Gitter nichts mehr. Gemessen sind noch 0.071 statt 0.059, die Grenze ist also weich.
+
+Die Probe zeigt, wo die Beiträge zu $\Lambda$ liegen. Welche davon der Ansatz im Einzelnen verfehlt, zeigt sie nicht direkt.
+
+### Was das für die großen Gitter heißt
+
+Auf den großen Gittern fehlt der exakte Wert. Wir können nur $\tau$ ändern:
+
+| ungepaart | $\tau=0.25$ | $\tau=0.375$ | $\tau=0.5$ |
+|---|---|---|---|
+| Xu, 12×12, periodisch | 0.0745(5) | 0.0765(3) | 0.074(2) |
+| Xu, 8×8, antiperiodisch | 0.0580(3) | 0.0530(3) | 0.0516(4) |
+| Hg, 12×12, Dotierung 1/8 | 0.089(1) | 0.092(1) | 0.084(3) |
+
+- **Das entlastet uns nicht.** Auch auf 4×4 ändert sich $\rho$ zwischen $\tau=0.25$ und 0.5 wenig. Der große Schritt kommt erst danach, und dort ist auf 12×12 das Vorzeichen weg.
+- **Man darf den 4×4-Fehler aber auch nicht übertragen.** Auf 4×4 drückt die Wechselwirkung $\rho$ am Xu-Punkt auf 0.28 des Werts freier Elektronen, unser VAFQMC auf 0.42. Auf 12×12 finden wir 0.33 bis 0.38. Der Fehler kann dort kleiner sein. Bekannt ist er nicht.
+- **Die Richtung ist fast sicher:** Ein zu starrer Zustand gibt ein zu großes $\rho$. Unsere gleichförmigen Werte sind eher obere Schätzungen.
+- **Für $T_c$** gilt dasselbe, denn $T_c$ ist proportional zu $\rho_s$. Liegt unser Modell über dem Experiment, kann ein Teil davon am Ansatz liegen und nicht am Modell.
+- **Der Nachweis der Supraleitung** in der transversalen Antwort (Abschnitt 4) hat dasselbe Risiko: Auch dort gibt ein zu starrer Zustand zu große Werte. Dagegen spricht die Kontrolle ohne Paarung, die mit demselben Ansatz bei null liegt, wie es für ein Metall sein muss. Exakt geprüft haben wir die transversale
+  Antwort nicht.
+
+**Was helfen könnte:** freie Parameter, die direkt sagen, wie stark der Zustand auf das Feld reagiert, je einer pro Hüpfterm im Projektor und im Startzustand. Dann müsste man $\tau$ nicht verlängern. Das ist noch nicht ausprobiert.
+
+---
+
 ## Anhang: Dateien
 
 | Datei | Zweck |
@@ -258,6 +365,8 @@ Zur Umrechnung in $T_c$ gilt am Übergang $\rho_s(T_c)=2T_c/\pi$. Wie weit $\rho
 | `code/nqs_sbp.py --current` | Strom im NQS |
 | `code/smoqy_read.py` (`rho_s0`, `rho_s`) | beide Schätzer in DQMC |
 | `code/test_rho*.py` | exakte Tests |
+| `code/fig_check44.py`, `ref/check44.json` | Vergleich mit dem exakten 4×4 (Abschnitt 11) |
+| `code/ed_current_bound.py` | exakter Grundzustand, Schranke $\rho_1$ und Anregungsspektrum des Stroms |
 
 ## Quellen
 

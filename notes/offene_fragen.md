@@ -38,6 +38,8 @@ für das Ergebnis $T_c$ sortiert. Erledigte Fragen nach unten in „Geklärt“ 
 - **Stand 21.12. (VAFQMC, Xu-Punkt $t'=-0{,}2$):** Streifen sind auf 16×8 der beste Zustand (halb gefüllt, E/N −0,7471, 0,016 unter
   homogen); auf 12×12 (Twist (0, 0,13)) liegen Streifen + Paarung am tiefsten, Plateau ≈ 0,0013 ≈ Xus $4\Delta_d^2$ ($\Delta_d\approx0{,}018$
   gegen 0,017(3)). Auf 16×8 bringt Paarung im Streifen nichts (Plateau ≈ 0,0002).
+  Kontrolle vom 24.12.: Auch auf 12×12 ist kein Energiegewinn durch Paarung im Streifen nachweisbar, −0,0002(4) (gepaarte Parameter, Paarung entfernt).
+- **Steifigkeit gegen exakt (24.12.):** auf 4×4, Dotierung 1/8, im Mittel 30–60 % zu hoch bei τ ≤ 0,5 (`tutorial_steifigkeit.md`, Abschnitt 11). Offen: Fehler auf großen Gittern; Test: freie Parameter für die Reaktion auf das Feld.
 - **Bei $t'=0$ selbst (VAFQMC 16×16 PBC, 17.12.):** Der Ansatz lernt Streifen (Spinperiode 16, Ladungsperiode 8) mit E/N −0,75803(9)
   (Sorella −0,75865) → VAFQMC findet die Streifen; spricht dafür, dass der 12×6-Torus bzw. der NQS-Ansatz sie unterdrückte.
 

@@ -322,11 +322,14 @@ spricht für VAFQMC: 16×8 kostete dort 13 s pro Schritt auf einer RTX 3090, das
 Bei den lokalen Steifigkeiten stimmen beide Methoden auf 10 % überein, solange der Zustand derselbe ist: 12×6 (antiperiodisch, 30+30) 0.121(3) gegen 0.111(1), 16×8 0.101(2)
 gegen 0.110(1). Auf 8×6 weicht VAFQMC mit antiferromagnetischer Ordnung stärker ab (0.079 gegen 0.103).
 
+**Ein Beweis ist diese Übereinstimmung nicht.** Auf 4×4 bei Dotierung 1/8 liegen beide Methoden gemeinsam daneben: mit den Hüpftermen des Xu-Punkts am periodischen Rand beide um rund 50 % über dem exakten Wert, mit denen von Hg1201 nur um 3–4 %
+([tutorial_steifigkeit.md](tutorial_steifigkeit.md), Abschnitt 11).
+
 ---
 
 ## 10. Was in die Kette eingeht, und was offen ist
 
-- **Eingegangen:** $\rho\approx0.10$–$0.15$ für Hg-Parameter auf 12×6 und 16×8, je nach Richtung und Rand, geprüft gegen ED und durch VAFQMC auf 10 % bestätigt.
+- **Eingegangen:** $\rho\approx0.10$–$0.15$ für Hg-Parameter auf 12×6 und 16×8, je nach Richtung und Rand, von VAFQMC auf 10 % ebenso gefunden. Gegen ED stimmt der Wert auf einigen 4×4-Systemen auf 5 %, auf anderen liegt er bis zu 50 % zu hoch (Abschnitt 9).
 - **Umgedeutet:** Das ist ein Drude-Gewicht. Als $\rho_s$ gelesen ergäbe es ein $T_c$ weit über dem Experiment. Wie die Steifigkeit in den richtigen Bereich
   kommen kann, vor allem durch Streifen, zeigt [ergebnisse_xu_punkt.md](ergebnisse_xu_punkt.md).
 - **Offen:** Ob das NQS bei großen *gepaarten* Zellen einen Platz hat, wo VAFQMC am Vorzeichen scheitert. Dafür spricht nur, dass es kein

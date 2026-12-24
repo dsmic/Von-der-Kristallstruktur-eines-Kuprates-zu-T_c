@@ -1,6 +1,6 @@
 # Literatur und Software
 
-Zentrale Liste zu allen Tutorials und Notizen, Stand 22.12.2026. BibTeX: [literatur.bib](literatur.bib). Titel, Autoren, Zeitschrift und DOI sind am 22.12. bei Crossref bzw. arXiv abgefragt,
+Zentrale Liste zu allen Tutorials und Notizen, Stand 24.12.2026. BibTeX: [literatur.bib](literatur.bib). Titel, Autoren, Zeitschrift und DOI sind am 22.12. bei Crossref bzw. arXiv abgefragt,
 nicht aus dem Gedächtnis geschrieben (Ausnahme: JAX, Flax und Optax nach den Angaben der Projekte). **Geprüft sind damit die Angaben, nicht dass wir jede Arbeit gelesen haben.** Was gelesen wurde und mit welchem Ergebnis, steht in
 [literatur_und_plan.md](literatur_und_plan.md), [literatur_hubbard_sc_benchmarks.md](literatur_hubbard_sc_benchmarks.md) und [review_struktur_tc.md](review_struktur_tc.md), Abschnitt 8.
 
@@ -95,6 +95,14 @@ nicht aus dem Gedächtnis geschrieben (Ausnahme: JAX, Flax und Optax nach den An
 - I. M. Vishik, N. Barišić, M. K. Chan et al., *Angle-resolved photoemission spectroscopy study of HgBa2CuO4+δ*, [Phys. Rev. B 89, 195141 (2014)](https://doi.org/10.1103/physrevb.89.195141) — Lücke 39 meV (ARPES)
 - E. van Heumen, R. Lortz, A. B. Kuzmenko et al., *Optical and thermodynamic properties of the high-temperature superconductor HgBa2CuO4+delta*, [Phys. Rev. B 75, 054522 (2007)](https://doi.org/10.1103/PhysRevB.75.054522), [arXiv:cond-mat/0610538](https://arxiv.org/abs/cond-mat/0610538) — Drude- und superfluides Gewicht (Optik)
 - A. Comanac, L. de Medici, M. Capone, A. J. Millis, *Optical conductivity and the correlation strength of high temperature copper-oxide superconductors*, [Nat. Phys. 4, 287 (2008)](https://doi.org/10.1038/nphys883), [arXiv:0712.2392](https://arxiv.org/abs/0712.2392) — Spektralgewicht und Korrelationsstärke
+- W. S. Lee, T. Yoshida, W. Meevasana et al., *Study of HgBa2CuO4+δ by Angle-Resolved Photoemission Spectroscopy*, [arXiv:cond-mat/0606347](https://arxiv.org/abs/cond-mat/0606347) (2006) — Fermi-Linie, Schnittpunkt auf der Diagonalen
+
+**Ladungs- und Spinordnung**
+
+- W. Tabis, B. Yu, I. Bialo et al., *Synchrotron x-ray scattering study of charge-density-wave order in HgBa2CuO4+δ*, [Phys. Rev. B 96, 134510 (2017)](https://doi.org/10.1103/PhysRevB.96.134510), [arXiv:1702.03348](https://arxiv.org/abs/1702.03348) — Reichweite 5–8 Gitterplätze, kein Signal bei $T_c=94$ K
+- M. K. Chan, C. J. Dorow, L. Mangin-Thro et al., *Commensurate antiferromagnetic excitations as a signature of the pseudogap in the tetragonal high-Tc cuprate HgBa2CuO4+δ*, [Nat. Commun. 7, 10819 (2016)](https://doi.org/10.1038/ncomms10819), [arXiv:1402.4517](https://arxiv.org/abs/1402.4517) — Spinanregungen mit Lücke, ohne Streifenmuster
+- J. A. Lee, Y. Xin, W. P. Halperin et al., *Coherent Charge and Spin Density Waves in Underdoped HgBa2CuO4+δ*, [New J. Phys. 19, 033024 (2017)](https://doi.org/10.1088/1367-2630/aa6277), [arXiv:1603.08839](https://arxiv.org/abs/1603.08839) — NMR, gemeinsame statische Ladungs- und Spinwelle
+- M. Hücker, M. v. Zimmermann, G. D. Gu et al., *Stripe order in superconducting La2-xBaxCuO4 for 0.095 ≤ x ≤ 0.155*, [Phys. Rev. B 83, 104506 (2011)](https://doi.org/10.1103/PhysRevB.83.104506), [arXiv:1005.5191](https://arxiv.org/abs/1005.5191) — zum Vergleich ein Kuprat mit festen Streifen
 
 ## Streifen und Supraleitung im Hubbard-Modell
 

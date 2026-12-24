@@ -26,6 +26,8 @@ This is a chain of estimates, not a controlled calculation, and it is work in pr
   paired states with almost the same energy: a homogeneous one (0.061 t), with a transverse (Meissner-like) response that
   the unpaired state lacks, and a striped one (0.021 t). Their stiffnesses bracket the value measured on an
   underdoped Hg1201 sample (0.036 t).
+- Accuracy check against exact 4×4 results at 1/8 doping: energies are within about 1 %, but the stiffness is 30–60 % too high
+  on average. The error on the large clusters is unknown; our stiffness values are rather upper estimates.
 - This is not a prediction of T_c. It shows which mechanisms can bring the stiffness into the experimental range; stripes
   have by far the largest effect.
 
