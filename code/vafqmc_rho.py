@@ -85,3 +85,49 @@ def make_rho_local(dh0, d2h0):
         (ell, J), (dl, dJ) = jax.jvp(f, (A0,), (jnp.ones_like(A0),))
         return dl * J + dJ, J, dl
     return rl
+
+
+def make_rho_factor(h0, dh0, d2h0, U):
+    """Best response with one common factor g on the field that the state sees (A = 0, canonical --mf states): H(A) but T(g A), phi(g A). The energy is
+    E0 + A^2/2 (K + 2 g b + g^2 H) with K = <d2h/dA2>, b = d<J>/dg, H = d2E/dg2, so rho(g) = (K + 2 g b + g^2 H) / 4N; rho_a = (K + b) / 4N, best g = -b/H with rho = (K - b^2/H) / 4N.
+    Returns rl(p0, dp, xx) -> (X, J, l', D, Y1, Y2) with K = <D>, b = <X> - <D>, H = <Y1> - E <Y2> (<...> = Re sum s ... / Re sum s). Exact test: test_field_response.py."""
+    h0, dh0, d2h0 = map(jnp.asarray, (h0, dh0, d2h0))
+
+    def rl(p0, dp, xx):
+        def f(A):
+            pu, pd = get_phis(p0); T = get_T(p0) + A * dp["T"]; pu = pu + A * dp["phi_up"]; pd = pd + A * dp["phi_dn"]
+            p = {"T": jnp.real(T), "Ti": jnp.imag(T), "a": p0["a"], "phi_up": jnp.real(pu), "phi_up_i": jnp.imag(pu), "phi_dn": jnp.real(pd), "phi_dn_i": jnp.imag(pd)}
+            ell = 0.0; Ms = []
+            for (R, lr, _), (Lm, ll, _) in zip(propagate(p, xx[1]), propagate(p, xx[0])):
+                Lh = Lm.conj().T; O = Lh @ R; sg, ld = jnp.linalg.slogdet(O); ell = ell + ld + lr + ll + jnp.log(sg); Ms.append(R @ jnp.linalg.solve(O, Lh))
+            ex = lambda h: jnp.sum(h.astype(Ms[0].dtype) * Ms[0].T) + jnp.sum(h.astype(Ms[0].dtype) * Ms[1].T)
+            return jnp.stack([ell, ex(h0) + U * jnp.sum(jnp.diagonal(Ms[0]) * jnp.diagonal(Ms[1])), ex(dh0), ex(d2h0)])
+        A0 = jnp.zeros((), jnp.real(p0["T"]).dtype); o = jnp.ones_like(A0); d1 = lambda A: jax.jvp(f, (A,), (o,))
+        (v, v1), (_, v2) = jax.jvp(d1, (A0,), (o,))
+        v, v1, v2 = (t.astype(jnp.complex128) for t in (v, v1, v2)); q = v2[0] + v1[0] ** 2
+        return v1[0] * v[2] + v1[2] + v[3], v[2], v1[0], v[3], q * v[1] + 2 * v1[0] * v1[1] + v2[1], q
+    return rl
+
+
+def make_rho_factors(h0, dh0, d2h0, U, groups):
+    """Canonical version of vafqmc_nambu.make_rho_factors_n (several factors: field in the kinetic steps weighted with groups (m, n + 1), phi with the first group). Same output layout
+    (X, J, l', D, 0, b_k, then for every pair k <= l: Y1, Y2, 0), evaluation fac2_ana.py. Exact test: test_rho_factors.py."""
+    h0, dh0, d2h0 = map(jnp.asarray, (h0, dh0, d2h0)); G = np.asarray(groups, float); m = G.shape[0]
+
+    def rl(p0, dp, xx):
+        Gj = jnp.asarray(G, jnp.real(p0["T"]).dtype)
+        def f(g):
+            pu, pd = get_phis(p0); T = get_T(p0) + (g @ Gj)[:, None, None, None] * dp["T"]; pu = pu + g[0] * dp["phi_up"]; pd = pd + g[0] * dp["phi_dn"]
+            p = {"T": jnp.real(T), "Ti": jnp.imag(T), "a": p0["a"], "phi_up": jnp.real(pu), "phi_up_i": jnp.imag(pu), "phi_dn": jnp.real(pd), "phi_dn_i": jnp.imag(pd)}
+            ell = 0.0; Ms = []
+            for (R, lr, _), (Lm, ll, _) in zip(propagate(p, xx[1]), propagate(p, xx[0])):
+                Lh = Lm.conj().T; O = Lh @ R; sg, ld = jnp.linalg.slogdet(O); ell = ell + ld + lr + ll + jnp.log(sg); Ms.append(R @ jnp.linalg.solve(O, Lh))
+            ex = lambda h: jnp.sum(h.astype(Ms[0].dtype) * Ms[0].T) + jnp.sum(h.astype(Ms[0].dtype) * Ms[1].T)
+            return jnp.stack([ell, ex(h0) + U * jnp.sum(jnp.diagonal(Ms[0]) * jnp.diagonal(Ms[1])), ex(dh0), ex(d2h0)])
+        z = jnp.zeros(m, jnp.real(p0["T"]).dtype); I = jnp.eye(m, dtype=z.dtype); pr = [(k, l) for k in range(m) for l in range(k, m)]; c = lambda t: t.astype(jnp.complex128)
+        o = [jax.jvp(lambda g: jax.jvp(f, (g,), (I[k],)), (z,), (I[l],)) for k, l in pr]; v = c(o[0][0][0]); d1 = {k: c(o[pr.index((k, k))][0][1]) for k in range(m)}; b = [d1[k][0] * v[2] + d1[k][2] for k in range(m)]
+        out = [sum(b) + v[3], v[2], sum(d1[k][0] for k in range(m)), v[3], 0 * v[3]] + b
+        for (k, l), t in zip(pr, o):
+            v2 = c(t[1][1]); q = v2[0] + d1[k][0] * d1[l][0]; out += [q * v[1] + d1[k][0] * d1[l][1] + d1[l][0] * d1[k][1] + v2[1], q, 0 * q]
+        return jnp.stack(out)
+    return rl

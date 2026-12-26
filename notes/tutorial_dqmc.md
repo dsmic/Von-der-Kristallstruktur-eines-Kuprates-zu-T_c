@@ -226,11 +226,11 @@ aufgibt, bevor die Knoten viel abbauen; dann nähert sich $c_d$ dem s-Wellen-Wer
 |---|---|---|---|
 | 0.12 | Hg-Parameter, homogen | 0.28 | ~180 K |
 | 0.061 | Xu-Punkt, homogen gepaart | 0.41 | ~130 K |
-| 0.046 | gemessen, optimale Dotierung | 0.46 | ~115 K (gemessen 97 K) |
+| 0.042 | gemessen, optimale Dotierung | 0.48 | ~107 K (gemessen 97 K) |
 | 0.036 | gemessen, unterdotiert | 0.51 | ~100 K (gemessen 74 K) |
 | 0.021 | Xu-Punkt, Streifen mit Paarung | 0.61 | ~70 K |
 
-Die beiden Zeilen mit gemessener Steifigkeit sind die Kontrolle: Das Modell überschätzt $T_c$ um 15–35 %. Experimentell ist $T_c/\rho_s(0)\approx0.39$.
+Die beiden Zeilen mit gemessener Steifigkeit sind die Kontrolle: Das Modell überschätzt $T_c$ um 10–30 %. Experimentell ist $T_c/\rho_s(0)\approx0.38$–$0.43$.
 
 **Faustregel:** Für Abschätzungen zur d-Welle $c_d=0.3$–$0.6$ verwenden, je nach Steifigkeit, nie 0.9. Und wo es geht, die berechnete Steifigkeit direkt mit der gemessenen
 vergleichen. Dann braucht man $c$ gar nicht.

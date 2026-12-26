@@ -114,5 +114,12 @@ BCS-Zuständen ist E = ⟨H⟩ bei N0. „kan.“ = kanonischer Slater-Ansatz `-
 | `i9_hg44`, `box_v44` | `r<s>_t<τ>_<tw>` | an jedem Twist nachtrainiert (Box: nur τ 1.0, zur Kontrolle) | ρ im Mittel 15–62 % zu hoch | gültig |
 | `box_hg44` | NQS | PBC und Feld A 0.1 | ρ +50 % (Xu), +4 % (Hg) | gültig |
 
+## Cluster-DMFT (2×2), 25./26.12. — `tutorial_cluster_dmft.md`
+
+| Verzeichnis | Läufe | Zustand | Ergebnis | Status |
+|---|---|---|---|---|
+| `data/cdmft` | 16 Badzustände, unser Fit und Fit von Wang et al., Dotierung 0.125 und 0.16; `dca/` mit DCA | i9, exakte Diagonalisierung | `code/ref/cdmft.json` | gültig |
+| `v3060f/run` | `*_b24*`, `dca_*_b24` | 24 Badzustände auf der GPU, Cellular DMFT und DCA | `code/ref/cdmft.json` | gültig |
+
 Startskripte jeweils im Verzeichnis (`job*.sh`, `next*.sh`, `run*.sh`), versioniert als Kopie in `code/runs/<Verzeichnis>/`; Hilfsskripte `code/can2nambu.py` (kan. → Nambu, `TWIST`-Umgebungsvariable)
 und `code/mu_twists.py` (μ0 je Twist).

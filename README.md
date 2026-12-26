@@ -68,6 +68,8 @@ examples can be evaluated without training first.
 - `notes/tutorial_struktur.md`: from the crystal structure to t, t′, t″ and U (DFT, Wannier functions, cRPA)
 - `notes/tutorial_vafqmc.md`, `notes/tutorial_nqs.md`, `notes/tutorial_dqmc.md`: the three methods, each with an example to reproduce (with PDFs)
 - `notes/tutorial_dwelle.md`: from the stiffness to T_c for d-wave pairing (effective model)
+- `notes/tutorial_cluster_dmft.md`: cluster DMFT, a fourth and independent method: four sites in a self-consistent bath, stiffness of the d-wave state and how far it can be trusted (two examples of about a minute)
+- `notes/tutorial_feldfaktor.md`: a response factor for the stiffness in VAFQMC: smaller errors without new training, with proofs, exact tests and limits.
 - `notes/tutorial_schaleneffekt.md`, `notes/tutorial_steifigkeit.md`: shell effects; what the stiffness is, how to measure it, and when it is superfluid
 
 ## References and software

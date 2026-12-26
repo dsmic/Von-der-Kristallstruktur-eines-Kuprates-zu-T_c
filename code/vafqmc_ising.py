@@ -110,6 +110,32 @@ def make_sweep():
     return sweep
 
 
+def flip_ratios(params, xx):
+    """w(x with field (k, i) flipped) / w(x) for all 2 L N fields, order as in make_sweep (ket layers 1..L, bra layers L..1)."""
+    F = chain_mats(params); a = params["a"]; L, N = a.shape; lam = jnp.concatenate([a, a[::-1]]); z = jnp.concatenate([xx[1], xx[0][::-1]]); r = jnp.ones((2 * L, N), F.dtype)
+    for si, (s, phi) in enumerate(zip((1., -1.), get_phis(params))):
+        d = jnp.exp(s * lam * z); G = [cholqr((phi.conj().T @ F[2 * L, si]).T)[0].T]
+        for k in range(2 * L - 1, 0, -1): G.append(cholqr(((G[-1] * d[k][None]) @ F[k, si]).T)[0].T)
+        G = G[::-1]; B = cholqr(F[0, si] @ phi)[0]; out = []
+        for k in range(2 * L):
+            DB = d[k][:, None] * B; out.append(1 + (jnp.exp(-2 * s * lam[k] * z[k]) - 1) * jnp.einsum("ij,ji->i", DB, jnp.linalg.solve(G[k] @ DB, G[k])))
+            if k < 2 * L - 1: B = cholqr(F[k + 1, si] @ DB)[0]
+        r = r * jnp.stack(out)
+    return r
+
+
+def make_logdens_allflip():
+    """Sampling weight of --allflip: log pi(x), pi(x) = |w(x)| + sum over all fields (k, i) of |w(x with this field flipped)|. Sampling: a configuration of the usual chain (weight |w|) with one randomly chosen field
+    flipped (or none, probability 1 / (2 L N + 1)) has exactly the distribution pi. pi vanishes only where w and all its one-flip neighbours vanish, in all time slices: no heavy tails, also for derivatives
+    with respect to a field that acts in every step (the bridge link of Wan and Zhang, arXiv:2507.08937, sits in the middle only and does not remove those). Averages are reweighted with w / pi."""
+    from vafqmc import propagate
+    def ld(params, xx):
+        l = 0.
+        for (R, lr, _), (Lm, ll, _) in zip(propagate(params, xx[1]), propagate(params, xx[0])): l = l + jnp.linalg.slogdet(Lm.conj().T @ R)[1] + lr + ll
+        return l + jnp.log1p(jnp.sum(jnp.abs(flip_ratios(params, xx))))
+    return ld
+
+
 def make_sr(logdens, chunk):
     """Stochastic reconfiguration (natural gradient), Woodbury form in sample space (float64):
     O_k(x) = d log|w(x)| / d theta_k (as Sorella Eq. 18: real parts), S = cov(O) over the sampled |w| distribution,

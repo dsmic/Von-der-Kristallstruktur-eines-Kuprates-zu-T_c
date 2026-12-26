@@ -84,7 +84,14 @@ def H(V):
 
 
 rng = np.random.default_rng(0)
-v = rng.standard_normal((len(su), len(sd))).astype(dt); v /= np.linalg.norm(v)
+if os.environ.get("START") == "K0":   # Slater determinant of the closed shell without twist: total momentum 0 is conserved, so the lowest state of that sector is found (what a translation-invariant NQS can reach),
+    k_ = np.array([(2 * np.pi * a_ / Lx, 2 * np.pi * b_ / Ly) for b_ in range(Ly) for a_ in range(Lx)]); e_ = -2 * np.cos(k_).sum(1) - 4 * tp * np.cos(k_).prod(1) - 2 * tpp * np.cos(2 * k_).sum(1)   # not the ground state
+    def det_(st, n_):   # after a level crossing. Rounding mixes in lower states of other sectors after 100-200 steps: read the plateau of E0
+        o_ = np.argsort(e_, kind="stable"); assert e_[o_[n_]] - e_[o_[n_ - 1]] > 1e-9; r_ = np.array([(i % Lx, i // Lx) for i in range(ns)]); P_ = np.exp(1j * r_ @ k_[o_[:n_]].T)
+        return np.linalg.det(np.stack([P_[[i for i in range(ns) if int(q) >> i & 1]] for q in st]))
+    v = np.outer(det_(su, nu), det_(sd, nd)); v = (v * np.exp(-1j * np.angle(v.flat[np.argmax(abs(v))]))).astype(dt) if cplx else (v * np.exp(-1j * np.angle(v.flat[np.argmax(abs(v))]))).real; v /= np.linalg.norm(v)
+else:
+    v = rng.standard_normal((len(su), len(sd))).astype(dt); v /= np.linalg.norm(v)
 vold = np.zeros_like(v); beta = 0.0; al, be = [], []; Eold = 0.0
 for it in range(1, 600):
     w = H(v)

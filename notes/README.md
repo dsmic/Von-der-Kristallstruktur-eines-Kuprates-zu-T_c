@@ -1,6 +1,6 @@
 # Inhaltsverzeichnis der Notizen
 
-Stand 22.12.2026. Einstieg in alles Geschriebene des Projekts „T_c von Hg1201“. Erst die Tabelle „Ich will …“, dann die Liste der Dateien.
+Stand 26.12.2026. Einstieg in alles Geschriebene des Projekts „T_c von Hg1201“. Erst die Tabelle „Ich will …“, dann die Liste der Dateien.
 
 ## Ich will …
 
@@ -33,8 +33,10 @@ Stand 22.12.2026. Einstieg in alles Geschriebene des Projekts „T_c von Hg1201�
 - `tutorial_struktur.md` / `.pdf`: DFT, Wannier-Funktionen, cRPA: von der Kristallstruktur zu $t$, $t'$, $t''$ und $U$; die ganze Kette in 17 min nachrechenbar.
 - `tutorial_dwelle.md` / `.pdf`: von der Steifigkeit zu $T_c$ bei d-Wellen-Paarung, Faktor $c_d$, Unsicherheiten; ein Aufruf mit eigener Steifigkeit und Lücke.
 - `tutorial_dqmc.md` / `.pdf`: DQMC am attraktiven Modell, KT-Übergang, zwei Steifigkeits-Schätzer, Faktor $c$ für s- und d-Welle, Beispiel 4×2 gegen ED.
+- `tutorial_cluster_dmft.md` / `.pdf`: Cluster-DMFT von Grund auf: Bad, exakte Lösung, Selbstkonsistenz, Steifigkeit eines d-Wellen-Supraleiters im unendlichen Kristall; zwei kurze Beispiele, Vergleich mit Wang et al., Cellular DMFT gegen DCA.
 - `tutorial_nqs.md` / `.pdf`: neuronale Quantenzustände: Methode, unser Ansatz, Beispiel 4×4 zum Nachrechnen, Messgrößen, Grenzen, Vergleich mit VAFQMC.
 - `tutorial_steifigkeit.md` / `.pdf`: was Steifigkeit ist, Drude-Gewicht gegen superfluid, vier Schätzer, warum ein Teil unsichtbar bleibt, Beispiel in Sekunden, alle Ergebnisse.
+- `tutorial_feldfaktor.md` / `.pdf`: bessere Steifigkeiten aus VAFQMC ohne neues Training: ein Faktor auf dem Feld, Beweise, Rauschen, exakte Tests und Grenzen; dazu die Größe der gelernten Paarung.
 - `tutorial_vafqmc.md` / `.pdf`: VAFQMC von Grund auf, Ansätze (kanonisch, BCS mit Projektion, Streifen), Arbeitsablauf, Twists, Messgrößen, Fallstricke, Xu-Punkt.
 - `tutorial_schaleneffekt.md` / `.pdf`: Schaleneffekt auf endlichen Clustern, geschlossene Schalen, Größe eines echten Signals.
 - `zusammenfassung_12x6.md`: Stand der 12×6-Rechnungen am 6.12. (teilweise überholt durch 16×8).

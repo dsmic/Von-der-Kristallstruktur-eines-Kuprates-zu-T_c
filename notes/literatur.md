@@ -1,6 +1,6 @@
 # Literatur und Software
 
-Zentrale Liste zu allen Tutorials und Notizen, Stand 24.12.2026. BibTeX: [literatur.bib](literatur.bib). Titel, Autoren, Zeitschrift und DOI sind am 22.12. bei Crossref bzw. arXiv abgefragt,
+Zentrale Liste zu allen Tutorials und Notizen, Stand 25.12.2026. BibTeX: [literatur.bib](literatur.bib). Titel, Autoren, Zeitschrift und DOI sind am 22.12. bei Crossref bzw. arXiv abgefragt,
 nicht aus dem Gedächtnis geschrieben (Ausnahme: JAX, Flax und Optax nach den Angaben der Projekte). **Geprüft sind damit die Angaben, nicht dass wir jede Arbeit gelesen haben.** Was gelesen wurde und mit welchem Ergebnis, steht in
 [literatur_und_plan.md](literatur_und_plan.md), [literatur_hubbard_sc_benchmarks.md](literatur_hubbard_sc_benchmarks.md) und [review_struktur_tc.md](review_struktur_tc.md), Abschnitt 8.
 
@@ -73,6 +73,24 @@ nicht aus dem Gedächtnis geschrieben (Ausnahme: JAX, Flax und Optax nach den An
 - Y.-Y. He, *Condensate Fraction Scaling and Berezinskii-Kosterlitz-Thouless Transition of Superconductivity and Superfluidity*, [Chin. Phys. Lett. 43, 080703 (2026)](https://doi.org/10.1088/0256-307X/43/8/080703), [arXiv:2505.17411](https://arxiv.org/abs/2505.17411) — $T_c$ des attraktiven Modells, bis 64×64
 - H. Du, Q. Sun, Z. Xie, Y.-Y. He, *Pairing order and condensate fraction across the BCS-BEC crossover in the two-dimensional attractive Hubbard model*, [arXiv:2610.06319](https://arxiv.org/abs/2610.06319) (2026) — Grundzustand des attraktiven Modells
 
+## Cluster-DMFT
+
+- W. Metzner, D. Vollhardt, *Correlated Lattice Fermions in $d=\infty$ Dimensions*, [Phys. Rev. Lett. 62, 324 (1989)](https://doi.org/10.1103/PhysRevLett.62.324) — unendlich viele Nachbarn: die Selbstenergie wird lokal
+- A. Georges, G. Kotliar, *Hubbard model in infinite dimensions*, [Phys. Rev. B 45, 6479 (1992)](https://doi.org/10.1103/physrevb.45.6479) — Abbildung auf ein Störstellenproblem
+- A. Georges, G. Kotliar, W. Krauth, M. J. Rozenberg, *Dynamical mean-field theory of strongly correlated fermion systems and the limit of infinite dimensions*, [Rev. Mod. Phys. 68, 13 (1996)](https://doi.org/10.1103/revmodphys.68.13) — Standardübersicht zur DMFT
+- R. Bulla, *Zero Temperature Metal-Insulator Transition in the Infinite-Dimensional Hubbard Model*, [Phys. Rev. Lett. 83, 136 (1999)](https://doi.org/10.1103/physrevlett.83.136) — $U_c$ des Mott-Übergangs, Vergleichswert des ersten Beispiels
+- A. I. Lichtenstein, M. I. Katsnelson, *Antiferromagnetism and d-wave superconductivity in cuprates: A cluster dynamical mean-field theory*, [Phys. Rev. B 62, R9283 (2000)](https://doi.org/10.1103/physrevb.62.r9283) — d-Welle auf 2×2
+- G. Kotliar, S. Y. Savrasov, G. Pálsson, G. Biroli, *Cellular Dynamical Mean Field Approach to Strongly Correlated Systems*, [Phys. Rev. Lett. 87, 186401 (2001)](https://doi.org/10.1103/physrevlett.87.186401) — Cellular DMFT, unsere Bauart
+- T. Maier, M. Jarrell, T. Pruschke, M. H. Hettler, *Quantum cluster theories*, [Rev. Mod. Phys. 77, 1027 (2005)](https://doi.org/10.1103/revmodphys.77.1027) — Übersicht über Cluster-Methoden
+- M. Caffarel, W. Krauth, *Exact diagonalization approach to correlated fermions in infinite dimensions: Mott transition and superconductivity*, [Phys. Rev. Lett. 72, 1545 (1994)](https://doi.org/10.1103/physrevlett.72.1545) — exakte Diagonalisierung mit angepasstem Bad, unser Löser
+- E. Gull, A. J. Millis, A. I. Lichtenstein et al., *Continuous-time Monte Carlo methods for quantum impurity models*, [Rev. Mod. Phys. 83, 349 (2011)](https://doi.org/10.1103/revmodphys.83.349) — Übersicht über Monte-Carlo-Löser
+- D. G. Anderson, *Iterative Procedures for Nonlinear Integral Equations*, [J. ACM 12, 547 (1965)](https://doi.org/10.1145/321296.321305) — Anderson-Mischung
+- S. S. Kancharla, B. Kyung, D. Sénéchal et al., *Anomalous superconductivity and its competition with antiferromagnetism in doped Mott insulators*, [Phys. Rev. B 77, 184516 (2008)](https://doi.org/10.1103/physrevb.77.184516) — d-Welle und Antiferromagnetismus auf 2×2
+- O. Simard, C.-D. Hébert, A. Foley et al., *Superfluid stiffness in cuprates: Effect of Mott transition and phase competition*, [Phys. Rev. B 100, 094506 (2019)](https://doi.org/10.1103/physrevb.100.094506) — Steifigkeit in der Cluster-DMFT
+- K. Haule, G. Kotliar, *Strongly correlated superconductivity: A plaquette dynamical mean-field theory study*, [Phys. Rev. B 76, 104509 (2007)](https://doi.org/10.1103/physrevb.76.104509) — Cellular DMFT und DCA auf 2×2, qualitativ gleich
+- A. Isidori, M. Capone, *Cluster dynamical mean-field methods for d-wave superconductors: Role of geometry*, [Phys. Rev. B 79, 115138 (2009)](https://doi.org/10.1103/physrevb.79.115138), [arXiv:0812.4526](https://arxiv.org/abs/0812.4526) — Genauigkeit von Cellular DMFT und DCA je nach Form und Größe des Clusters
+- Y. Wang, J. Wang, P. Törmä, K. Haule, *Superfluid Stiffness and the BKT Transition Temperature in Models for Cuprate Superconductors*, [arXiv:2611.39040](https://arxiv.org/abs/2611.39040) (2026) — Steifigkeit mit 2×2-Cluster-DMFT; Vergleichswerte aus Abb. 1 abgelesen
+
 ## Steifigkeit und Supraleitung
 
 - W. Kohn, *Theory of the Insulating State*, [Phys. Rev. 133, A171 (1964)](https://doi.org/10.1103/physrev.133.a171) — Drude-Gewicht aus dem Twist
@@ -87,6 +105,19 @@ nicht aus dem Gedächtnis geschrieben (Ausnahme: JAX, Flax und Optax nach den An
 - M. Mayr, G. Alvarez, C. Şen, E. Dagotto, *Phase fluctuations in strongly coupled d-wave superconductors*, [Phys. Rev. Lett. 94, 217001 (2005)](https://doi.org/10.1103/physrevlett.94.217001) — wie zuvor
 - Y.-W. Zhong, T. Li, Q. Han, *Monte Carlo study of thermal fluctuations and Fermi-arc formation in d-wave superconductors*, [Phys. Rev. B 84, 024522 (2011)](https://doi.org/10.1103/physrevb.84.024522) — wie zuvor
 
+## Antwort auf ein Feld und Ausreißer (Feldfaktor)
+
+- S. Tamura, H. Yokoyama, *Drude and Superconducting Weights and Mott Transitions in Variation Theory*, [J. Phys. Soc. Jpn. 84, 064707 (2015)](https://doi.org/10.7566/JPSJ.84.064707), [arXiv:1502.04799](https://arxiv.org/abs/1502.04799) — Parameter, die nur im Feld wirken
+- A. J. Millis, S. N. Coppersmith, *Variational wave functions and the Mott transition*, [Phys. Rev. B 43, 13770 (1991)](https://doi.org/10.1103/PhysRevB.43.13770) — falsches Drude-Gewicht einfacher Ansätze
+- A. Paramekanti, N. Trivedi, M. Randeria, *Upper bounds on the superfluid stiffness of disordered systems*, [Phys. Rev. B 57, 11639 (1998)](https://doi.org/10.1103/PhysRevB.57.11639) — starre Schranke
+- R. Gaudoin, J. M. Pitarke, *Efficient method for the quantum Monte Carlo evaluation of the static density response function of a many-electron system*, [Phys. Rev. B 81, 245116 (2010)](https://doi.org/10.1103/PhysRevB.81.245116), [arXiv:0907.0879](https://arxiv.org/abs/0907.0879) — Antwort aus Stichproben ohne Feld
+- B. Mussard, E. Coccia, R. Assaraf et al., *Time-Dependent Linear-Response Variational Monte Carlo*, [Adv. Quantum Chem., 255 (2018)](https://doi.org/10.1016/bs.aiq.2017.05.005), [arXiv:1705.09813](https://arxiv.org/abs/1705.09813) — wie zuvor
+- N. S. Blunt, A. Alavi, G. H. Booth, *Krylov-Projected Quantum Monte Carlo Method*, [Phys. Rev. Lett. 115, 050603 (2015)](https://doi.org/10.1103/PhysRevLett.115.050603), [arXiv:1409.2420](https://arxiv.org/abs/1409.2420) — Projektionsschritte als Raum
+- E. A. Hylleraas, *Über den Grundterm der Zweielektronenprobleme von H⁻, He, Li⁺, Be⁺⁺ usw.*, [Z. Phys. 65, 209 (1930)](https://doi.org/10.1007/bf01397032) — Variationsprinzip zweiter Ordnung
+- J. R. Trail, *Heavy-tailed random error in quantum Monte Carlo*, [Phys. Rev. E 77, 016703 (2008)](https://doi.org/10.1103/PhysRevE.77.016703) — Ausreißer
+- H. Shi, S. Zhang, *Infinite variance in fermion quantum Monte Carlo calculations*, [Phys. Rev. E 93, 033303 (2016)](https://doi.org/10.1103/PhysRevE.93.033303) — wie zuvor
+- Z.-Q. Wan, S. Zhang, *Addressing the infinite variance problem in fermionic Monte Carlo simulations: Retrospective error remediation and the exact bridge link method*, [Phys. Rev. E 112, 065309 (2025)](https://doi.org/10.1103/s4zw-qt8f) — Abhilfe und nachträgliche Fehlerbalken
+
 ## Messungen an Hg1201
 
 - A. M. Mounce, S. Oh, J. A. Lee et al., *Absence of static orbital current magnetism at the apical oxygen site in HgBa2CuO4+δ from NMR*, [Phys. Rev. Lett. 111, 187003 (2013)](https://doi.org/10.1103/PhysRevLett.111.187003), [arXiv:1304.6415](https://arxiv.org/abs/1304.6415) — Eindringtiefe einer unterdotierten Probe mit $T_c$ = 74 K (NMR)
@@ -94,6 +125,9 @@ nicht aus dem Gedächtnis geschrieben (Ausnahme: JAX, Flax und Optax nach den An
 - C. Panagopoulos, T. Xiang, W. Anakool et al., *Superfluid response in monolayer high-Tc cuprates*, [Phys. Rev. B 67, 220502 (2003)](https://doi.org/10.1103/PhysRevB.67.220502), [arXiv:cond-mat/0304043](https://arxiv.org/abs/cond-mat/0304043) — superfluide Antwort
 - I. M. Vishik, N. Barišić, M. K. Chan et al., *Angle-resolved photoemission spectroscopy study of HgBa2CuO4+δ*, [Phys. Rev. B 89, 195141 (2014)](https://doi.org/10.1103/physrevb.89.195141) — Lücke 39 meV (ARPES)
 - E. van Heumen, R. Lortz, A. B. Kuzmenko et al., *Optical and thermodynamic properties of the high-temperature superconductor HgBa2CuO4+delta*, [Phys. Rev. B 75, 054522 (2007)](https://doi.org/10.1103/PhysRevB.75.054522), [arXiv:cond-mat/0610538](https://arxiv.org/abs/cond-mat/0610538) — Drude- und superfluides Gewicht (Optik)
+- G. Villard, A. Daignere, D. Pelloquin, A. Maignan, *Effect of underdoping on the superconductivity of (Hg,Cu)Ba2CuO4+δ "1201" single crystals*, [Physica C 314, 196 (1999)](https://doi.org/10.1016/s0921-4534(99)00179-3) — Eindringtiefe 162 nm; nicht gelesen, Wert zitiert nach Eley et al.
+- S. Eley, R. Willa, M. K. Chan et al., *Vortex phases and glassy dynamics in the highly anisotropic superconductor HgBa2CuO4+δ*, [arXiv:1909.01618](https://arxiv.org/abs/1909.01618) (2019) — zitiert $\lambda_{ab}$ von Villard et al. für optimale Dotierung
+- B. Nachumi et al., *A comparison of μSR and thermopower in Hg 1:2:0:1 high-Tc cuprates*, [Hyperfine Interactions 105, 119 (1997)](https://doi.org/10.1023/a:1012622514743) — μSR an Pulver, auch optimal dotiert; nicht gelesen, Daten aus Abb. 1b von Panagopoulos et al. 1999
 - A. Comanac, L. de Medici, M. Capone, A. J. Millis, *Optical conductivity and the correlation strength of high temperature copper-oxide superconductors*, [Nat. Phys. 4, 287 (2008)](https://doi.org/10.1038/nphys883), [arXiv:0712.2392](https://arxiv.org/abs/0712.2392) — Spektralgewicht und Korrelationsstärke
 - W. S. Lee, T. Yoshida, W. Meevasana et al., *Study of HgBa2CuO4+δ by Angle-Resolved Photoemission Spectroscopy*, [arXiv:cond-mat/0606347](https://arxiv.org/abs/cond-mat/0606347) (2006) — Fermi-Linie, Schnittpunkt auf der Diagonalen
 

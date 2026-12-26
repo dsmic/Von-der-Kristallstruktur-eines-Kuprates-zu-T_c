@@ -73,7 +73,7 @@ Wir messen alle Energien in Einheiten von $t$. Für Hg1201 ist $t=0.461$ eV. Tei
 | Hüpfen $t$ | 1 | 461 | 5350 |
 | gemessene Lücke | 0.085 | 39 | 450 |
 | Raumtemperatur | 0.056 | 26 | 300 |
-| gemessene Steifigkeit | 0.036–0.046 | 17–21 | 190–250 |
+| gemessene Steifigkeit | 0.036–0.042 | 17–19 | 190–225 |
 | höchstes $T_c$ | 0.018 | 8.4 | 97 |
 | Abstand zweier konkurrierender Zustände, pro Platz | 0.001 | 0.5 | 5 |
 
@@ -128,6 +128,7 @@ Weil es nur wenige Wellenvektoren gibt, füllt man die Zustände in Gruppen glei
 | **VAFQMC** | Grundzustand mit wenigen, physikalisch gewählten Parametern | Vorzeichenproblem bei Paarung | [VAFQMC](tutorial_vafqmc.md) |
 | **NQS** | Grundzustand als neuronales Netz | Training teuer, Energie bei uns meist höher | [NQS](tutorial_nqs.md) |
 | **DQMC** | Eigenschaften bei endlicher Temperatur, exakt bis auf Statistik | nur ohne Vorzeichenproblem, also bei Anziehung | [DQMC](tutorial_dqmc.md) |
+| **Cluster-DMFT** | Paarung und Steifigkeit im unendlichen Kristall, ohne Vorzeichenproblem | kennt nur 2×2 Plätze genau, keine Streifen | [Cluster-DMFT](tutorial_cluster_dmft.md) |
 | **effektives Modell** | $T_c$ aus Steifigkeit und Lücke | ist ein Modell, keine Lösung | [d-Welle](tutorial_dwelle.md) |
 
 **Vorzeichenproblem:** Viele dieser Verfahren mitteln über Zufallsstichproben. Tragen sie mit Plus und Minus bei, heben sie sich fast auf, und übrig bleibt Rauschen. Das mittlere Vorzeichen $\langle s\rangle$ sagt, wie schlimm es ist: Bei 1 gibt es kein Problem.
@@ -150,7 +151,7 @@ Bei 0.05 bleibt nur ein Zwanzigstel des Signals, und man braucht rund $1/0.05^2=
 - **Eine halbe Stunde:** Kurzfassung und Abschnitt 1 in [weg_hg1201_tc.md](weg_hg1201_tc.md), dann dieser Text, dann der Rest des Gesamttexts.
 - **Ein Nachmittag:** dieser Text → [Struktur](tutorial_struktur.md) (Abschnitte 1–3 und 8) → [Steifigkeit](tutorial_steifigkeit.md) (1–4) → [Schaleneffekt](tutorial_schaleneffekt.md) (Einstieg, 1, 2 und 5) → [Xu-Punkt](ergebnisse_xu_punkt.md) → [DQMC](tutorial_dqmc.md) (1–3) →
   [d-Welle](tutorial_dwelle.md) → [Gesamttext](weg_hg1201_tc.md) (6–10).
-- **Selbst rechnen:** zuerst `python code/tut_steifigkeit.py` und `python code/kt_rg_qp.py --rho 0.046`. Danach das Beispiel 4×4 im [NQS-Tutorial](tutorial_nqs.md), dann [VAFQMC](tutorial_vafqmc.md), [DQMC](tutorial_dqmc.md) (4) und [Struktur](tutorial_struktur.md) (4).
+- **Selbst rechnen:** zuerst `python code/tut_steifigkeit.py` und `python code/kt_rg_qp.py --rho 0.042`. Danach das Beispiel 4×4 im [NQS-Tutorial](tutorial_nqs.md), dann [VAFQMC](tutorial_vafqmc.md), [DQMC](tutorial_dqmc.md) (4) und [Struktur](tutorial_struktur.md) (4).
 
 ---
 

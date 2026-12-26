@@ -19,14 +19,14 @@ for x0, x1, a, b in ((3.4, 5.8, "DFT, Wannier,\ncRPA", "tutorial_struktur"), (9.
     ax.text((x0 + x1) / 2, 3.55, a, ha="center", va="bottom", fontsize=8.8, color=TXT); ax.text((x0 + x1) / 2, 2.95, b, ha="center", va="top", fontsize=7.4, color=TXT2)
 fig.savefig(os.path.join(OUT, "kette_schema.png"), bbox_inches="tight"); plt.close(fig)
 
-R = np.array([0, .01, .015, .021, .03, .036, .046, .061, .08, .1, .12, .135]); C = np.array([.893] + [.72, .668, .611, .546, .508, .458, .405, .352, .312, .283, .266])   # c_d(rho) from kt_rg_qp.py --Db (39/461)/(rho/0.254)/4
+R = np.array([0, .01, .015, .021, .03, .036, .042, .061, .08, .1, .12, .135]); C = np.array([.893] + [.72, .668, .611, .546, .508, .477, .405, .352, .312, .283, .266])   # c_d(rho) from kt_rg_qp.py --Db (39/461)/(rho/0.254)/4
 T = C * R * 5350; f = lambda r: np.interp(r, R, T)
 fig, a = plt.subplots(figsize=(8.2, 4.6))
 a.plot(R, T, color=TXT, lw=1.8, zorder=2); a.text(.088, 172, "d-Welle, effektives Modell", fontsize=9.5, color=TXT, ha="center", va="bottom", rotation=11.5)
 x = np.array([0, .05]); a.plot(x, .9 * x * 5350, color=TXT2, lw=1.2, ls=":"); a.text(.0405, 219, "s-Welle\n($c=0.9$)", fontsize=9, color=TXT2, ha="right")
 for r, lab, c, dx, dy, ha in ((.021, "Streifen + Paarung (Xu-Punkt)", BLUE, .0025, -17, "left"), (.061, "homogen gepaart\n(Xu-Punkt)", BLUE, .0025, -17, "left"), (.12, "homogen,\nHg-Parameter", VIOLET, 0, -22, "center")):
     a.plot(r, f(r), "o", ms=10, color=c, zorder=4); a.text(r + dx, f(r) + dy, lab, fontsize=9.5, ha=ha, va="center", color=TXT)
-a.errorbar([.036, .046], [74, 97], xerr=[[.0025, .005], [.0025, .005]], fmt="D", ms=9, color=ORANGE, zorder=5, capsize=0, lw=1.6)
+a.errorbar([.036, .042], [74, 97], xerr=[[.0025, .004], [.0025, .004]], fmt="D", ms=9, color=ORANGE, zorder=5, capsize=0, lw=1.6)
 a.text(.0395, 70, "Hg1201 gemessen, unterdotiert", fontsize=9.5, va="center", color=TXT); a.text(.052, 93, "Hg1201 gemessen, optimal", fontsize=9.5, va="center", color=TXT)
 a.set_xlim(0, .138); a.set_ylim(0, 250); a.set_xlabel(r"Steifigkeit $\rho/t$"); a.set_ylabel("$T_c$ (K)"); a.grid(axis="y", color=GRID, lw=.7)
 fig.savefig(os.path.join(OUT, "kette_ergebnis.png"), bbox_inches="tight"); plt.close(fig)

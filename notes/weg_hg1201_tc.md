@@ -11,12 +11,12 @@ Material, Modell und Fachwörter erklärt [grundbegriffe.md](grundbegriffe.md); 
 Wir wollen verstehen, was die Übergangstemperatur eines Kuprats bestimmt, am Beispiel von HgBa$_2$CuO$_{4+\delta}$ (Hg1201, höchstes $T_c$ 97 K). Der Weg führt von der
 Kristallstruktur über ein Hubbard-Modell zur Steifigkeit des Supraleiters und von dort zu $T_c$. **Es ist eine Abschätzungskette, keine kontrollierte Rechnung.**
 
-1. **Homogen gerechnet ist das Modell zu steif.** Mit den Parametern von Hg1201 ist die Steifigkeit 0.12 $t$, gemessen sind 0.036–0.046 $t$. Einen Hinweis auf
+1. **Homogen gerechnet ist das Modell zu steif.** Mit den Parametern von Hg1201 ist die Steifigkeit 0.12 $t$, gemessen sind 0.036–0.042 $t$. Einen Hinweis auf
    Supraleitung finden wir dort nicht; der Zustand verhält sich wie ein Metall. Schwache Paarung können unsere Rechnungen aber nicht ausschließen.
 2. **In der Nachbarschaft liegen zwei gepaarte Zustände, die das Experiment einrahmen.** Am Punkt $U=8$, $t'=-0.2$, Dotierung 1/8 sind ein homogener und ein gestreifter Zustand
    energetisch fast gleichauf. Ihre Steifigkeiten, 0.061 und 0.021, liegen über und unter dem gemessenen Wert 0.036.
 3. **Der stärkste Hebel ist die Ordnung des Grundzustands,** nicht die Feinheiten der Bandstruktur. Streifen senken die Steifigkeit um den Faktor drei.
-4. **Für $T_c$ heißt das** grob 70 K (Streifen) bis 130 K (homogen). Rechnet man heraus, dass unser Modell für $T_c$ schon mit den gemessenen Steifigkeiten zu hoch liegt, sind es etwa 50 bis 110 K, gegen gemessene 74 K (unterdotiert) und 97 K (optimal). Unsere Steifigkeiten sind eher zu hoch: Auf 4×4, wo wir exakt vergleichen können, im Mittel um 30–60 % (Abschnitt 9).
+4. **Für $T_c$ heißt das** grob 70 K (Streifen) bis 130 K (homogen). Rechnet man heraus, dass unser Modell für $T_c$ schon mit den gemessenen Steifigkeiten zu hoch liegt, sind es etwa 50 bis 120 K, gegen gemessene 74 K (unterdotiert) und 97 K (optimal). Unsere Steifigkeiten sind eher zu hoch: Auf 4×4, wo wir exakt vergleichen können, im Mittel um 30–60 % (Abschnitt 9).
 5. **Das Experiment zeigt in Hg1201 keine festen Streifen,** nur eine schwache, kurzreichweitige Ladungsordnung, und nahe optimaler Dotierung nicht einmal die. Dort passt am ehesten ein homogener gepaarter Zustand, unserer ist aber zu steif (Abschnitt 7).
 
 ![Übergangstemperatur gegen Steifigkeit](fig/kette_ergebnis.png){width=82%}
@@ -41,7 +41,9 @@ und nicht erst am Ende.
 | gemessen an Hg1201 | Steifigkeit $J/t$ | $T_c$ | $T_c/J$ |
 |---|---|---|---|
 | unterdotiert, Dotierung etwa 0.11 ($\lambda=176$ nm, NMR) | 0.036 | 74 K | 0.38 |
-| optimal ($\lambda\approx155$ nm, interpoliert) | 0.046 (0.041–0.051) | 97 K | 0.39 |
+| optimal ($\lambda=162$–166 nm, drei Verfahren) | 0.042 (0.038–0.046) | 97 K | 0.43 |
+
+(Optimal: Wechselfeld-Suszeptibilität 0.042 (Panagopoulos et al. 2003, aus Abb. 2a abgelesen), Optik 0.040(3) (van Heumen et al. 2007), Magnetisierung 0.042 (Villard et al. 1999, zitiert nach Eley et al. 2019). Eine ältere µSR-Messung an Pulver liegt höher, bei etwa 0.06. Bis 24.12. stand hier 0.046, aus Nachbarwerten interpoliert. Mit derselben Methode gemessen steigt die Steifigkeit von 0.032 bei Dotierung 0.09 auf 0.051 bei 0.185 und bleibt danach fast gleich.)
 
 (Die Quelle nennt die erste Probe nur „mäßig unterdotiert“. Die Dotierung 0.11 folgt aus der üblichen Parabel für $T_c$ und ist unsere Abschätzung. Unsere Rechnungen am Xu-Punkt haben 0.125.)
 
@@ -76,7 +78,7 @@ Zwei sehr verschiedene Methoden geben für den homogenen Zustand bei Dotierung u
 | 16×8, x-Richtung | 0.101(2) | 0.110(1) |
 | 16×16 | – | 0.120 |
 
-Das ist 2.6-mal so viel wie gemessen. Und es kommt schlimmer: **Nichts deutet darauf hin, dass dies die Steifigkeit eines Supraleiters ist.**
+Das ist 2.9-mal so viel wie gemessen. Und es kommt schlimmer: **Nichts deutet darauf hin, dass dies die Steifigkeit eines Supraleiters ist.**
 
 - Ein Twist misst zunächst das *Drude-Gewicht*. Auch ein perfektes Metall hat eines.
 - Mit und ohne Paarung im Ansatz kommt derselbe Wert heraus.
@@ -125,7 +127,7 @@ Auf dem kleineren 16×8 gewinnt ein halb gefüllter Streifen ohne nennenswerte P
 - **d-Welle:** $c_d$ ist kleiner, weil es in vier Richtungen keine Lücke gibt und schon weit unter $T_c$ ungepaarte Elektronen entstehen. Es ist auch keine Konstante: Je kleiner die Steifigkeit gegenüber der Lücke, desto näher kommt
   $c_d$ dem s-Wellen-Wert. Wir bestimmen es aus einem effektiven Modell mit der gemessenen Lücke.
 
-Mit der *gemessenen* Steifigkeit gibt das effektive Modell 100 K statt 74 K und 115 K statt 97 K. Dieses Glied überschätzt $T_c$ also um 15–35 %.
+Mit der *gemessenen* Steifigkeit gibt das effektive Modell 98 K statt 74 K und 107 K statt 97 K. Dieses Glied überschätzt $T_c$ also um 10–30 %.
 
 ---
 
@@ -133,18 +135,18 @@ Mit der *gemessenen* Steifigkeit gibt das effektive Modell 100 K statt 74 K und 
 
 | Zustand | $\rho/t$ | $c_d$ | $T_c$ | $T_c$, am Experiment geeicht |
 |---|---|---|---|---|
-| Hg-Parameter, homogen | 0.12 | 0.28 | ~180 K, *falls* er supraleiten würde | ~155 K |
-| Xu-Punkt, homogen gepaart | 0.061 | 0.41 | ~130 K (110–146 K) | **~110 K** |
+| Hg-Parameter, homogen | 0.12 | 0.28 | ~180 K, *falls* er supraleiten würde | ~165 K |
+| Xu-Punkt, homogen gepaart | 0.061 | 0.41 | ~130 K (110–146 K) | **~120 K** |
 | Xu-Punkt, Streifen mit Paarung | 0.021 | 0.61 | ~70 K (54–80 K) | ~50 K |
-| **Hg1201 gemessen, optimal** | **0.046** | 0.46 | 113 K | **97 K** |
+| **Hg1201 gemessen, optimal** | **0.042** | 0.48 | 107 K | **97 K** |
 | **Hg1201 gemessen, unterdotiert** | **0.036** | 0.51 | 98 K | **74 K** |
 
 (In Klammern: der Bereich, wenn man Lücke und Wirbelenergie im effektiven Modell plausibel verändert.)
 
-**Geeicht heißt:** Das Modell überschätzt $T_c$ schon dann, wenn man die *gemessenen* Steifigkeiten einsetzt (letzte zwei Zeilen). Diesen Faktor teilen wir heraus, für die homogenen Zustände den der optimalen Probe (0.86), für den Streifen den der unterdotierten (0.76). Die geeichte Spalte prüft also
+**Geeicht heißt:** Das Modell überschätzt $T_c$ schon dann, wenn man die *gemessenen* Steifigkeiten einsetzt (letzte zwei Zeilen). Diesen Faktor teilen wir heraus, für die homogenen Zustände den der optimalen Probe (0.91), für den Streifen den der unterdotierten (0.76). Die geeichte Spalte prüft also
 nur noch die Steifigkeit, nicht mehr die ganze Kette.
 
-**Vorsicht beim Vergleich:** Der Xu-Punkt hat Dotierung 0.125. Dort ist die gemessene Steifigkeit eher kleiner als 0.046 (bei etwa 0.11 sind es 0.036). Der homogene Zustand liegt also weiter daneben, als der Vergleich mit der optimalen Probe zeigt.
+**Vorsicht beim Vergleich:** Der Xu-Punkt hat Dotierung 0.125. Dort ist die gemessene Steifigkeit kleiner als 0.042, nämlich etwa 0.036. Der homogene Zustand liegt also weiter daneben, als der Vergleich mit der optimalen Probe zeigt.
 
 Der belastbarste Vergleich braucht $c$ gar nicht: Die berechneten Steifigkeiten 0.061 und 0.021 rahmen die gemessene 0.036 ein, jeweils mit einem Faktor von etwa 1.7.
 
@@ -180,7 +182,7 @@ Feste Streifen aus Ladung *und* Spin, wie wir sie rechnen, sind in La$_{2-x}$Ba$
 
 ### Was daraus folgen könnte
 
-**Nahe optimaler Dotierung** sieht man keine Ladungsordnung. Als Bild kommt dort am ehesten ein homogener gepaarter Zustand in Frage, wie wir ihn am Xu-Punkt haben. Er ist zu steif: 0.061 gegen gemessene 0.046, und bei gleicher Dotierung wäre der Abstand eher größer.
+**Nahe optimaler Dotierung** sieht man keine Ladungsordnung. Als Bild kommt dort am ehesten ein homogener gepaarter Zustand in Frage, wie wir ihn am Xu-Punkt haben. Er ist zu steif: 0.061 gegen gemessene 0.042, und bei gleicher Dotierung wäre der Abstand eher größer.
 
 **Unterdotiert** ist die gemessene Steifigkeit kleiner. Zwei Erklärungen sind möglich, und wir können sie nicht unterscheiden:
 
@@ -192,7 +194,7 @@ Feste Streifen aus Ladung *und* Spin, wie wir sie rechnen, sind in La$_{2-x}$Ba$
 Abschnitt 11). Wie groß der Anteil auf 12×12 ist, wissen wir nicht.
 
 **Der Xu-Punkt ist nicht Hg1201.** $t'$ ist fast gleich, aber ohne $t''$ hat er eine andere Fermi-Linie. Auf der Diagonalen liegt sie bei 0.434 $\pi/a$, mit unseren Hg-Parametern bei 0.378. ARPES misst an Hg1201 0.374(6) (Lee et al. 2006). Mit den Hg-Parametern ist der homogene Zustand mit 0.12 noch
-2.6-mal so steif wie gemessen, und Paarung haben wir dort nicht gefunden.
+2.9-mal so steif wie gemessen, und Paarung haben wir dort nicht gefunden.
 
 ---
 
@@ -223,12 +225,12 @@ Abschnitt 11). Wie groß der Anteil auf 12×12 ist, wissen wir nicht.
 | Supraleitung, homogen | mittel | der Zustand supraleitet auf drei Gittern; dass das Modell ihn bevorzugt, stützt nur ein kleiner Energiegewinn |
 | Supraleitung, Streifen | niedrig bis mittel | Paarplateau, sonst wenig |
 | Faktor $c$, s-Welle | hoch | exakt, zwei Dichten |
-| Faktor $c_d$, d-Welle | mittel | Modell, etwa ±20 %; Kontrolle liegt 15–35 % zu hoch |
+| Faktor $c_d$, d-Welle | mittel | Modell, etwa ±20 %; Kontrolle liegt 10–30 % zu hoch |
 
 **Was das für $T_c$ heißt:** $T_c$ wächst mit der Steifigkeit. Sind unsere Steifigkeiten zu hoch, dann auch die Werte in Abschnitt 6; sie sind eher obere Schätzungen. Ein Teil des Abstands zum Experiment, beim homogenen Zustand am Xu-Punkt ein Faktor 1.7, kann also am Ansatz liegen. Den Fehler vom 4×4 einfach
 abzuziehen wäre falsch: Er schwankt dort von Rand zu Rand stark und hängt von den Hüpftermen ab.
 
-**Systematisch fehlt dem Modell:** Wechselwirkung zwischen Nachbarn, Unordnung, Gitterschwingungen, Kopplung zwischen den Ebenen (hebt $T_c$ um höchstens etwa 10 %).
+**Systematisch fehlt dem Modell:** Wechselwirkung zwischen Nachbarn, Unordnung, Gitterschwingungen, Kopplung zwischen den Ebenen (hebt $T_c$ nach unserer Abschätzung um höchstens etwa 10 %; Panagopoulos et al. 2003 halten sie für wichtig, weil $T_c$ bei gleicher Steifigkeit mit engeren Ebenen steigt).
 
 ---
 
@@ -275,7 +277,7 @@ Ohne ED, aber exakt: Stromoperator bei $U=0$ (4×4, 3,09705), Quasiteilchenansat
 | DMRG 32×4, $t'=-0{,}25$ (Chung et al. 2020) | $K_{SC}\approx3{,}9$ | 1,62(5) auf 48×4 | nicht reproduziert ($P_{yy}$ in $\chi$ nicht konvergiert) |
 | DFT $t$, $t'/t$ | 0,461 eV, −0,19 | cGW 0,461 eV, −0,26; GWA −0,16 (Hirayama) | $t$ gleich, $t'$ dazwischen |
 | Streifen bei $t'=0$ (Xu et al. 2024) | DMRG 32×4: gefüllte Streifen; NQS-Torus: keine Streifen, Paarplateau | Streifen, keine SC | NQS-Ansatz stellt Streifen schlecht dar; VAFQMC findet sie (16×16) |
-| $\rho$, Hg homogen, gegen Experiment | 0,12 (16×16) | $J\approx0{,}046$ aus $\lambda_{ab}\approx155$ nm (μSR, NMR; interpoliert auf optimal) | 2,6× zu hoch |
+| $\rho$, Hg homogen, gegen Experiment | 0,12 (16×16) | $J\approx0{,}042$ aus $\lambda_{ab}\approx162$ nm (Suszeptibilität, Optik, Magnetisierung) | 2,9× zu hoch |
 
 **VAFQMC:**
 
@@ -316,6 +318,6 @@ Vollständige Liste mit DOI, auch zur Software: [literatur.md](literatur.md).
 - Zhong, Li, Han, PRB 84, 024522 (2011); Mayr, Alvarez, Şen, Dagotto, PRL 94, 217001 (2005); Eckl, Scalapino, Arrigoni, Hanke, PRB 66, 140510 (2002) –
   Phasen-Quasiteilchen-Modelle.
 - P. A. Lee, X.-G. Wen, PRL 78, 4111 (1997) – aus dem Gedächtnis.
-- C. Panagopoulos et al., cond-mat/9903117; A. M. Mounce et al., arXiv:1304.6415 – Eindringtiefe von Hg1201 (μSR, NMR).
+- C. Panagopoulos et al., cond-mat/9903117; A. M. Mounce et al., arXiv:1304.6415 – Eindringtiefe von Hg1201 (μSR, NMR). C. Panagopoulos et al., Phys. Rev. B 67, 220502 (2003) – Verlauf mit der Dotierung.
 - E. van Heumen et al. 2007 – Optik an Hg1201 (Drude- und superfluides Gewicht).
 - C. Roth et al., arXiv:2511.07566; R. Rende, L. L. Viteritti, A. Georges, arXiv:2608.12465 – NQS-Vergleichsrechnungen.

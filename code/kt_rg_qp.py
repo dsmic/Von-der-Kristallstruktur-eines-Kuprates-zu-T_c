@@ -5,7 +5,7 @@ the order parameter. Step 1: thermal quasiparticles reduce the stiffness, rho_b(
   dK/dl = -4 pi^3 K^2 y^2, dy/dl = (2 - pi K) y, K = rho/T, jump at K = 2/pi, K0 = rho_b(T)/T, y0 = exp(-kappa rho_b(T)/T),
 kappa calibrated such that a temperature-independent rho gives the classical XY value T_KT = 0.893 rho.
 
-Usage: python code/kt_rg_qp.py --rho 0.046 [--gap 0.0846]     stiffness and gap in units of t (0.0846 t = 39 meV, ARPES Hg1201); t_eff = rho / rho(0)
+Usage: python code/kt_rg_qp.py --rho 0.042 [--gap 0.0846]     stiffness and gap in units of t (0.0846 t = 39 meV, ARPES Hg1201); t_eff = rho / rho(0)
        python code/kt_rg_qp.py --Db 0.05                      gap parameter in units of t_eff, Delta0 = 4 Db (old interface)"""
 import argparse
 from functools import lru_cache

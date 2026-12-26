@@ -447,6 +447,26 @@ def make_sweep(phase=0.0):
     return sweep
 
 
+def flip_ratios(params, xx):
+    """w(x with field (k, i) flipped) / w(x) for all 2 L N fields, order as in make_sweep (ket layers 1..L, bra layers L..1); see vafqmc_ising.make_logdens_allflip."""
+    a = params["a"]; ad = params.get("a_d", a); L, N = a.shape; lam = jnp.concatenate([a, a[::-1]]); lamd = jnp.concatenate([ad, ad[::-1]]); z = jnp.concatenate([xx[1], xx[0][::-1]]); phi = params["phi"] + 1j * params["phi_i"]; E = _E(params)
+    F = lambda k: E[0] if k in (0, 2 * L) else E[L] @ E[L] if k == L else E[k] if k < L else E[2 * L - k]
+    d = jnp.concatenate([jnp.exp(lam * z), jnp.exp(lamd * z)], 1); G = [cholqr((phi.conj().T @ F(2 * L)).T)[0].T]
+    for k in range(2 * L - 1, 0, -1): G.append(cholqr(((G[-1] * d[k][None]) @ F(k)).T)[0].T)
+    G = G[::-1]; B = cholqr(F(0) @ phi)[0]; out = []
+    for k in range(2 * L):
+        DB = d[k][:, None] * B; Y = jnp.linalg.solve(G[k] @ DB, G[k]); fu, fd = jnp.exp(-2 * lam[k] * z[k]) - 1, jnp.exp(-2 * lamd[k] * z[k]) - 1; Mm = lambda r, c: jnp.einsum("ij,ji->i", DB[r], Y[:, c])
+        u, v = slice(0, N), slice(N, 2 * N); out.append(((1 + fu * Mm(u, u)) * (1 + fd * Mm(v, v)) - fu * fd * Mm(u, v) * Mm(v, u)) * jnp.exp((lam[k] + lamd[k]) * z[k]))
+        if k < 2 * L - 1: B = cholqr(F(k + 1) @ DB)[0]
+    return jnp.stack(out)
+
+
+def make_logdens_allflip():   # see vafqmc_ising.make_logdens_allflip
+    def ld(params, xx):
+        R, lr, sr = propagate(params, xx[1]); Lm, ll, sl = propagate(params, xx[0]); return jnp.linalg.slogdet(Lm.conj().T @ R)[1] + lr + ll + sr + sl + jnp.log1p(jnp.sum(jnp.abs(flip_ratios(params, xx))))
+    return ld
+
+
 def make_sweep_proj(N0, Nq, cchunk=32, K=0):
     """Metropolis with the NUMBER-PROJECTED weight |w_proj(x)| = |sum_q e^{i phi_q (Ns - N0)} det(L^+ D_q R)| (phi_q = pi q / Nq as in
     make_proj; D_q = diag(e^{i phi}, e^{-i phi}) sits between the ket and bra halves: F_q[L] = E[L] D_q E[L]).
@@ -623,3 +643,53 @@ def make_rho_local_n(dh0, d2h0, proj=None, sectors=None):
         l, J, e, dl, dJ = (t.astype(jnp.complex128) for t in (l, J, e, dl, dJ)); w = jnp.exp(l - jnp.real(l[0]))
         return jnp.asarray(F) @ (w[:, None] * jnp.stack([jnp.ones_like(J), J, dl, dl * J + dJ, e], 1))
     return rs
+
+
+def make_rho_factor_n(h0, dh0, d2h0, U):
+    """Nambu version of vafqmc_rho.make_rho_factor (unprojected states at PBC/APBC boundaries): H(A) but T(g A), phi(g A), pairing term fixed. The particle number may change with g at second
+    order, so the energy to be minimised is H - mu N with mu = dE/dN. Returns rl(p0, dp, xx) -> (X, J, l', D, Y1, Y2, YN, NL): K = <D>, b = <X> - <D>,
+    H = <Y1> - mu <YN> - (<E> - mu <N>) <Y2>. Exact test: test_rho_factor_n.py.
+    At a general twist <J>, <l'> and the first derivatives E' = <E1> - <E> <l'> (last two outputs: E1, N1) do not vanish: b = <X - D> - <J> <l'>, H has the additional term -2 <l'> (E' - mu N');
+    K - b^2 / H is then the curvature after minimising over the twist of the state."""
+    h0, dh0, d2h0 = map(jnp.asarray, (h0, dh0, d2h0)); Ns = h0.shape[0]
+
+    def rl(p0, dp, xx):
+        def f(A):
+            T = 0.5 * (p0["T"] + jnp.swapaxes(p0["T"], -1, -2)) + 0.5j * (p0["Ti"] - jnp.swapaxes(p0["Ti"], -1, -2)) + A * dp["T"]; phi = p0["phi"] + 1j * p0["phi_i"] + A * dp["phi"]
+            p = {"T": jnp.real(T), "Ti": jnp.imag(T), "a": p0["a"], "phi": jnp.real(phi), "phi_i": jnp.imag(phi)}
+            if "a_d" in p0: p["a_d"] = p0["a_d"]
+            R, lr, sr = propagate(p, xx[1]); Lm, ll, sl = propagate(p, xx[0]); Lh = Lm.conj().T; O = Lh @ R; ph, ld = jnp.linalg.slogdet(O); M = R @ jnp.linalg.solve(O, Lh)
+            ex = lambda h: (lambda h: jnp.sum(h * M[:Ns, :Ns].T) + jnp.trace(h) - jnp.sum(h * M[Ns:, Ns:]))(h.astype(M.dtype)); nu, nd = jnp.diag(M[:Ns, :Ns]), jnp.diag(M[Ns:, Ns:])
+            e = ex(h0) + U * jnp.sum(nu - (nu * nd - jnp.diag(M[Ns:, :Ns]) * jnp.diag(M[:Ns, Ns:])))
+            return jnp.stack([ld + jnp.log(ph) + lr + ll + sr + sl, e, ex(dh0), ex(d2h0), jnp.sum(nu) + Ns - jnp.sum(nd)])
+        A0 = jnp.zeros((), jnp.real(p0["T"]).dtype); o = jnp.ones_like(A0); d1 = lambda A: jax.jvp(f, (A,), (o,))
+        (v, v1), (_, v2) = jax.jvp(d1, (A0,), (o,))
+        v, v1, v2 = (t.astype(jnp.complex128) for t in (v, v1, v2)); q = v2[0] + v1[0] ** 2; y = lambda i: q * v[i] + 2 * v1[0] * v1[i] + v2[i]
+        return v1[0] * v[2] + v1[2] + v[3], v[2], v1[0], v[3], y(1), q, y(4), v[4], v1[0] * v[1] + v1[1], v1[0] * v[4] + v1[4]
+    return rl
+
+
+def make_rho_factors_n(h0, dh0, d2h0, U, groups):
+    """make_rho_factor_n with several factors: groups (m, n + 1) are the weights of the kinetic steps, T_j(g) = T_j + A sum_k g_k groups[k, j] dT_j, phi(g) = phi + A g_0 dphi (all groups together with
+    g = 1: the state follows the Peierls phase). A field early in the projection acts mainly on the low excitations, a late one on all of them.
+    Returns rl(p0, dp, xx) -> flat array (X, J, l', D, NL, then b_k (m), then for every pair k <= l: Y1, Y2, YN), complex, X, J, l' for all groups together; evaluation: fac2_ana.py."""
+    h0, dh0, d2h0 = map(jnp.asarray, (h0, dh0, d2h0)); Ns = h0.shape[0]; G = np.asarray(groups, float); m = G.shape[0]
+
+    def rl(p0, dp, xx):
+        Gj = jnp.asarray(G, jnp.real(p0["T"]).dtype)
+        def f(g):
+            T = 0.5 * (p0["T"] + jnp.swapaxes(p0["T"], -1, -2)) + 0.5j * (p0["Ti"] - jnp.swapaxes(p0["Ti"], -1, -2)) + (g @ Gj)[:, None, None] * dp["T"]; phi = p0["phi"] + 1j * p0["phi_i"] + g[0] * dp["phi"]
+            p = {"T": jnp.real(T), "Ti": jnp.imag(T), "a": p0["a"], "phi": jnp.real(phi), "phi_i": jnp.imag(phi)}
+            if "a_d" in p0: p["a_d"] = p0["a_d"]
+            R, lr, sr = propagate(p, xx[1]); Lm, ll, sl = propagate(p, xx[0]); Lh = Lm.conj().T; O = Lh @ R; ph, ld = jnp.linalg.slogdet(O); M = R @ jnp.linalg.solve(O, Lh)
+            ex = lambda h: (lambda h: jnp.sum(h * M[:Ns, :Ns].T) + jnp.trace(h) - jnp.sum(h * M[Ns:, Ns:]))(h.astype(M.dtype)); nu, nd = jnp.diag(M[:Ns, :Ns]), jnp.diag(M[Ns:, Ns:])
+            e = ex(h0) + U * jnp.sum(nu - (nu * nd - jnp.diag(M[Ns:, :Ns]) * jnp.diag(M[:Ns, Ns:])))
+            return jnp.stack([ld + jnp.log(ph) + lr + ll + sr + sl, e, ex(dh0), ex(d2h0), jnp.sum(nu) + Ns - jnp.sum(nd)])
+        z = jnp.zeros(m, jnp.real(p0["T"]).dtype); I = jnp.eye(m, dtype=z.dtype); pr = [(k, l) for k in range(m) for l in range(k, m)]
+        def second(ek, el): return jax.jvp(lambda g: jax.jvp(f, (g,), (ek,)), (z,), (el,))   # ((v, v_k), (v_l, v_kl))
+        o = [second(I[k], I[l]) for k, l in pr]; c = lambda t: t.astype(jnp.complex128); v = c(o[0][0][0]); d1 = {k: c(o[pr.index((k, k))][0][1]) for k in range(m)}; bk = [d1[k][0] * v[2] + d1[k][2] for k in range(m)]; out = [sum(bk) + v[3], v[2], sum(d1[k][0] for k in range(m)), v[3], v[4]] + bk
+        for (k, l), t in zip(pr, o):
+            v2 = c(t[1][1]); q = v2[0] + d1[k][0] * d1[l][0]; y = lambda i: q * v[i] + d1[k][0] * d1[l][i] + d1[l][0] * d1[k][i] + v2[i]; out += [y(1), q, y(4)]
+        return jnp.stack(out)
+    return rl
+

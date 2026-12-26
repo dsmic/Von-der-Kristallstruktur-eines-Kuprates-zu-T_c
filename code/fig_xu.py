@@ -82,8 +82,8 @@ for T, col, mk, lab, sh in ((B, BLUE, "o", "gepaart", -.09), (N, ORANGE, "D", "u
 a.axhline(0, color=TXT, lw=1); a.set_xlim(-.5, 9.4); a.set_xticks(o); a.set_xticklabels([f"{x:.2f}\n{y:.2f}" for x, y in B[:, :2]], fontsize=9); a.set_xlabel("Twist: oben $x$-, unten $y$-Richtung (Einheit $2\\pi$)"); a.set_ylabel(r"transversale Antwort $\rho_T/t$"); a.grid(axis="y", color=GRID, lw=.7); a.set_axisbelow(True)
 save(fig, "xu_twists.png")
 
-# ---- (4) energy against local stiffness, with the measured superfluid stiffness of Hg1201 (0.036 t at 74 K, 0.046 t at 97 K)
-fig, a = plt.subplots(figsize=(7.6, 4.3)); R = D["energy"]; a.axvspan(.036, .046, color="#ececec", lw=0, zorder=0); a.text(.041, -.7362, "gemessen\n(Hg1201)", fontsize=9.5, color=TXT2, ha="center", va="top")
+# ---- (4) energy against local stiffness, with the measured superfluid stiffness of Hg1201 (0.036 t at 74 K, 0.042 t at 97 K)
+fig, a = plt.subplots(figsize=(7.6, 4.3)); R = D["energy"]; a.axvspan(.036, .042, color="#ececec", lw=0, zorder=0); a.text(.039, -.7362, "gemessen\n(Hg1201)", fontsize=9.5, color=TXT2, ha="center", va="top")
 for k, col, mk, mfc, lab, dy in (("hom_n", ORANGE, "D", ORANGE, "homogen, ungepaart", .00055), ("hom_bcs", BLUE, "o", BLUE, "homogen, gepaart", -.00085), ("str_n", AQUA, "s", "white", "Streifen, ungepaart", .0004), ("str_bcs", AQUA, "s", AQUA, "Streifen, gepaart", -.0007)):
     d = R[k]; a.errorbar(d["rho"], d["E"], d["dE"], d["drho"], fmt=mk, color=col, mfc=mfc, mec=col, ms=8, lw=1.6, mew=1.6, zorder=3); a.text(d["rho"], d["E"] + dy, lab, fontsize=9.5, color=TXT, ha="center", va="bottom"); print(k, d)
 u, l = R["hom_n"], R["hom_n_low"]; a.plot([u["rho"]] * 2, [u["E"], l["E"]], ":", color=ORANGE, lw=1.5, zorder=2); a.errorbar(u["rho"], l["E"], l["dE"], fmt="D", color=ORANGE, mfc="white", mec=ORANGE, ms=7, lw=1.4, mew=1.4, zorder=3); print("lowest unpaired", l)

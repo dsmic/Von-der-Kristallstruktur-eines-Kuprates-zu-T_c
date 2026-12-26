@@ -185,12 +185,12 @@ Aus der Eindringtiefe folgt die Steifigkeit einer einzelnen Kupferoxid-Ebene, mi
 
 $$J=\frac{\hbar^2 d}{4\mu_0 e^2\lambda^2}.$$
 
-Das ist dieselbe Größe wie $\rho_s$ in unserer Konvention. Das Beispielskript rechnet es aus:
+Das ist dieselbe Größe wie $\rho_s$ in unserer Konvention. Der Schichtaufbau steckt schon darin: $d$ rechnet auf eine Ebene um, und $\lambda$ ist die Tiefe für Ströme *in* der Ebene. Quer dazu ist sie zehn- bis fünfzigmal so groß. Das Beispielskript rechnet es aus:
 
 | Hg1201 | $\lambda$ | $J/t$ | $J$ | $T_c$ |
 |---|---|---|---|---|
 | unterdotiert, etwa 0.11 (NMR) | 176 nm | 0.036 | 192 K | 74 K |
-| optimal (interpoliert) | 155 nm | 0.046 | 247 K | 97 K |
+| optimal (Suszeptibilität; Optik 166 nm, Magnetisierung 162 nm) | 162 nm | 0.042 | 226 K | 97 K |
 
 Zur Umrechnung in $T_c$ gilt am Übergang $\rho_s(T_c)=2T_c/\pi$. Wie weit $\rho_s$ bis dahin gefallen ist, beschreibt der Faktor $c$ ([tutorial_dqmc.md](tutorial_dqmc.md)).
 
@@ -229,7 +229,7 @@ Zur Umrechnung in $T_c$ gilt am Übergang $\rho_s(T_c)=2T_c/\pi$. Wie weit $\rho
 | Xu-Punkt, 12×12 | Streifen, gepaart (quer / entlang) | 0.018 / 0.024 | −0.001(1) / 0.005(1) |
 | attraktiv, 8×8, $n=7/8$ | s-Welle | 0.157(4) DQMC, 0.163(5) NQS | |
 | Mott-Isolator, 4×4 | halb gefüllt | −0.017(4) NQS, −0.019 exakt | |
-| **Hg1201 gemessen** | unterdotiert / optimal | **0.036 / 0.046** | |
+| **Hg1201 gemessen** | unterdotiert / optimal | **0.036 / 0.042** | |
 
 Die Fehler in Klammern sind nur statistisch. Wie weit die Werte durch den Ansatz zu hoch liegen können, steht in Abschnitt 11.
 
@@ -351,7 +351,7 @@ Auf den großen Gittern fehlt der exakte Wert. Wir können nur $\tau$ ändern:
 - **Der Nachweis der Supraleitung** in der transversalen Antwort (Abschnitt 4) hat dasselbe Risiko: Auch dort gibt ein zu starrer Zustand zu große Werte. Dagegen spricht die Kontrolle ohne Paarung, die mit demselben Ansatz bei null liegt, wie es für ein Metall sein muss. Exakt geprüft haben wir die transversale
   Antwort nicht.
 
-**Was helfen könnte:** freie Parameter, die direkt sagen, wie stark der Zustand auf das Feld reagiert, je einer pro Hüpfterm im Projektor und im Startzustand. Dann müsste man $\tau$ nicht verlängern. Das ist noch nicht ausprobiert.
+**Was helfen könnte:** freie Parameter, die direkt sagen, wie stark der Zustand auf das Feld reagiert, je einer pro Hüpfterm im Projektor und im Startzustand. Das haben wir inzwischen ausprobiert: Schon ein gemeinsamer Faktor auf dem Feld halbiert den 4×4-Fehler bei kurzer Projektion etwa. Ganz ersetzt er ein längeres $\tau$ nicht. Herleitung, Tests und Grenzen: [tutorial_feldfaktor.md](tutorial_feldfaktor.md).
 
 ---
 
@@ -374,4 +374,4 @@ Vollständige Angaben mit DOI: [literatur.md](literatur.md).
 
 - W. Kohn (1964): Drude-Gewicht aus dem Twist. D. J. Scalapino, S. R. White, S. Zhang (1993): Metall, Isolator oder Supraleiter; die Unterscheidung aus Abschnitt 2.
 - V. J. Emery, S. A. Kivelson (1995): Phasenschwankungen und $T_c$.
-- Eindringtiefen von Hg1201: Mounce et al. (2013), Panagopoulos et al. (1999).
+- Eindringtiefen von Hg1201: Mounce et al. (2013), Panagopoulos et al. (1999, 2003), van Heumen et al. (2007), Villard et al. (1999, zitiert nach Eley et al. 2019).

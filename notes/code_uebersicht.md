@@ -51,6 +51,7 @@ und die Modulköpfe; Läufe: `laeufe_vafqmc.md`. Produktionsstand bis 21.12.: Gi
 | `vafqmc_nambu.py` | BCS-Ansatz (Nambu): Builder mit Twist/Windung/Streifen, Schätzer, projizierter Sweep mit verzögerten Updates |
 | `vafqmc_fast.py` | fusionierter Gradient (Standardpfad), projizierte E_L |
 | `vafqmc_rho.py` | Steifigkeit d⟨J⟩/dA bei festen Parametern, auch getwistete Basis und transversale Moden |
+| `fac_ana.py`, `fac2_ana.py`, `field_response*.py`, `tail_error.py`, `feldfaktor_genauigkeit.py` | Steifigkeit mit Faktor auf dem Feld (`--rho_fac`, `--rho_fac2`, `--allflip`): Auswertung, viele Parameter, Fehlerbalken bei Ausreißern; `tutorial_feldfaktor.md` |
 | `vafqmc_ising.py`, `vafqmc.py` | Ising-HS-Sweep; gemeinsame Bausteine (Hüpfmatrix, P_d-Spezifikation, Statistik) |
 | `can2nambu.py`, `mu_twists.py` | kanonischen Zustand in den Nambu-Ansatz umrechnen (`TWIST`, `STRIPE_DIR`); μ0 je Twist |
 | `init_layers.py`, `extrap_params.py` | Startparameter für andere Schichtzahl bzw. Projektionszeit |
@@ -59,6 +60,20 @@ und die Modulköpfe; Läufe: `laeufe_vafqmc.md`. Produktionsstand bis 21.12.: Gi
 | `fig_*.py` | Abbildungen der Tutorials; laufen ohne Rohdaten (Zahlen aus `ref/`) |
 | `ref/`, `make_ref.py` | kleine öffentliche Datendateien (gezeichnete Zahlen, trainierte Zustände) und das Skript, das sie aus den Rohdaten sammelt |
 | `tut_klein.py`, `tut_steifigkeit.py`, `tut_dqmc_compare.py` | Beispiele der Tutorials |
+
+## Cluster-DMFT (ab 25.12.)
+
+Anwendung: `tutorial_cluster_dmft.md`. Ergebnisse in `data/cdmft`.
+
+| Datei | Zweck |
+|---|---|
+| `cdmft.py` | 2×2 Cellular DMFT bei T = 0 mit d-Welle: Schleife, Fit des Bades, Gitter, Steifigkeit; Löser in Plätzen (16 Badzustände) |
+| `cdmft_k.py` | Löser in Clusterimpulsen, viermal kleinere Sektoren (8, 16, 24 Badzustände) |
+| `cdmft_gpu.py` | derselbe Löser mit JAX für Karten ab 8 GB, mit Zwischenständen (`.ckpt`) |
+| `cdmft_dca.py` | DCA statt Cellular DMFT (Band in Impulsbereichen, Steifigkeit mit den Sprüngen an den Bereichsgrenzen); `SOLVER=gpu` |
+| `cdmft_rho.py` | Steifigkeit gespeicherter Lösungen: verfeinertes Impulsgitter für A → 0, `finite_field` für endliches A |
+| `test_cdmft.py`, `cdmft_k.py test`, `cdmft_gpu.py test` | exakte Tests |
+| `tut_cdmft.py`, `fig_cdmft.py`, `cdmft_ref.py` | Beispiel, Abbildungen und deren Zahlen (`ref/cdmft.json`) |
 
 ## ED (exakt, i9)
 

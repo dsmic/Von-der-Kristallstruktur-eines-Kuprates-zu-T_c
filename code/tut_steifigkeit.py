@@ -14,4 +14,4 @@ if __name__ == "__main__":
     print("stiffness in units of t          uniform | transverse, wavelength of the field " + "  ".join(f"{l:6d}" for l in LAM))
     for name, D0 in (("metal (no gap)", 1e-6), ("superconductor, max. gap 0.24", .059), ("superconductor, max. gap 0.80", .2)):
         u, t = table(D0); print(f"{name:32s} {u:.3f}   |" + " " * 39 + "  ".join(f"{x:+.3f}" for x in t))
-    for lam, w in ((176, "Tc = 74 K, underdoped"), (155, "Tc = 97 K, optimal, interpolated")): print(f"Hg1201: lambda = {lam} nm ({w}) -> J = {J_from_lambda(lam):.4f} t = {J_from_lambda(lam) * 5350:.0f} K")
+    for lam, w in ((176, "Tc = 74 K, underdoped"), (162, "Tc = 97 K, optimal")): print(f"Hg1201: lambda = {lam} nm ({w}) -> J = {J_from_lambda(lam):.4f} t = {J_from_lambda(lam) * 5350:.0f} K")

@@ -139,11 +139,17 @@ def main():
                    "but a sample with w ~ 0 (estimators ~ 1/w, heavy tails) no longer gives an outlier; doubles the measuring time. E, <N>, --rho_a only")
     g.add_argument("--phase", type=float, default=0.0, help="evaluation, --nambu: sample |<U^+ e^{i phi N} U>| instead of |<U^+ U>| (phi about 0.3) and reweight. Exact; the sampled weight stays finite where the "
                    "real weight at PBC/APBC boundaries is zero: such configurations are visited more often and count less, no outliers. No extra cost")
+    g.add_argument("--allflip", action="store_true", help="evaluation: measure on configurations with one randomly chosen field flipped, reweighted with w / pi, pi(x) = |w(x)| + sum of |w| over all one-flip neighbours "
+                   "(vafqmc_ising.make_logdens_allflip): no heavy tails from zeros of the weight, also for the field derivatives of --rho_a / --rho_fac. Exact, sampling unchanged; canonical and Nambu states, not with --flipavg, --phase, --psample")
     g.add_argument("--dump", action="store_true", help="evaluation: write the single measurements (weights, E_L, N_L, --rho_a) to <tag>_smp.npz")
     g.add_argument("--sectors", type=int, default=0, help="with --rho_a, unprojected runs: additionally E and stiffness at fixed N = n0 - 2K ... n0 + 2K from the same samples "
                    "(needs --n0; 16 phase points per measurement, slower); 0: only the fast unprojected measurement")
+    g.add_argument("--rho_fac", action="store_true", help="with --rho_a, canonical states at A = 0 or unprojected Nambu states at PBC/APBC twists (0, -0.5), uniform mode: additionally the energy curvature and the stiffness for the best common factor on the field that "
+                   "the state sees (vafqmc_rho.make_rho_factor); one more derivative, no training")
+    g.add_argument("--rho_fac2", action="store_true", help="like --rho_fac with two factors: field early / late in the projection (make_rho_factors in vafqmc_rho.py, make_rho_factors_n in vafqmc_nambu.py); implies --rho_fac, about 3 x its measuring time; evaluation fac2_ana.py")
+    g.add_argument("--mu_e", type=float, default=1.7, help="--rho_fac / --rho_fac2 of unprojected Nambu states: dE/dN (the energy that is minimised is H - mu_e N); 1.7 for U 8, doping 1/8")
     g.add_argument("--rho_q_only", action="store_true", help="with --rho_a --rho_q: skip the uniform mode m=0 (transverse modes only)")
-    a = ap.parse_args()
+    a = ap.parse_args(); a.rho_fac = a.rho_fac or a.rho_fac2
 
     devs = jax.devices(); nd = len(devs)
     assert a.chains % (nd * a.chunk) == 0 or a.chains // nd <= a.chunk, "chains must split into devices x chunks"
@@ -180,6 +186,9 @@ def main():
     lw1 = (lambda p, x: logdens_n(p, x)) if a.nambu else (lambda p, x: logdens(p, x) + 0.5 * jnp.sum(x ** 2))   # log|O|
     assert not a.psample or (a.nambu and a.nproj), "--psample needs --nambu --nproj"
     if a.psample: lw1 = lambda p, x: eloc_fn(p, x)[2]   # sampling density = projected |w_proj| -> all reweighting factors are 1
+    if a.allflip:
+        assert a.iters == 0 and not (a.phase or a.psample or a.jfield or a.flipavg), "--allflip: evaluation only"
+        lw1 = vn.make_logdens_allflip() if a.nambu else __import__("vafqmc_ising").make_logdens_allflip()
     if a.phase:
         assert a.nambu and not a.psample and a.iters == 0, "--phase: evaluation of Nambu states only"
         lw1 = vn.make_logdens_phase(a.Lx * a.Ly, a.phase)
@@ -406,7 +415,7 @@ def main():
     if pgap is not None and pgap(params) is not None: print(f"phi_MF gap of the final parameters: {pgap(params):.4f}", flush=True)
     if pdiag is not None and pdiag(params) is not None: print(f"phi_MF selection of the final parameters (min overlap, = lowest): {pdiag(params)}", flush=True)
     pickle.dump(jax.tree_util.tree_map(np.asarray, params), open(a.tag + ".pkl", "wb"))
-    res = {"Lx": a.Lx, "Ly": a.Ly, "Nup": a.Nup, "Ndn": a.Ndn, "U": a.U, "tp": a.tp, "tpp": a.tpp, "apbcx": a.apbcx, "apbcy": a.apbcy, "stripe": a.stripe, "stripe_dir": a.stripe_dir, "A": a.A, "twist_dir": a.twist_dir, "af_off": a.af_off, "tsx": a.tsx, "tsy": a.tsy, "wind": list(WIND),
+    res = {"Lx": a.Lx, "Ly": a.Ly, "Nup": a.Nup, "Ndn": a.Ndn, "U": a.U, "tp": a.tp, "tpp": a.tpp, "apbcx": a.apbcx, "apbcy": a.apbcy, "stripe": a.stripe, "stripe_dir": a.stripe_dir, "A": a.A, "twist_dir": a.twist_dir, "af_off": a.af_off, "tsx": a.tsx, "mu_e": a.mu_e, "tsy": a.tsy, "wind": list(WIND),
            "L": a.L, "tau": a.tau, "iters": a.iters, "chains": a.chains, "nsub": a.nsub, "lr": a.lr, "hist": hist, "fields": "ising-par", "f32": a.f32, "qr": int(os.environ.get("VAFQMC_QR", "0")), "sign_target": a.sign_target, "mu_start": a.mu, "mu_final": mu_cur, "n_target": a.n_target, "mu_hist": mu_hist}
     if a.neval:
         els, sgs, jls, nls, ehs = [], [], [], [], []
@@ -416,27 +425,35 @@ def main():
         if a.rho_a:
             assert a.mf and not a.A and not a.phifree, "--rho_a: Sorella ansatz (--mf), base twist only via --tsx/--tsy (Nambu)"
             assert a.nambu or not (a.tsx or a.tsy or a.wind)
-            from vafqmc_rho import hop_derivs, make_rho_local
+            from vafqmc_rho import hop_derivs, make_rho_local, make_rho_factor, make_rho_factors
+            assert not a.rho_fac or not (a.nproj or a.sectors or a.rho_q or a.wind or (a.rho_fac2 or not a.nambu) and {abs(a.tsx), abs(a.tsy)} - {0.0, 0.5}), "--rho_fac: canonical or unprojected Nambu states, uniform mode only; general twists only Nambu with one factor"
+            ncol = 16 if a.rho_fac2 else (10 if a.nambu else 6) if a.rho_fac else 3; G2 = np.stack([1 - np.arange(a.mf + 1) / a.mf, np.arange(a.mf + 1) / a.mf]); mk_n = (lambda *t: vn.make_rho_factors_n(*t, G2)) if a.rho_fac2 else (lambda *t: vn.make_rho_factor_n(*t)); mk_c = (lambda *t: make_rho_factors(*t, G2)) if a.rho_fac2 else make_rho_factor
             ctype = jnp.complex64 if a.f32 else jnp.complex128
             rho_f, rho_dp, rho_acc = {}, {}, {}; sec_acc = collections.defaultdict(list); sec_bl = {}
             rho_modes = ([] if a.rho_q_only else [0]) + [int(t) for t in a.rho_q.split(",") if t.strip()]
             for dd, mm in [(d_, m_) for d_ in a.rho_dir for m_ in rho_modes]:
-                _, dh0_, d2h0_ = hop_derivs(a.Lx, a.Ly, a.tp, a.tpp, a.apbcx, a.apbcy, dd, mm, *(TW if (a.tsx or a.tsy or a.wind) else (0.0, 0.0)))
+                h0_, dh0_, d2h0_ = hop_derivs(a.Lx, a.Ly, a.tp, a.tpp, a.apbcx, a.apbcy, dd, mm, *(TW if (a.tsx or a.tsy or a.wind) else (0.0, 0.0)))
                 if a.sectors:
                     assert a.nambu and not a.nproj and a.n0 % 2 == 0 and a.n0 > 0 and a.sectors < 8, "--sectors: unprojected Nambu run with --n0 (even)"
                     secN = [a.n0 + 2 * k_ for k_ in range(-a.sectors, a.sectors + 1)]
                     rl_ = vn.make_rho_local_n(dh0_.astype(ctype), d2h0_.astype(ctype), sectors=(secN, 16, h, a.U))
+                elif a.nambu and a.rho_fac: rl_ = mk_n(jnp.asarray(h0_).astype(ctype), dh0_.astype(ctype), d2h0_.astype(ctype), a.U)
                 elif a.nambu:
                     rl_ = vn.make_rho_local_n(dh0_.astype(ctype), d2h0_.astype(ctype), (a.n0, a.nproj) if a.nproj else None)
+                elif a.rho_fac: rl_ = mk_c(jnp.asarray(h).astype(ctype), dh0_.astype(ctype), d2h0_.astype(ctype), a.U)
                 else:
                     rl_ = make_rho_local(dh0_.astype(ctype), d2h0_.astype(ctype))
                 def _rl(p, dp, x, rl_=rl_):   # per sample (X = l' J_L + J_L', J_L, l'): base twist != 0 needs <J> and <l'> too
                     n_ = x.shape[0]; ch = min(a.chunk, n_)
                     if a.sectors: return jax.lax.map(lambda xc: jax.vmap(lambda xx: rl_(p, dp, xx))(xc), x.reshape(n_ // ch, ch, *x.shape[1:])).reshape(n_, len(secN) + 1, 5)
                     X = jax.lax.map(lambda xc: jax.vmap(lambda xx: jnp.stack(rl_(p, dp, xx)).astype(jnp.complex128))(xc), x.reshape(n_ // ch, ch, *x.shape[1:]))
-                    return X.reshape(n_, 3)
+                    return X.reshape(n_, ncol)
                 rho_f[(dd, mm)] = jax.jit(jax.shard_map(_rl, mesh=mesh, in_specs=(P(), P(), P("d")), out_specs=P("d"), check_vma=False))
                 rho_dp[(dd, mm)] = jax.tree_util.tree_map(lambda t: t.astype(ctype), Bld.dA(params, dd, mm)); rho_acc[(dd, mm)] = []
+                if a.rho_fac and a.f32:   # near a zero of w the terms of the second derivative (~1/w^3) cancel down to 1/w: such samples are recomputed in double precision
+                    c128 = lambda t: jnp.asarray(t).astype(jnp.complex128)
+                    rl64 = (mk_n(c128(h0_), c128(dh0_), c128(d2h0_), a.U) if a.nambu else mk_c(c128(h), c128(dh0_), c128(d2h0_), a.U))
+                    fac64 = globals().setdefault("_fac64", {}); fac64[(dd, mm)] = (jax.jit(jax.vmap(lambda p, dp, x, rl64=rl64: jnp.stack(rl64(p, dp, x)), (None, None, 0))), jax.tree_util.tree_map(c128, Bld.dA(params, dd, mm)), [])
         if a.A:
             jloc = jax.jit(jax.shard_map(lambda p, x: jax.vmap(eloc_fn.jloc, in_axes=(None, 0))(p, x)[0], mesh=mesh,
                                          in_specs=(P(), P("d")), out_specs=P("d"), check_vma=False))
@@ -497,6 +514,9 @@ def main():
                 y_ = np.array(xs).reshape(sh[0], -1); y_[c_, f_] *= -1; ys = jax.device_put(jnp.asarray(y_.reshape(sh), xs.dtype), xs.sharding)
                 pc = cast(Bld(params)); l1, l2 = (np.asarray(lw_s(pc, z)).astype(float) for z in (xs, ys)); lam = 1 / (1 + np.exp(np.clip(l1 - l2, -700, 700)))
                 pts = ((xs, 2 * (1 - lam)), (ys, 2 * lam))
+            elif a.allflip:   # one random flip (or none): distribution pi
+                key, k = jax.random.split(key); sh = xs.shape; nf_ = int(np.prod(sh[1:])); f_ = np.asarray(jax.random.randint(k, (sh[0],), 0, nf_ + 1)); y_ = np.array(xs).reshape(sh[0], -1); c_ = np.where(f_ < nf_)[0]; y_[c_, f_[c_]] *= -1
+                pts = ((jax.device_put(jnp.asarray(y_.reshape(sh), xs.dtype), xs.sharding), 1.0),)
             else: pts = ((xs, 1.0),)
             for z, fac in pts:
                 el, sg = batch_eval(params, z)
@@ -505,6 +525,11 @@ def main():
                 if a.rho_a:
                     for kk in rho_f:
                         Fz = np.asarray(rho_f[kk](cast(Bld(params)), rho_dp[kk], z))
+                        if a.rho_fac and a.f32:
+                            l_ = np.abs(Fz[:, 2]); s_ = np.abs(np.asarray(sg)) * fac; ix_ = np.where((l_ > 6 * np.median(l_)) | (s_ < 0.05 * np.median(s_)))[0]; f64, dp64, log64 = fac64[kk]; Fz = np.array(Fz)
+                            for k0 in range(0, len(ix_), 8):   # batches of 8, the last one filled up
+                                j_ = ix_[k0:k0 + 8]; G_ = np.asarray(f64(Bld(params), dp64, jnp.asarray(np.asarray(z)[np.resize(j_, 8)], jnp.float64)))[:len(j_)]
+                                iy = 7 if a.rho_fac2 else 4; hh = lambda F: np.real(np.asarray(sg)[j_] * (F[:, iy] - np.real(np.asarray(el)[j_]) * F[:, iy + 1])); log64.append(np.stack([np.abs(np.asarray(sg)[j_]), hh(Fz[j_]), hh(G_), np.real(np.asarray(sg)[j_] * (Fz[j_, 0] - G_[:, 0]))], 1)); Fz[j_] = G_
                         if a.sectors: sec_acc[kk].append(Fz * np.reshape(np.abs(np.asarray(sg)) * fac, (-1, 1, 1))); Fz = Fz[:, 0, [3, 1, 2]] / Fz[:, 0, :1]   # unprojected channel as (X, J, l')
                         rho_acc[kk].append(Fz)
                 if a.nambu and not a.nproj: nls.append(np.asarray(nlf(cast(Bld(params)), z)))
@@ -546,7 +571,10 @@ def main():
             print(f"current <dH/dA> = {J:.5f} +- {dJ:.5f};  rho_slope = {J/(4*N*a.A):.4f} +- {dJ/(4*N*a.A):.4f}", flush=True)
         if a.rho_a:
             for (dd, mm) in rho_f:
-                XJL = np.transpose(np.stack(rho_acc[(dd, mm)]), (1, 0, 2)).reshape(-1, 3)        # (chains*rounds, 3), same order as sg
+                XJL = np.transpose(np.stack(rho_acc[(dd, mm)]), (1, 0, 2)).reshape(-1, ncol)     # (chains*rounds, 3 or 6), same order as sg
+                if a.rho_fac2:   # block sums of w x (1, X, D, N, b1, b2, 3 x (Y1, Y2, YN), E): fac2_ana.py; then the columns of --rho_fac (one common factor)
+                    nb_ = len(sg) // 32 * 32; res[f"fac2_{dd}"] = np.stack([np.real(t * sg[:nb_]).reshape(32, -1).sum(1) for t in [np.ones(nb_)] + [XJL[:nb_, k] for k in (0, 3, 4, *range(5, 16))] + [el[:nb_] + (a.mu * XJL[:nb_, 4] if a.nambu else 0)]], 1).tolist()
+                    XJL = np.concatenate([XJL[:, :4], XJL[:, 7:10] + 2 * XJL[:, 10:13] + XJL[:, 13:16], XJL[:, 4:5]], 1)
                 X = XJL[:, 0]; imx = float(np.max(np.abs(np.imag(X))) / (np.max(np.abs(X)) + 1e-30))
                 # d<J>/dA = Re<w (l' J + J')>/Re<w> - Re<w J> Re<w l'>/Re<w>^2 (second term vanishes at zero base twist)
                 nbk = 32; n_ = len(sg) // nbk * nbk
@@ -560,6 +588,16 @@ def main():
                 nf = 4 * N * (1.0 if mm == 0 else 0.5)   # <cos^2> = 1/2 for the transverse modes
                 key = f"rho_a_{dd}" if mm == 0 else f"rho_T_{dd}_m{mm}"
                 res[key] = Xm / nf; res["d" + key] = dX / nf
+                if a.rho_fac:
+                    Bf = np.stack([Sw] + [np.real(t * sg[:n_]).reshape(nbk, -1).sum(1) for t in (XJL[:n_, 0], XJL[:n_, 3], XJL[:n_, 4], XJL[:n_, 5], el[:n_] + (a.mu * XJL[:n_, 7] if a.nambu else 0), *((XJL[:n_, 6], XJL[:n_, 7]) if a.nambu else ()), *([XJL[:n_, k_] for k_ in (1, 2, 8, 9)] if a.nambu and {abs(a.tsx), abs(a.tsy)} - {0.0, 0.5} else ()))], 1)   # block sums: w, X, D, Y1, Y2, E[, YN, N[, J, l', E1, N1 at a general twist]]
+                    def gf(S, mu_=a.mu_e): X_, K_, Y1, Y2, E_, *q_ = S[1:] / S[0]; YN, N_, J_, l_, E1, N1 = [*q_, 0., 0., 0., 0., 0., 0.][:6]; b_ = X_ - K_ - J_ * l_; H_ = Y1 - mu_ * YN - (E_ - mu_ * N_) * Y2 - 2 * l_ * (E1 - E_ * l_ - mu_ * (N1 - N_ * l_)); return np.array([K_, K_ + b_, K_ + 2 * b_ + H_, K_ - b_ ** 2 / H_, -b_ / H_ * nf]) / nf
+                    vf = gf(Bf.sum(0)); jf = np.array([gf(Bf.sum(0) - Bf[k]) for k in range(nbk)]); df = np.sqrt((nbk - 1) * np.mean((jf - jf.mean(0)) ** 2, axis=0))
+                    if a.f32 and fac64[(dd, mm)][2]:
+                        q_ = np.concatenate(fac64[(dd, mm)][2]); d_ = np.abs(q_[:, 1] - q_[:, 2]); k_ = np.argsort(-d_)[:3]
+                        print(f"double precision for {len(q_)} of {n_} samples ({dd}); weight x second derivative, largest corrections (|weight|: single -> double): " + "; ".join(f"{q_[i, 0]:.1e}: {q_[i, 1]:.3g} -> {q_[i, 2]:.3g}" for i in k_)
+                              + f"; sum of the corrections / N_samples / 4N {np.sum(q_[:, 1] - q_[:, 2]) / n_ / nf:+.4f} (current {np.sum(q_[:, 3]) / n_ / nf:+.5f})", flush=True)
+                    res[f"fac_{dd}"] = dict(names=["rigid", "rho_a", "curvature", "best_factor", "factor"], v=vf.tolist(), dv=df.tolist(), blocks=Bf.tolist())
+                    print(f"response factor {dd}: rigid {vf[0]:.4f}({df[0]:.4f})  rho_a {vf[1]:.4f}({df[1]:.4f})  energy curvature {vf[2]:.4f}({df[2]:.4f})  best factor {vf[4]:.2f}({df[4]:.2f}): rho = {vf[3]:.4f} +- {df[3]:.4f}", flush=True)
                 if a.sectors:   # jackknife over the same 32 blocks; channels: unprojected, then the sectors
                     B_ = np.real(np.transpose(np.stack(sec_acc[(dd, mm)]), (1, 0, 2, 3)).reshape(-1, len(secN) + 1, 5)[:n_]).reshape(nbk, -1, len(secN) + 1, 5).sum(1); sec_bl[f"sec_{dd}{mm}"] = B_
                     np.savez(a.tag + "_sec.npz", N=secN, **sec_bl); dN_ = np.array(secN) - a.n0   # block sums (32, channels, 5), to combine runs

@@ -44,7 +44,7 @@ Bei der s-Welle zählt fast nur der zweite Weg. Bei der d-Welle arbeiten beide z
 | Lücke | d-Welle, größte Lücke $\Delta_0=39$ meV $=0.085\,t$, **bis $T_c$ unverändert** | gemessen (ARPES, Vishik et al. 2014) |
 | Phase | Wirbel nach Kosterlitz und Thouless | Energie eines Wirbelkerns so geeicht, dass eine konstante Steifigkeit den bekannten XY-Wert 0.893 ergibt |
 
-**Warum „verkleinertes Hüpfen“?** Freie Elektronen wären viel zu steif: 0.25 $t$ statt der gemessenen 0.046 $t$. Die Abstoßung macht die Elektronen träge. Das Modell steckt diese Trägheit in ein einziges kleineres Hüpfen, hier 0.185 $t$. Die Lücke bleibt dabei, wie sie gemessen ist.
+**Warum „verkleinertes Hüpfen“?** Freie Elektronen wären viel zu steif: 0.25 $t$ statt der gemessenen 0.042 $t$. Die Abstoßung macht die Elektronen träge. Das Modell steckt diese Trägheit in ein einziges kleineres Hüpfen, hier 0.170 $t$. Die Lücke bleibt dabei, wie sie gemessen ist.
 
 Gerechnet wird in zwei Schritten:
 
@@ -55,17 +55,17 @@ $$\frac{dK}{dl}=-4\pi^3K^2y^2,\qquad \frac{dy}{dl}=(2-\pi K)\,y,\qquad K=\rho/T 
 
 Dabei ist $l$ der Logarithmus der Länge und $y$ ein Maß dafür, wie häufig Wirbel sind.
 
-**So liest man $T_c$ ab.** Das Bild zeigt beide Schritte für die gemessene Steifigkeit von Hg1201 bei optimaler Dotierung ($\rho=0.046\,t$, das sind 246 K, Lücke 39 meV):
+**So liest man $T_c$ ab.** Das Bild zeigt beide Schritte für die gemessene Steifigkeit von Hg1201 bei optimaler Dotierung ($\rho=0.042\,t$, das sind 225 K, Lücke 39 meV):
 
 ![Steifigkeit gegen Temperatur mit dem Sprung bei Tc, und Steifigkeit gegen die Größe der Wirbelpaare](fig/dwelle_sprung.png)
 
 *Links: Steifigkeit gegen Temperatur, gestrichelt nur mit aufgebrochenen Paaren (Schritt 1), durchgezogen mit Wirbeln (Schritt 2). Rechts: was Schritt 2 tut. Man nimmt nach und nach größere Wirbelpaare hinzu und verfolgt die Steifigkeit, einmal knapp unter und einmal knapp über $T_c$.*
 
 - **Bis etwa 80 K** spielen Wirbel keine Rolle. Die Steifigkeit fällt nur, weil Paare aufbrechen.
-- **Darüber** drücken Wirbelpaare sie zusätzlich. Bei 113 K wäre ohne sie noch 51 % der Steifigkeit übrig, mit ihnen sind es 29 %. Genau dort liegt die Gerade $2T/\pi$.
-- **Dann springt sie auf null.** Weniger als $2T/\pi$ gibt es nicht: Ist der Supraleiter weicher, lösen sich die Wirbelpaare auf, und mit ihnen verschwindet der Gleichtakt der Paare. Ohne Wirbel läge der Schnittpunkt erst bei 150 K.
+- **Darüber** drücken Wirbelpaare sie zusätzlich. Bei 107 K wäre ohne sie noch 53 % der Steifigkeit übrig, mit ihnen sind es 30 %. Genau dort liegt die Gerade $2T/\pi$.
+- **Dann springt sie auf null.** Weniger als $2T/\pi$ gibt es nicht: Ist der Supraleiter weicher, lösen sich die Wirbelpaare auf, und mit ihnen verschwindet der Gleichtakt der Paare. Ohne Wirbel läge der Schnittpunkt erst bei 143 K.
 
-Rechts sieht man, warum es ein Sprung ist und kein sanftes Auslaufen. Knapp unter $T_c$ schwächen nur kleine Wirbelpaare die Steifigkeit, größere kommen kaum vor, und sie bleibt bei 0.41 stehen. Nur 6 % wärmer hört das Abschwächen nicht mehr auf: Je weicher das
+Rechts sieht man, warum es ein Sprung ist und kein sanftes Auslaufen. Knapp unter $T_c$ schwächen nur kleine Wirbelpaare die Steifigkeit, größere kommen kaum vor, und sie bleibt bei 0.42 stehen. Nur 6 % wärmer hört das Abschwächen nicht mehr auf: Je weicher das
 System auf einer Länge ist, desto mehr Wirbel gibt es auf der nächsten. Auf der Länge eines einzelnen Wirbelkerns sind beide Kurven noch fast gleich, erst mit wachsender Länge laufen sie auseinander. Deshalb kann man $T_c$ nicht an einem kleinen Ausschnitt ablesen.
 
 ---
@@ -75,15 +75,15 @@ System auf einer Länge ist, desto mehr Wirbel gibt es auf der nächsten. Auf de
 Ein Aufruf mit Steifigkeit (und auf Wunsch Lücke) in Einheiten von $t$, Dauer etwa eine halbe Minute:
 
 ```bash
-python code/kt_rg_qp.py --rho 0.046
+python code/kt_rg_qp.py --rho 0.042
 ```
 ```
-rho = 0.046 t, Delta0 = 0.0846 t -> t_eff = 0.185 t, Delta0/t_eff = 0.46
-c_d = 0.458  (quasiparticles only, no vortices: 0.606;  s wave / XY: 0.893)
-T_c = 0.0211 t = 113 K   2 Delta0/T_c = 8.0
+rho = 0.042 t, Delta0 = 0.0846 t -> t_eff = 0.170 t, Delta0/t_eff = 0.50
+c_d = 0.477  (quasiparticles only, no vortices: 0.634;  s wave / XY: 0.893)
+T_c = 0.0200 t = 107 K   2 Delta0/T_c = 8.5
 ```
 
-Das ist die *gemessene* Steifigkeit von Hg1201 bei optimaler Dotierung. Herauskommen 113 K, gemessen sind 97 K. Mit `--gap` ändert man die Lücke, mit `--kappa_scale` die Energie der Wirbelkerne, mit `--n --tp --tpp` das Band.
+Das ist die *gemessene* Steifigkeit von Hg1201 bei optimaler Dotierung. Herauskommen 107 K, gemessen sind 97 K. Mit `--gap` ändert man die Lücke, mit `--kappa_scale` die Energie der Wirbelkerne, mit `--n --tp --tpp` das Band.
 
 ---
 
@@ -98,7 +98,7 @@ Weil sein Gitter endlich ist, läuft es darüber sanft aus, statt zu springen. R
 |---|---|---|---|---|---|
 | Xu-Punkt, Streifen mit Paarung | 0.021 | 0.95 | 0.87 | **0.61** | ~70 K |
 | Hg1201 gemessen, unterdotiert | 0.036 | 0.58 | 0.68 | **0.51** | ~100 K (gemessen 74 K) |
-| Hg1201 gemessen, optimal | 0.046 | 0.46 | 0.61 | **0.46** | ~115 K (gemessen 97 K) |
+| Hg1201 gemessen, optimal | 0.042 | 0.50 | 0.63 | **0.48** | ~107 K (gemessen 97 K) |
 | Xu-Punkt, homogen gepaart | 0.061 | 0.35 | 0.53 | **0.41** | ~130 K |
 | Hg-Parameter, homogen | 0.12 | 0.18 | 0.36 | **0.28** | ~180 K |
 
@@ -116,7 +116,7 @@ Weil sein Gitter endlich ist, läuft es darüber sanft aus, statt zu springen. R
 
 **Kontrolle 1: eine unabhängige Rechnung.** Statt der Renormierungsformeln kann man die Phase als klassisches Feld auf einem Gitter simulieren, mit den Elektronen exakt darin (`code/dwave_block_mc.py`, bis 48×48). Bei $\Delta_0/t_{\rm eff}=0.2$ gibt das $c_d=0.30$, genau wie der schnelle Weg.
 
-**Kontrolle 2: das Experiment.** Mit gemessener Steifigkeit *und* gemessener Lücke kommt $T_c$ um 15–35 % zu hoch heraus. Das ist ein echter Test, denn kein Parameter ist an $T_c$ angepasst. Er prüft aber nur dieses letzte Glied, nicht unsere berechneten Steifigkeiten. Und weil beide Punkte zu hoch liegen, ist es eine Tendenz und kein Zufallsfehler.
+**Kontrolle 2: das Experiment.** Mit gemessener Steifigkeit *und* gemessener Lücke kommt $T_c$ um 10–30 % zu hoch heraus. Das ist ein echter Test, denn kein Parameter ist an $T_c$ angepasst. Er prüft aber nur dieses letzte Glied, nicht unsere berechneten Steifigkeiten. Und weil beide Punkte zu hoch liegen, ist es eine Tendenz und kein Zufallsfehler.
 
 **Kontrolle 3: die Annahmen ändern.**
 
@@ -175,4 +175,4 @@ Vollständige Angaben mit DOI: [literatur.md](literatur.md).
 
 - Phase und Quasiteilchen zusammen: Eckl et al. (2002), Mayr et al. (2005), Zhong et al. (2011). Abbau durch Knoten: Lee und Wen (1997).
 - Übergang: Kosterlitz und Thouless (1973), Nelson und Kosterlitz (1977). XY-Modell: Hasenbusch (2005).
-- Lücke: Vishik et al. (2014). Eindringtiefen: Mounce et al. (2013), Panagopoulos et al. (1999).
+- Lücke: Vishik et al. (2014). Eindringtiefen: Mounce et al. (2013), Panagopoulos et al. (1999, 2003), van Heumen et al. (2007).

@@ -127,7 +127,7 @@ Je **ein** Twist, x quer, y entlang der Streifen:
 
 ## 3. Was das für $T_c$ heißt
 
-Das Ziel ist keine Vorhersage für Hg1201. Wir wollen zeigen, welche Mechanismen die Steifigkeit in den passenden Bereich bringen. Maßstab ist die gemessene Steifigkeit: $0.036\,t$ unterdotiert (74 K) und $0.046\,t$ optimal (97 K).
+Das Ziel ist keine Vorhersage für Hg1201. Wir wollen zeigen, welche Mechanismen die Steifigkeit in den passenden Bereich bringen. Maßstab ist die gemessene Steifigkeit: $0.036\,t$ unterdotiert (74 K) und $0.042\,t$ optimal (97 K).
 
 Zur Umrechnung dient $T_c=c_d\,\rho\,t$ mit $t=5350$ K. Den Faktor $c_d$ berechnet ein effektives Modell mit der gemessenen Lücke von 39 meV ([tutorial_dwelle.md](tutorial_dwelle.md)):
 
@@ -138,9 +138,9 @@ Zur Umrechnung dient $T_c=c_d\,\rho\,t$ mit $t=5350$ K. Den Faktor $c_d$ berechn
 | Xu-Punkt, Streifen, gepaart, 12×12 | 0.021 | 0.61 | ~70 K (54–80 K) |
 | Xu-Punkt, Streifen, gepaart, 16×8 (quer 0.001, entlang 0.030) | 0.005 | 0.78 | ~20 K, unsicher |
 | *Kontrolle: gemessene Steifigkeit, unterdotiert* | 0.036 | 0.51 | ~100 K (gemessen 74 K) |
-| *Kontrolle: gemessene Steifigkeit, optimal* | 0.046 | 0.46 | ~115 K (gemessen 97 K) |
+| *Kontrolle: gemessene Steifigkeit, optimal* | 0.042 | 0.48 | ~107 K (gemessen 97 K) |
 
-(Für Wirbel zählt bei verschiedenen Richtungen das geometrische Mittel $\sqrt{\rho_x\rho_y}$, nicht das gewöhnliche. Auf 12×12 ist beides fast gleich; auf 16×8 ist der Wert klein und unsicher, weil $\rho_x=0.0010(4)$ fast null ist. In Klammern: der Bereich, wenn man Lücke und Wirbelenergie plausibel verändert. Die Kontrollzeilen zeigen, dass das effektive Modell $T_c$ um 15–35 % überschätzt.)
+(Für Wirbel zählt bei verschiedenen Richtungen das geometrische Mittel $\sqrt{\rho_x\rho_y}$, nicht das gewöhnliche. Auf 12×12 ist beides fast gleich; auf 16×8 ist der Wert klein und unsicher, weil $\rho_x=0.0010(4)$ fast null ist. In Klammern: der Bereich, wenn man Lücke und Wirbelenergie plausibel verändert. Die Kontrollzeilen zeigen, dass das effektive Modell $T_c$ um 10–30 % überschätzt.)
 
 Die beiden gepaarten 12×12-Zustände rahmen das Experiment ein: 0.021 und 0.061 gegen gemessene 0.036, jeweils ein Faktor von etwa 1.7. Schwächere, schwankende oder nur stellenweise geordnete Streifen wären ein naheliegender Weg dazwischen. Gerechnet ist das nicht. Feste Streifen zeigt Hg1201 im Experiment nicht, nur eine kurzreichweitige Ladungsordnung unterhalb der optimalen Dotierung ([weg_hg1201_tc.md](weg_hg1201_tc.md), Abschnitt 7).
 

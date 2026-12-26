@@ -18,6 +18,8 @@ an entry `dX` or `drho` is the statistical error of `X` or `rho`.
 | `vafqmc_control.json` | attractive 8×8, U = −4, 28+28: E against twist (`tsx` = θ/2π) and pair winding | `fig_vafqmc.py` |
 | `xu_fig.json`, `xu_twists.txt` | Xu point: stripe densities, pair correlations, transverse response, energy and local stiffness; the 10 twists of the 12×12 cluster | `fig_xu.py`, `mu_twists.py` |
 | `struktur_baender.json` | HgBa₂CuO₄: DFT bands and one-band Wannier functions (window A wrong, B right) along Γ–X–M–Γ, eV relative to E_F | `fig_struktur.py` |
+| `feldfaktor.json` | 4×4, 7+7, U = 8, τ = 0.5: K, b and H of the response factor divided by 4N, with 16 jackknife values, for the Xu and Hg hoppings (`fig_feldfaktor.py --collect`) | `fig_feldfaktor.py` |
+| `cdmft.json` | cluster DMFT (`code/cdmft_ref.py`): cellular DMFT with 16 and 24 bath orbitals and DCA: stiffness, also at finite field, pair amplitude, self-energies, dependence on the bath fit, convergence and grid tests | `fig_cdmft.py` |
 
 ## Trained states (`params/`)
 

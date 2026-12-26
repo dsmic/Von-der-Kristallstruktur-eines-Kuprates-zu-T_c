@@ -43,13 +43,15 @@ für das Ergebnis $T_c$ sortiert. Erledigte Fragen nach unten in „Geklärt“ 
 - **Bei $t'=0$ selbst (VAFQMC 16×16 PBC, 17.12.):** Der Ansatz lernt Streifen (Spinperiode 16, Ladungsperiode 8) mit E/N −0,75803(9)
   (Sorella −0,75865) → VAFQMC findet die Streifen; spricht dafür, dass der 12×6-Torus bzw. der NQS-Ansatz sie unterdrückte.
 
-## 3. Unser $\rho\approx0{,}12$ (Hg-Parameter) liegt etwa 2,6× über dem experimentellen $J\approx0{,}046$
+## 3. Unser $\rho\approx0{,}12$ (Hg-Parameter) liegt etwa 2,9× über dem experimentellen $J\approx0{,}042$
 
 - **Kandidaten:** Frage 1 ($D\neq\rho_s$); Einbandmodell ohne Unordnung, Zwischenlagen, Phononen; $U/t$.
-- **$\lambda_{ab}$ nachgelesen (9.12.):** μSR an ausgerichteten Pulvern 194 nm ($\delta=0{,}10$, $p\approx0{,}075$) und 148 nm
+- **$\lambda_{ab}$ nachgelesen (9.12.):** μSR an nicht ausgerichteten Pulvern 194 nm ($\delta=0{,}10$, $p\approx0{,}075$) und 148 nm
   ($\delta=0{,}37$, $p\approx0{,}22$) (Panagopoulos et al., cond-mat/9903117); $^{17}$O-NMR 176(6) nm bei $T_c=74$ K, unterdotiert
-  (Mounce et al., arXiv:1304.6415). Für optimale Dotierung kein direkter Wert gefunden; interpoliert $\lambda\approx155$ nm (148–165),
-  also $J=\hbar^2d/(4\mu_0e^2\lambda^2)\approx250$ K $=0{,}046\,t$ (0,041–0,051), $d=0{,}951$ nm. Experimentell $T_c/J\approx0{,}39$.
+  (Mounce et al., arXiv:1304.6415). **Optimal (26.12., ersetzt die Interpolation 155 nm):**
+  162 nm (Suszeptibilität, Panagopoulos et al., cond-mat/0304043, Abb. 2a abgelesen), 166(7) nm (Optik, $\omega_{ps}=9600$ cm$^{-1}$, van Heumen et al. 2007), 162 nm (Magnetisierung, Villard et al. 1999, zitiert nach arXiv:1909.01618);
+  Ausreißer: µSR an Pulver etwa 136 nm (Nachumi et al. 1997, aus einer Abbildung erschlossen). Also $J=\hbar^2d/(4\mu_0e^2\lambda^2)\approx225$ K $=0{,}042\,t$ (0,038–0,046), $d=0{,}951$ nm, $T_c/J\approx0{,}43$.
+  Verlauf (cond-mat/0304043): 0,032 / 0,038 / 0,042 / 0,051 / 0,049 / 0,048 $t$ bei $p$ = 0,09 / 0,15 / 0,16 / 0,185 / 0,20 / 0,23.
 
 ## 4. Quasiteilchen-Renormierung $\alpha$ und $\Delta_k$ (Richtung 3)
 
