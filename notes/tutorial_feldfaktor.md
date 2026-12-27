@@ -158,7 +158,7 @@ Zum Vergleich mit anderen Methoden haben wir zwei weitere Sätze von Hüpftermen
 | $t'=t''=0$ | 0.076 | 0.071(1) | 0.040 / 0.064 |
 | $t'=-0.3$, $t''=0.2$ | 0.117 | 0.102(2) | 0.065 / 0.082 |
 
-VAFQMC liegt mit Faktor 10 bis 25 % über der DCA und weit über der Cellular DMFT. Nach Abschnitt 12 ist ein Teil davon vermutlich zu kurze Projektion. Die drei Ränder streuen zwischen 0.069 und 0.075 und zwischen 0.090 und 0.111, mehr als der statistische Fehler.
+VAFQMC liegt mit Faktor 10 bis 25 % über der DCA und weit über der Cellular DMFT. Nach Abschnitt 12.4 ist ein Teil davon zu kurze Projektion. Die drei Ränder streuen zwischen 0.069 und 0.075 und zwischen 0.090 und 0.111, mehr als der statistische Fehler.
 
 ---
 
@@ -509,7 +509,24 @@ Ungepaart, 28+28 Elektronen, ein Faktor:
 
 Bei Hg fällt $\rho^*$ mit der Projektionszeit noch deutlich, bei Xu um rund 10 %. Zwei Faktoren bei kurzer Zeit sagen das nicht zuverlässig voraus: Bei Xu ändern sie nichts, bei Hg sind sie zu verrauscht. Noch längere Zeiten scheitern am Vorzeichen.
 
-> **Fazit:** Unsere $\rho^*$ auf großen Gittern sind eher obere Werte. Wie viel noch fehlt, wissen wir für dotierte Systeme nicht. Eine Serie mit vier Projektionszeiten für den gepaarten Zustand bei $t'=0$ auf 8×8 läuft gerade.
+> **Fazit:** Unsere $\rho^*$ auf großen Gittern sind eher obere Werte. Wie viel noch fehlt, hängt vom System ab: beim gepaarten Zustand (12.4) wohl um 10 %, beim ungepaarten Hg-Zustand eher mehr.
+
+### 12.4 Gepaarter Zustand: vier Projektionszeiten
+
+Der wichtigste Fall ist der gepaarte Zustand. Gerechnet ist er bei $t'=t''=0$ auf 8×8 (56 Elektronen, $U=8$), an jeder Zeit neu trainiert, Mittel aus drei Rändern:
+
+| wirksame Zeit | bisher | ein Faktor |
+|---|---|---|
+| 0.42 | 0.0787(1) | 0.0685(3) |
+| 0.53 | 0.0731(1) | 0.0680(7) |
+| 0.64 | 0.0704(3) | 0.0637(19) |
+| 0.74 | 0.0657(9) | 0.054(8) |
+
+- **Ohne Faktor** fällt $\rho$ stetig, **mit Faktor** viel langsamer. Der Faktor nimmt also einen großen Teil der längeren Projektion vorweg.
+- **Verlängert auf unendliche Zeit** ($\rho_\infty+a\,e^{-bt}$, $b$ zwischen 1.5 und 5) ergeben sich mit Faktor 0.059 bis 0.065, je nach $b$, mit Fehlern von 0.004 bis 0.002.
+- **Vorab hatten wir festgelegt:** Bis 0.045 würde die Projektion den Abstand zur Cellular DMFT (0.033–0.040) erklären, ab 0.055 nicht. **Sie erklärt ihn nicht.** Der Wert passt dagegen zur DCA (0.060–0.064).
+
+**Vorbehalte:** Sehr weiche Federn, die sich bis zur Zeit 0.74 kaum rühren, sieht auch diese Verlängerung nicht. Und 8×8 ist kein unendlicher Kristall.
 
 ---
 
@@ -585,7 +602,7 @@ Nicht gefunden: ein freier Faktor auf dem Feld im VAFQMC-Projektor, getrennte Fa
 |---|---|
 | `code/vafqmc_par.py --rho_a --rho_fac`, `--rho_fac2` | Messung mit einem und mit zwei Faktoren |
 | `code/vafqmc_rho.py` (`make_rho_factor`), `code/vafqmc_nambu.py` (`make_rho_factor_n`) | die Schätzer, ungepaart und gepaart |
-| `code/fac_ana.py`, `code/fac2_ana.py` | Auswertung mehrerer Läufe |
+| `code/fac_ana.py`, `code/fac2_ana.py`, `code/proj8_ana.py` | Auswertung mehrerer Läufe, Verlängerung aus Abschnitt 12.4 |
 | `code/field_response.py`, `field_response_ana.py` | viele Parameter auf einmal |
 | `code/tail_error.py`, `code/test_allflip.py` | Fehlerbalken bei Ausreißern, Prüfung von `--allflip` |
 | `code/test_field_response.py`, `test_rho_factors.py`, `test_rho_factor_n.py`, `test_rho_factors_n.py` | exakte Tests |

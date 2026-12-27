@@ -51,7 +51,7 @@ und die Modulköpfe; Läufe: `laeufe_vafqmc.md`. Produktionsstand bis 21.12.: Gi
 | `vafqmc_nambu.py` | BCS-Ansatz (Nambu): Builder mit Twist/Windung/Streifen, Schätzer, projizierter Sweep mit verzögerten Updates |
 | `vafqmc_fast.py` | fusionierter Gradient (Standardpfad), projizierte E_L |
 | `vafqmc_rho.py` | Steifigkeit d⟨J⟩/dA bei festen Parametern, auch getwistete Basis und transversale Moden |
-| `fac_ana.py`, `fac2_ana.py`, `field_response*.py`, `tail_error.py`, `feldfaktor_genauigkeit.py` | Steifigkeit mit Faktor auf dem Feld (`--rho_fac`, `--rho_fac2`, `--allflip`): Auswertung, viele Parameter, Fehlerbalken bei Ausreißern; `tutorial_feldfaktor.md` |
+| `fac_ana.py`, `fac2_ana.py`, `proj8_ana.py`, `field_response*.py`, `tail_error.py`, `feldfaktor_genauigkeit.py` | Steifigkeit mit Faktor auf dem Feld (`--rho_fac`, `--rho_fac2`, `--allflip`): Auswertung, viele Parameter, Fehlerbalken bei Ausreißern; `tutorial_feldfaktor.md` |
 | `vafqmc_ising.py`, `vafqmc.py` | Ising-HS-Sweep; gemeinsame Bausteine (Hüpfmatrix, P_d-Spezifikation, Statistik) |
 | `can2nambu.py`, `mu_twists.py` | kanonischen Zustand in den Nambu-Ansatz umrechnen (`TWIST`, `STRIPE_DIR`); μ0 je Twist |
 | `init_layers.py`, `extrap_params.py` | Startparameter für andere Schichtzahl bzw. Projektionszeit |
